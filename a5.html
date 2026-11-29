@@ -152,12 +152,13 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--brace)}
 .card h4{margin:14px 0 6px;color:var(--brace)}
 @media(max-width:800px){.pgg4{grid-template-columns:repeat(2,minmax(0,1fr))}.pgcar{grid-template-columns:repeat(3,minmax(0,1fr))}.pg2{grid-template-columns:minmax(0,1fr)}}
 .mxcar{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:700px){.mxcar{grid-template-columns:repeat(3,minmax(0,1fr))}}#mxform textarea{width:100%}#mxform .grid4{margin-bottom:8px}.mini{font-size:12px;color:var(--soft)}
+.cqcol td,.cqcol th{text-align:center;padding:4px 6px}.tw{overflow-x:auto}.cqsub{columns:2;margin:6px 0 10px}@media(max-width:700px){.cqsub{columns:1}}
 </style>
 </head>
 <body>
 <header>
   <h1>Sala d'Armi 5</h1>
-  <nav id="nav"><a href="#gruppo" data-v="gruppo">Gruppo</a><a href="#generatore" data-v="generatore">Generatore</a><a href="#bestiario" data-v="bestiario">Bestiario</a><a href="#incontri" data-v="incontri">Incontri salvati</a><a href="#spellbook" data-v="spellbook">Spellbook</a><a href="#pg" data-v="pg">Schede personaggi</a></nav>
+  <nav id="nav"><a href="#gruppo" data-v="gruppo">Gruppo</a><a href="#generatore" data-v="generatore">Generatore</a><a href="#bestiario" data-v="bestiario">Bestiario</a><a href="#incontri" data-v="incontri">Incontri salvati</a><a href="#classi" data-v="classi">Classi</a><a href="#prestigio" data-v="prestigio">Classi di prestigio</a><a href="#epici" data-v="epici">Livelli epici</a><a href="#spellbook" data-v="spellbook">Spellbook</a><a href="#pg" data-v="pg">Schede personaggi</a></nav>
   <div class="pl" id="pl"></div><button class="sm mbtn" id="mbtn" data-act="menu">← Menu</button>
 </header>
 <main><div id="work"></div><aside class="side" id="side"></aside></main>
@@ -376,7 +377,7 @@ function render(){
   $('#mbtn').classList.toggle('on', S.master);
   const keep = {}, act = document.activeElement && document.activeElement.id;
   for (const el of document.querySelectorAll('#work input[id]:not([type=file]), #work textarea[id]')) keep[el.id] = [el.value, el.selectionStart];
-  $('#work').innerHTML = S.view==='generatore' ? genView() : S.view==='bestiario' ? bestView() : S.view==='incontri' ? savedView() : S.view==='mostro' ? monsterView() : S.view==='immagini' ? bulkView() : S.view==='spellbook' ? spellView() : S.view==='incantesimo' ? spellPage() : S.view==='mxnew' ? (ED() ? mxForm(null) : bestView()) : S.view==='pg' ? pgListView() : S.view==='pgscheda' ? pgSheetView() : groupView();
+  $('#work').innerHTML = S.view==='generatore' ? genView() : S.view==='bestiario' ? bestView() : S.view==='incontri' ? savedView() : S.view==='mostro' ? monsterView() : S.view==='immagini' ? bulkView() : S.view==='spellbook' ? spellView() : S.view==='incantesimo' ? spellPage() : S.view==='classi' ? cqClassi() : S.view==='prestigio' ? cqPrestigio() : S.view==='epici' ? cqEpici() : S.view==='mxnew' ? (ED() ? mxForm(null) : bestView()) : S.view==='pg' ? pgListView() : S.view==='pgscheda' ? pgSheetView() : groupView();
   for (const [id,[v,p]] of Object.entries(keep)) { const el = document.getElementById(id); if (el && el.type!=='number') { el.value = v; } }
   if (act) { const el = document.getElementById(act); if (el) { el.focus(); try { if (keep[act]) el.setSelectionRange(keep[act][1], keep[act][1]); } catch(_){} } }
   $('#side').innerHTML = sideView();
@@ -1286,6 +1287,100 @@ document.addEventListener('submit', e => {
   SPXDB.doc(SPXC + '/' + id).set(d).then(() => toast(old ? 'Incantesimo aggiornato' : 'Incantesimo aggiunto: ' + nome)).catch(err => { console.error(err); toast('Salvataggio non riuscito'); });
 });
 
+// ---------- Compendio 5 / 5.5: classi, classi di prestigio, livelli epici
+S.cqq = ''; S.cqOpen = new Set(); S.prx = {};
+const CQX = 'e' + ED5.replace('.', '') + 'prestigio';
+const CQCAR = {for:'Forza', des:'Destrezza', cos:'Costituzione', int:'Intelligenza', sag:'Saggezza', car:'Carisma'};
+const CQMULTI = {Barbaro:'Forza 13', Bardo:'Carisma 13', Chierico:'Saggezza 13', Druido:'Saggezza 13', Guerriero:'Forza o Destrezza 13', Ladro:'Destrezza 13', Mago:'Intelligenza 13', Monaco:'Destrezza e Saggezza 13', Paladino:'Forza e Carisma 13', Ranger:'Destrezza e Saggezza 13', Stregone:'Carisma 13', Warlock:'Carisma 13', Artefice:'Intelligenza 13'};
+const cqTxt = d => (Array.isArray(d) ? d : [d]).map(p => `<p>${esc(p)}</p>`).join('');
+const cqRow = (k, v) => v ? `<tr><th scope="row">${k}</th><td>${v}</td></tr>` : '';
+const cqDet = (k, sum, body) => `<details class="pgf" data-cqk="${esc(k)}" ${S.cqOpen.has(k) ? 'open' : ''}><summary>${sum}</summary>${body}</details>`;
+document.addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.cqk; if (k) e.target.open ? S.cqOpen.add(k) : S.cqOpen.delete(k); }, true);
+const CQCRED = `<p class="cred">${ED5 === '5' ? "Regole dall'SRD 5.1" : "Regole dall'SRD 5.2.1"} (Creative Commons Attribution 4.0, Wizards of the Coast). Le sottoclassi degli altri manuali sono indicate solo per nome e manuale: le regole sono sul libro.</p>`;
+function cqClassi(){
+  const q = S.cqq.trim().toLowerCase();
+  const list = Object.entries(PGD.classi).filter(([n, c]) => !q || n.toLowerCase().includes(q) || (c.subs || []).some(s => s.toLowerCase().includes(q)));
+  const body = (n, c) => {
+    const cast = c.cast ? `Sì, caratteristica: ${CQCAR[c.cast.car] || c.cast.car}${c.cast.t === 'full' ? ' (incantatore completo)' : c.cast.t === 'half' ? ' (mezzo incantatore)' : c.cast.t === 'third' ? ' (un terzo)' : ''}` : (n === 'Warlock' ? 'Magia del patto, caratteristica: Carisma' : '');
+    const sk = c.sk ? (Array.isArray(c.sk[1]) ? `${c.sk[0]} a scelta tra ${c.sk[1].join(', ')}` : `${c.sk[0]} a scelta tra tutte`) : '';
+    const subs = (c.subs || []);
+    return `<table class="sb"><tbody>${cqRow('Dado vita', 'd' + c.dv)}${cqRow('Tiri salvezza', (c.ts || []).map(t => CQCAR[t]).join(', '))}${cqRow('Abilità', esc(sk))}${cqRow('Armi', esc(c.armiTxt))}${cqRow('Armature', esc(c.arm ? c.arm.split('').map(a => ({l:'leggere', m:'medie', p:'pesanti'})[a]).join(', ') : 'nessuna') + (c.scudo ? ', scudi' : ''))}${cqRow('Strumenti', esc(c.strum))}${cqRow('Incantesimi', esc(cast))}${cqRow('Multiclasse', CQMULTI[n] ? 'serve ' + CQMULTI[n] : '')}${cqRow('Sottoclasse', `al ${c.subLv}º livello`)}</tbody></table>
+    ${c.col && c.col.length ? `<div class="tw"><table class="sb cqcol"><thead><tr><th>Liv.</th>${c.col.map(x => `<th>${esc(x[0])}</th>`).join('')}</tr></thead><tbody>${Array.from({length: 20}, (_, i) => `<tr><td>${i + 1}º</td>${c.col.map(x => `<td>${esc(String(x[1][i] ?? ''))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
+    <h4>Privilegi di classe</h4>${c.f.map(([l, t, d]) => `<p><b>${l}º · ${esc(t)}.</b></p>${cqTxt(d)}`).join('')}
+    ${c.sf && c.sf.length ? `<h4>Sottoclasse con le regole complete: ${esc(c.sub)}</h4>${c.sf.map(([l, t, d]) => `<p><b>${l}º · ${esc(t)}.</b></p>${cqTxt(d)}`).join('')}` : ''}
+    <h4>Tutte le sottoclassi (${subs.length})</h4><ul class="cqsub">${subs.map(s => `<li>${esc(s)}</li>`).join('')}</ul>`;
+  };
+  return `<div class="card"><h2>Classi</h2><p class="muted">Le ${Object.keys(PGD.classi).length} classi della ${ED5 === '5' ? '5ª edizione (regole 2014)' : 'versione 5.5 (regole 2024)'}, con dado vita, competenze, tabella per livello e tutti i privilegi, la sottoclasse dell'SRD con le regole complete e l'elenco delle sottoclassi di tutti i manuali. Tocca una classe per aprirla.</p>
+  <div class="grid4"><div><label for="cq-q">Cerca una classe o una sottoclasse</label><input id="cq-q" data-cq="cqq" value="${esc(S.cqq)}" placeholder="es. Mago, Canto della lama"></div></div></div>
+  <div class="card">${list.map(([n, c]) => cqDet('c-' + n, `${esc(n)} <span class="muted" style="font-weight:400;font-size:14px">d${c.dv} · ${(c.subs || []).length} sottoclassi</span>`, body(n, c))).join('') || '<p class="empty">Nessuna classe trovata.</p>'}${CQCRED}</div>`;
+}
+function cqPrestigio(){
+  const cust = Object.entries(S.prx).sort((a, b) => (a[1].t || 0) - (b[1].t || 0));
+  const f = (k, l, ph) => `<div><label for="px-${k}">${l}</label><input id="px-${k}" name="${k}"${ph ? ` placeholder="${esc(ph)}"` : ''}></div>`;
+  return `<div class="card"><h2>Classi di prestigio</h2>
+  <p>Nella ${ED5 === '5' ? '5ª edizione' : 'versione 5.5'} non esistono classi di prestigio ufficiali: il loro posto lo prendono le <b>sottoclassi</b> (le trovi nella pagina Classi) e il <b>multiclasse</b>. Le uniche classi di prestigio pubblicate sono state delle prove gratuite (Unearthed Arcana del 2015, come lo Scriba delle rune), mai entrate in un manuale.</p>
+  <p>Qui il Master può creare le sue classi di prestigio per la campagna: restano salvate e le vedono tutti.</p>
+  <h3 class="sez">Requisiti per il multiclasse</h3><table class="sb"><tbody>${Object.entries(CQMULTI).map(([c, r]) => cqRow(esc(c), esc(r))).join('')}</tbody></table>
+  <p class="muted" style="font-size:14px">Per prendere un livello in una nuova classe servono i valori sia della classe attuale sia di quella nuova.</p></div>
+  <div class="card"><h3 style="margin-top:0">Classi di prestigio della campagna</h3>
+  ${cust.map(([id, p]) => cqDet('p-' + id, `${esc(p.nome)} <span class="muted" style="font-weight:400;font-size:14px">${p.liv ? esc(p.liv) + ' livelli' : ''}</span>`, `<table class="sb"><tbody>${cqRow('Requisiti', esc(p.req))}${cqRow('Dado vita', esc(p.dv))}${cqRow('Livelli', esc(p.liv))}${cqRow('Incantesimi', esc(p.inc))}</tbody></table>${(p.testo || '').split('\n').filter(Boolean).map(r => `<p>${esc(r)}</p>`).join('')}${ED() ? `<div class="row"><button data-act="pxdel" data-id="${esc(id)}">Elimina</button></div>` : ''}`)).join('') || '<p class="empty">Il Master non ha ancora creato classi di prestigio.</p>'}
+  ${ED() ? `<details class="pgf"><summary>+ Crea una classe di prestigio</summary><form id="pxform"><div class="grid4">${f('nome', 'Nome')}${f('req', 'Requisiti', 'es. livello 5, Destrezza 15, competenza in Furtività')}${f('dv', 'Dado vita', 'es. d8')}${f('liv', 'Numero di livelli', 'es. 5')}${f('inc', 'Incantesimi', 'es. +1 livello da incantatore ogni 2 livelli')}</div>
+  <label for="px-testo">Privilegi (uno per riga, es. «1º · Colpo d'ombra. Descrizione»)</label><textarea id="px-testo" name="testo" rows="6" style="width:100%"></textarea>
+  <div class="row" style="margin-top:10px"><button class="pri" type="submit">Salva la classe</button></div></form></details>` : ''}</div>`;
+}
+const EPIC5 = [
+['Abilità in combattimento','Combat Prowess','Una volta per turno, quando manchi un attacco con un\'arma, puoi trasformarlo in un colpo.'],
+['Viaggio dimensionale','Dimensional Travel','Puoi lanciare passo velato senza slot, una volta per riposo breve.'],
+['Fato','Fate','Una volta per riposo breve tira un d10 e aggiungilo o toglilo a una prova, un attacco o un tiro salvezza di una creatura che vedi.'],
+['Tempra','Fortitude','I tuoi punti ferita massimi aumentano di 40.'],
+['Alta magia','High Magic','Ottieni uno slot di 9º livello in più, se ne hai già uno.'],
+['Immortalità','Immortality','Smetti di invecchiare e sei immune agli effetti che fanno invecchiare.'],
+['Invincibilità','Invincibility','Una volta per riposo breve riduci a 0 i danni di una fonte.'],
+['Offensiva irresistibile','Irresistible Offense','I tuoi attacchi ignorano la resistenza ai danni contundenti, perforanti e taglienti; con un 20 naturale fai danni extra.'],
+['Fortuna','Luck','Una volta per riposo breve aggiungi un d10 a una prova, un attacco o un tiro salvezza.'],
+['Resistenza alla magia','Magic Resistance','Vantaggio ai tiri salvezza contro incantesimi e altri effetti magici.'],
+['Mira impeccabile','Peerless Aim','Una volta per riposo breve aggiungi +20 a un attacco a distanza.'],
+['Salute perfetta','Perfect Health','Sei immune a tutte le malattie e ai veleni e hai vantaggio sui tiri salvezza su Costituzione.'],
+['Viaggio planare','Planar Travel','Scegli un piano: puoi raggiungerlo e tornare indietro con un\'azione, una volta per riposo breve.'],
+['Lancio rapido','Quick Casting','Scegli un incantesimo da 1º a 3º livello con tempo di lancio di 1 azione: lo lanci come azione bonus.'],
+['Recupero','Recovery','Una volta per riposo lungo recuperi metà dei punti ferita massimi con un\'azione bonus.'],
+['Resilienza','Resilience','Ottieni resistenza ai danni contundenti, perforanti e taglienti delle armi non magiche.'],
+['Competenza nelle abilità','Skill Proficiency','Ottieni competenza in tutte le abilità.'],
+['Velocità','Speed','La tua velocità aumenta di 9 metri.'],
+['Maestria negli incantesimi','Spell Mastery','Scegli un incantesimo di 1º livello che conosci: lo lanci al livello minimo senza slot.'],
+['Richiamo degli incantesimi','Spell Recall','Una volta per riposo lungo lanci un incantesimo conosciuto o preparato senza consumare slot.'],
+['Anima di fuoco','Fire Soul','Immunità al fuoco e mani brucianti a volontà senza slot.'],
+['Nato dalla tempesta','Stormborn','Immunità a fulmine e tuono e folata di vento a volontà senza slot.'],
+['Vista pura','Truesight','Ottieni vista pura entro 18 metri.'],
+['Non individuabile','Undetectability','+10 a Furtività e non puoi essere individuato né bersagliato da divinazioni.'],
+['Spirito della notte','The Night Spirit','Nell\'oscurità o nella penombra puoi diventare invisibile finché non agisci o ti muovi.'],
+];
+function cqEpici(){
+  if (ED5 === '5.5') {
+    const doni = Object.entries(PGD.talenti).filter(([n, t]) => /dono epico|Talento Dono/i.test(t[0]));
+    return `<div class="card"><h2>Livelli epici</h2><p>Nella versione 5.5 i livelli vanno dall'1 al 20. Al <b>19º livello</b> ogni classe ottiene il privilegio <b>Dono epico</b>: un talento speciale della categoria «Dono epico» (o un altro talento per cui ha i requisiti). Il dono aumenta anche di 1 una caratteristica, fino a un massimo di 30.</p>
+    <p class="muted">Oltre il 20º livello il Master può continuare a premiare il gruppo assegnando altri doni epici come ricompense della campagna.</p></div>
+    <div class="card"><h3 style="margin-top:0">Doni epici (${doni.length})</h3>${doni.map(([n, t]) => cqDet('e-' + n, `${esc(n)} <span class="muted" style="font-weight:400;font-size:14px">${esc(t[0])}</span>`, cqTxt(t[1]))).join('')}${CQCRED}</div>`;
+  }
+  return `<div class="card"><h2>Livelli epici</h2><p>Nella 5ª edizione (regole 2014) i livelli finiscono al 20º. La <i>Guida del Dungeon Master</i> propone i <b>doni epici</b> per andare avanti: dopo il 20º livello, ogni 30.000 PE il personaggio ottiene un dono epico oppure aumenta di 2 una caratteristica (fino a 30), o due caratteristiche di 1. Il Master può anche dare i doni come premio della storia.</p></div>
+  <div class="card"><h3 style="margin-top:0">Doni epici della Guida del Dungeon Master (${EPIC5.length})</h3>${EPIC5.map(([n, en, d]) => cqDet('e-' + n, `${esc(n)} <span class="muted" style="font-weight:400;font-size:14px">· ${esc(en)}</span>`, `<p>${esc(d)}</p>`)).join('')}
+  <p class="cred">I doni epici della Guida del Dungeon Master 2014 non sono nell'SRD: qui c'è solo una sintesi scritta per la Sala d'Armi, le regole complete sono sul manuale.</p></div>`;
+}
+document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.cq; if (!k) return; S[k] = e.target.value; clearTimeout(S.cqt0); S.cqt0 = setTimeout(() => { const id = e.target.id, pos = e.target.selectionStart; render(); const n = document.getElementById(id); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch(_) {} } }, 250); });
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'pxform') return; e.preventDefault(); if (!ED()) return;
+  const fd = new FormData(e.target), g = k => String(fd.get(k) || '').trim();
+  if (!g('nome')) { toast('Scrivi il nome della classe'); return; }
+  const id = 'p' + Date.now().toString(36), d = {nome: g('nome'), req: g('req'), dv: g('dv'), liv: g('liv'), inc: g('inc'), testo: g('testo'), t: Date.now()};
+  S.prx[id] = d; S.cqOpen.add('p-' + id); save(CQX + '/' + id, d); render(); toast('Classe di prestigio salvata');
+});
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act="pxdel"]'); if (!t || !ED()) return;
+  if (t.dataset.ok !== '1') { t.dataset.ok = '1'; t.textContent = 'Conferma: elimina'; return; }
+  delete S.prx[t.dataset.id]; save(CQX + '/' + t.dataset.id, null); render(); toast('Classe eliminata');
+});
+function cqListen(db){ db.collection(CQX).onSnapshot(s => { const o = {}; for (const d of s.docs) o[d.id] = d.data(); S.prx = o; if (S.view === 'prestigio') render(); }, e => console.error(e)); }
+
 function savedView(){
   const ents = Object.entries(S.saved).sort((a,b)=>(b[1].creato||0)-(a[1].creato||0));
   return `<div class="card"><h2>Incontri salvati</h2><p class="muted">La difficoltà si ricalcola sul gruppo attuale.</p></div>` + (ents.length ? ents.map(([id,e])=>{
@@ -1445,12 +1540,12 @@ document.addEventListener('change', e => {
 });
 function route(){
   const h = location.hash.slice(1), m = /^m-(\d+)$/.exec(h), sm = /^s-(\d+)$/.exec(h), pm = /^pg-(.+)$/.exec(h);
-  document.body.classList.toggle('wide', h === 'spellbook' || !!sm || h === 'pg' || !!pm);
+  document.body.classList.toggle('wide', h === 'classi' || h === 'prestigio' || h === 'epici' || h === 'spellbook' || !!sm || h === 'pg' || !!pm);
   if (h === 'nuovo-mostro') { S.view = 'mxnew'; S.edsch = null; render(); window.scrollTo(0,0); return; }
   if (pm) { S.view = 'pgscheda'; S.pgId = decodeURIComponent(pm[1]); render(); window.scrollTo(0,0); return; }
   if (sm) { S.view = 'incantesimo'; S.sid = Number(sm[1]); render(); window.scrollTo(0,0); return; }
   if (m && B[Number(m[1])]) { S.view = 'mostro'; S.mid = Number(m[1]); loadImg(S.mid); render(); window.scrollTo(0,0); return; }
-  S.view = ['gruppo','generatore','bestiario','incontri','immagini','spellbook','pg'].includes(h) ? h : 'gruppo'; render();
+  S.view = ['gruppo','generatore','bestiario','incontri','immagini','spellbook','pg','classi','prestigio','epici'].includes(h) ? h : 'gruppo'; render();
 }
 window.addEventListener('hashchange', route);
 async function sha(s){ const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2,'0')).join(''); }
@@ -1577,7 +1672,7 @@ fetch('mostri5.json', {cache: 'no-cache'}).then(r => r.json()).then(d => { ST = 
     S.db = db; S.canWrite = !!(user && (user.isOwner() || user.canEdit()));
     db.doc('e5stato/gruppo').onSnapshot(s => { if (s.exists && s.data().eroi && !s.metadata.hasPendingWrites) { S.eroi = JSON.parse(JSON.stringify(s.data().eroi)); render(); } }, e => console.error(e));
     if (S.view === 'mostro') loadImg(S.mid);
-    mxListen(db);
+    mxListen(db); cqListen(db);
     db.collection('e5schede').onSnapshot(s => { const o = {}; for (const d of s.docs) o[d.id] = d.data(); S.schede = o; render(); }, e => console.error(e));
     db.collection('e5incontri').onSnapshot(s => { const o = {}; for (const d of s.docs) o[d.id] = d.data(); S.saved = o; render(); }, e => console.error(e));
   } catch(e) { console.error(e); }
