@@ -883,9 +883,9 @@ function pgSheetView(){
   const ed = pgCanEd(id), dis = ed ? '' : 'disabled', R = pgCalc(d), c = R.c, sp = R.sp, L = R.L, h = pgHero(d);
   const clsTxt = R.cls.map(x => `${x.n} ${x.lv}`).join(' / ');
   const n = (p, v) => pgIn(id, p, v, dis, 'inputmode="numeric"');
-  let out = `<div class="card pghead"><div class="row" style="justify-content:space-between;align-items:start"><div class="pgtop">${pgFoto(id, d, ed)}<div><a class="lnk" href="#pg">← Schede personaggi</a>${pgNameBox(id, d, ed)}
+  let out = `${pdfBox(id)}<div class="card pghead"><div class="row" style="justify-content:space-between;align-items:start"><div class="pgtop">${pgFoto(id, d, ed)}<div><a class="lnk" href="#pg">← Schede personaggi</a>${pgNameBox(id, d, ed)}
     <p class="muted" style="margin:2px 0 0">${esc([sp && d.specie, c && `${clsTxt} (${L}º livello)`].filter(Boolean).join(' · ') || 'Scegli razza e classe per iniziare')}${h ? ` · ${fmt(h.pe)} PE` : ''}</p></div></div>
-    <div class="row"><button data-act="pgcalc">↻ Ricalcola tutto</button>${ed ? `<button data-act="pgrest" data-k="lungo">Riposo (8 ore)</button>` : '<span class="tag">Sola lettura</span>'}</div></div>
+    <div class="row"><button data-act="pgcalc">↻ Ricalcola tutto</button>${pdfBtns(id)}${ed ? `<button data-act="pgrest" data-k="lungo">Riposo (8 ore)</button>` : '<span class="tag">Sola lettura</span>'}</div></div>
     <div class="pgg4" style="margin-top:12px">
       <div><label>Classe al 1º livello</label>${pgSel(id, 'prog.0.c', R.prog[0] && R.prog[0].c, Object.keys(PGD.classi), '— scegli —', dis)}</div>
       <div><label>Razza</label>${pgSel(id, 'specie', d.specie, Object.keys(PGD.specie), '— scegli —', dis)}</div>
@@ -1224,6 +1224,224 @@ document.addEventListener('submit', e => {
   SPX[id] = d; spxApply(); spxClose(); render();
   SPXDB.doc(SPXC + '/' + id).set(d).then(() => toast(old ? 'Incantesimo aggiornato' : 'Incantesimo aggiunto: ' + nome)).catch(err => { console.error(err); toast('Salvataggio non riuscito'); });
 });
+// ---------- Scheda in PDF: riempie il modulo compilabile scelto dal giocatore (resta solo sul suo dispositivo)
+const PDF_SP5 = [["Spells 1014", "Spells 1016", "Spells 1017", "Spells 1018", "Spells 1019", "Spells 1020", "Spells 1021", "Spells 1022"], ["Spells 101014", "Spells 1015", "Spells 1023", "Spells 1024", "Spells 1025", "Spells 1026", "Spells 1027", "Spells 1028", "Spells 1029", "Spells 1030", "Spells 1031", "Spells 1032", "Spells 1033"], ["Spells 1046", "Spells 1034", "Spells 1035", "Spells 1036", "Spells 1037", "Spells 1038", "Spells 1039", "Spells 1040", "Spells 1041", "Spells 1042", "Spells 1043", "Spells 1044", "Spells 1045"], ["Spells 1048", "Spells 1047", "Spells 1049", "Spells 1050", "Spells 1051", "Spells 1052", "Spells 1053", "Spells 1054", "Spells 1055", "Spells 1056", "Spells 1057", "Spells 1058", "Spells 1059"], ["Spells 1061", "Spells 1060", "Spells 1062", "Spells 1063", "Spells 1064", "Spells 1065", "Spells 1066", "Spells 1067", "Spells 1068", "Spells 1069", "Spells 1070", "Spells 1071", "Spells 1072"], ["Spells 1074", "Spells 1073", "Spells 1075", "Spells 1076", "Spells 1077", "Spells 1078", "Spells 1079", "Spells 1080", "Spells 1081"], ["Spells 1083", "Spells 1082", "Spells 1084", "Spells 1085", "Spells 1086", "Spells 1087", "Spells 1088", "Spells 1089", "Spells 1090"], ["Spells 1092", "Spells 1091", "Spells 1093", "Spells 1094", "Spells 1095", "Spells 1096", "Spells 1097", "Spells 1098", "Spells 1099"], ["Spells 10101", "Spells 10100", "Spells 10102", "Spells 10103", "Spells 10104", "Spells 10105", "Spells 10106"], ["Spells 10108", "Spells 10107", "Spells 10109", "Spells 101010", "Spells 101011", "Spells 101012", "Spells 101013"]];
+const PDFK = 'tpl' + PGD.ed, PDFCHK = {'3.5': 'a1', '5': 'CharacterName', '5.5': 'Forza punti'}[PGD.ed];
+const pdfSg = n => (Number(n) >= 0 ? '+' : '-') + Math.abs(Number(n) || 0);
+const PDF_OK = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ'.split(''));
+const pdfSan = v => String(v ?? '').replace(/−/g, '-').replace(/[  ]/g, ' ').split('').map(c => c.charCodeAt(0) < 256 || PDF_OK.has(c) ? c : '?').join('').replace(/\?{2,}/g, '');
+function pdfDB(){ return new Promise((ok, ko) => { try { const r = indexedDB.open('tavolo-pdf', 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); } catch (e) { ko(e); } }); }
+async function pdfTplGet(){ try { const db = await pdfDB(); return await new Promise(ok => { const q = db.transaction('t').objectStore('t').get(PDFK); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); } catch (e) { return S.pdfMem || null; } }
+async function pdfTplPut(v){ S.pdfMem = v; try { const db = await pdfDB(); db.transaction('t', 'readwrite').objectStore('t').put(v, PDFK); } catch (e) {} }
+function pdfLib(){
+  if (window.PDFLib) return Promise.resolve(window.PDFLib);
+  return new Promise((ok, ko) => {
+    const s = document.createElement('script'), t = document.getElementById('tpl-pdflib');
+    if (t) { s.textContent = t.textContent.replace(/<\\\/script/gi, '<' + '/script').replace(/<\\!--/g, '<' + '!--'); document.head.appendChild(s); window.PDFLib ? ok(window.PDFLib) : ko(new Error('pdf-lib')); }
+    else { s.src = 'pdflib.js'; s.onload = () => ok(window.PDFLib); s.onerror = () => ko(new Error('pdf-lib')); document.head.appendChild(s); }
+  });
+}
+function pdfBox(id){
+  if (S.pdfAsk !== id) return '';
+  return `<div class="card pdfask"><h3 style="margin-top:0">Scheda in PDF</h3>
+  <p>Scegli il PDF compilabile della scheda ${PGD.ed === '3.5' ? 'della 3.5' : PGD.ed === '5' ? 'della 5ª edizione' : 'della 5.5'} che hai sul tuo dispositivo. Te lo chiedo solo la prima volta: resta salvato in questo browser e non viene caricato sul sito.</p>
+  <label class="btnl pri" style="display:inline-block;cursor:pointer">Scegli il PDF<input type="file" accept="application/pdf,.pdf" data-pdftpl="${esc(id)}" style="position:absolute;width:1px;height:1px;opacity:0"></label>
+  <button data-act="pdfannulla" style="margin-left:6px">Annulla</button></div>`;
+}
+async function pdfScheda(id){
+  const buf = await pdfTplGet();
+  if (!buf) { S.pdfAsk = id; render(); window.scrollTo(0, 0); return; }
+  pdfMake(id, buf);
+}
+async function pdfMake(id, buf){
+  const d = S.pg[id]; if (!d) return;
+  toast('Preparo il PDF…');
+  try {
+    const L = await pdfLib();
+    const doc = await L.PDFDocument.load(buf.slice ? buf.slice(0) : buf, {ignoreEncryption: true}), form = doc.getForm();
+    const has = n => { try { form.getField(n); return true; } catch (e) { return false; } };
+    if (!has(PDFCHK)) { toast('Questo PDF non è la scheda compilabile di questa edizione'); S.pdfAsk = id; await pdfTplPut(null); render(); return; }
+    const chk = (n, on) => { try { const f = form.getCheckBox(n); on ? f.check() : f.uncheck(); } catch (e) {} };
+    const fsize = (f, z) => { try { f.setFontSize(z); } catch (e) { try { f.acroField.setDefaultAppearance(`/Helv ${z} Tf 0 g`); } catch (e2) {} } };
+    const size = (n, z) => { try { fsize(form.getTextField(n), z); } catch (e) {} };
+    const set = (n, v) => { if (v == null || v === '') return; try { const f = form.getTextField(n); let t = pdfSan(v); const mx = f.getMaxLength(); if (mx) t = t.slice(0, mx); f.setText(t); if (f.isMultiline()) fsize(f, 8); } catch (e) { try { form.getDropdown(n).select(pdfSan(v)); } catch (e2) {} } };
+    if (PGD.ed === '3.5') pdfFill35(d, set, chk, size); else pdfFill5(d, set, chk, size);
+    let font = null; try { font = await doc.embedFont(L.StandardFonts.Helvetica); } catch (e) {}
+    for (const f of form.getFields()) { if (!form.fieldIsDirty(f.ref)) continue; try { f.defaultUpdateAppearances(font); } catch (e) { try { form.markFieldAsClean(f); } catch (e2) {} } }
+    try { form.acroForm.dict.set(L.PDFName.of('NeedAppearances'), L.PDFBool.True); } catch (e) {}
+    const bytes = await doc.save({updateFieldAppearances: false}), url = URL.createObjectURL(new Blob([bytes], {type: 'application/pdf'}));
+    const a = document.createElement('a'); a.href = url; a.download = `${(d.eroe || 'scheda').replace(/[\\/:*?"<>|]/g, '')} - scheda ${PGD.ed}.pdf`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000); toast('PDF pronto: lo trovi tra i download');
+  } catch (e) { console.error(e); toast('Non riesco a creare il PDF: ' + (e.message || e)); }
+}
+document.addEventListener('change', async e => {
+  const id = e.target.dataset && e.target.dataset.pdftpl; if (id == null) return;
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  const buf = await f.arrayBuffer(); await pdfTplPut(buf); S.pdfAsk = null; render(); pdfMake(id, buf);
+});
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act="pdfscheda"],[data-act="pdfannulla"],[data-act="pdfcambia"]'); if (!t) return;
+  if (t.dataset.act === 'pdfannulla') { S.pdfAsk = null; render(); return; }
+  if (t.dataset.act === 'pdfcambia') { pdfTplPut(null); S.pdfAsk = t.dataset.pid; render(); window.scrollTo(0, 0); return; }
+  pdfScheda(t.dataset.pid);
+});
+const pdfBtns = id => `<button data-act="pdfscheda" data-pid="${esc(id)}" title="Scarica la scheda compilata in PDF, da stampare">⬇ Scheda PDF</button><button class="sm" data-act="pdfcambia" data-pid="${esc(id)}" title="Scegli un altro modulo PDF">Cambia modulo</button>`;
+function pdfLines(txt){ return String(txt || '').split(/\n|;/).map(x => x.trim()).filter(Boolean); }
+function pdfFeat5(d, R){
+  const out = [];
+  for (const x of R.cls) {
+    for (const [l, n] of x.c.f) if (l <= x.lv && !/^Aumento dei punteggi|^Privilegio di sottoclasse/i.test(n)) out.push(`${n} (${x.n} ${l})`);
+    if (x.lv >= x.c.subLv) {
+      const s = pgSubOf(d, x.n), key = s.replace(/\s*\(.*\)$/, '');
+      let sf = s === x.c.sub ? (x.c.sf || []) : [];
+      if (!sf.length && typeof SUBX !== 'undefined') sf = (PGD.ed === '5' || /regole 2014/.test(s) ? SUBX.b[key] : (SUBX.a[key] || SUBX.b[key])) || [];
+      for (const [l, n] of sf) if (l <= x.lv) out.push(`${n} (${key} ${l})`);
+    }
+  }
+  return out;
+}
+function pdfFill5(d, set, chk, size){
+  const R = pgCalc(d), h = pgHero(d), is55 = PGD.ed === '5.5', sp = R.sp;
+  const clsTxt = R.cls.map(x => `${x.n} ${x.lv}`).join(' / ');
+  const subs = R.cls.filter(x => x.lv >= x.c.subLv).map(x => pgSubOf(d, x.n).replace(/\s*\(.*\)$/, '')).join(' / ');
+  const armi = (d.armi || []).map(a => { const at = pgAttack(d, R, a); return [a.n || '', pdfSg(at.bonus), at.danni || '', a.note || '']; });
+  const feats = pdfFeat5(d, R), trSp = sp ? (sp.t || []).map(t => t[0]) : [], tal = (d.tal || []).map(t => typeof t === 'string' ? t : t.n || '');
+  const armT = R.cls.length ? [...new Set(R.cls.flatMap(x => [...(x.c.arm || '')]))].map(a => ({l: 'leggere', m: 'medie', p: 'pesanti'})[a]).filter(Boolean) : [];
+  const scudoOk = R.cls.some(x => x.c.scudo), armiTxt = [...new Set(R.cls.map(x => x.c.armiTxt).filter(Boolean))].join('; ');
+  const strum = [...R.cls.map(x => x.c.strum).filter(Boolean), d.strumenti].filter(Boolean).join('; ');
+  const equip = [d.arm, d.scudo ? 'Scudo' : '', ...pdfLines(d.equip)].filter(Boolean);
+  const spells = [...new Map(R.magie.flatMap(m => pgSpells(d, m.cl)).map(s => [s.nome, s])).values()].sort((a, b) => a.lv - b.lv || a.nome.localeCompare(b.nome, 'it'));
+  const m0 = R.magie[0], sl = d.slotUsati || [], mon = d.monete || {};
+  const slots = R.slot.slice(); if (R.patto) { const [n, lv] = R.patto; slots[lv - 1] = (slots[lv - 1] || 0) + n; }
+  const used = i => (sl[i] || 0) + (R.patto && R.patto[1] === i + 1 ? (sl[9] || 0) : 0);
+  if (!is55) {
+    set('CharacterName', d.eroe); set('ClassLevel', clsTxt + (subs ? ' (' + subs + ')' : '')); set('Background', d.bg); set('PlayerName', d.giocatore); set('Race ', d.specie); set('Alignment', d.alli); set('XP', h ? h.pe : '');
+    const C = {for: 'STR', des: 'DEX', cos: 'CON', int: 'INT', sag: 'WIS', car: 'CHA'}, ST = {for: 'Strength', des: 'Dexterity', cos: 'Constitution', int: 'Intelligence', sag: 'Wisdom', car: 'Charisma'};
+    for (const a of PCARK) { set(C[a], R.sc[a]); set(C[a] + 'mod', pdfSg(R.md[a])); const p = R.ts.has(a); set('ST ' + ST[a], pdfSg(R.md[a] + (p ? R.pb : 0))); chk(C[a] + 'prof', p); }
+    set('ProfBonus', pdfSg(R.pb)); set('AC', R.ca); set('Initiative', pdfSg(R.ini)); set('Speed', String(R.vel).replace('.', ',') + ' m');
+    set('HPMax', R.pf); set('HPCurrent', d.pfAtt !== '' && d.pfAtt != null ? d.pfAtt : R.pf); set('HPTemp', d.pfTemp); set('HDTotal', R.L); set('HD', R.dadi);
+    const SK = {'Acrobazia': 'ACRO', 'Addestrare animali': 'ANIM', 'Arcano': 'ARC', 'Atletica': 'ATH', 'Furtività': 'STLTH', 'Indagare': 'INV', 'Inganno': 'DEC', 'Intimidire': 'INTI', 'Intrattenere': 'PERF', 'Intuizione': 'INS', 'Medicina': 'MED', 'Natura': 'NAT', 'Percezione': 'PERC', 'Persuasione': 'PERS', 'Rapidità di mano': 'SLE', 'Religione': 'REL', 'Sopravvivenza': 'SURV', 'Storia': 'HIST'};
+    for (const s of R.sk) { const k = SK[s.n]; if (!k) continue; set(k, pdfSg(s.v)); chk(k + 'P', s.prof); chk(k + 'PE', s.exp); }
+    set('Passive', R.perc); chk('insp1', !!d.isp);
+    const m = d.morte || [0, 0]; ['Check Box 12', 'Check Box 13', 'Check Box 14'].forEach((n, i) => chk(n, m[0] > i)); ['Check Box 15', 'Check Box 16', 'Check Box 17'].forEach((n, i) => chk(n, m[1] > i));
+    const W = [['Wpn Name', 'Wpn1 AtkBonus', 'Wpn1 Damage'], ['Wpn Name 2', 'Wpn2 AtkBonus ', 'Wpn2 Damage '], ['Wpn Name 3', 'Wpn3 AtkBonus  ', 'Wpn3 Damage '], ['Wpn Name 4', 'Wpn4 AtkBonus', 'Wpn4 Damage'], ['Wpn Name 5', 'Wpn5 AtkBonus', 'Wpn5 Damage']];
+    armi.slice(0, 5).forEach((a, i) => { set(W[i][0], a[0]); set(W[i][1], a[1]); set(W[i][2], a[2]); });
+    set('AttacksSpellcasting', [...armi.slice(5).map(a => `${a[0]}: ${a[1]}, ${a[2]}`), ...R.magie.map(m => `${m.cl}: CD ${m.cd}, attacco con incantesimo ${pdfSg(m.att)}`)].join('\n'));
+    set('CP', mon.mr); set('SP', mon.ma); set('EP', mon.me); set('GP', mon.mo); set('PP', mon.mp);
+    set('ProficienciesLang', [armT.length || scudoOk ? 'Armature: ' + [...armT, scudoOk ? 'scudi' : ''].filter(Boolean).join(', ') : '', armiTxt ? 'Armi: ' + armiTxt : '', strum ? 'Strumenti: ' + strum : '', d.lingue ? 'Lingue: ' + d.lingue : ''].filter(Boolean).join('\n'));
+    set('Equipment', equip.join('\n'));
+    set('Features and Traits', feats.join('\n')); size('Features and Traits', 7);
+    set('Feats+Traits', [tal.length ? 'Talenti: ' + tal.join(', ') : '', trSp.length ? (PGD.nomeSpecie || 'Razza') + ': ' + trSp.join(', ') : '', d.usi].filter(Boolean).join('\n\n'));
+    set('PersonalityTraits ', d.tratti); set('Ideals', d.ideali); set('Bonds', d.legami); set('Flaws', d.difetti);
+    set('Backstory', d.storia); set('Text1', d.aspetto);
+    if (m0) {
+      set('Spellcasting Class 2', R.magie.map(m => m.cl).join(' / ')); set('SpellcastingAbility 2', PCARN[m0.car]); set('SpellSaveDC  2', m0.cd); set('SpellAtkBonus 2', pdfSg(m0.att));
+      for (let i = 0; i < 9; i++) if (slots[i]) { set('SlotsTotal ' + (19 + i), slots[i]); set('SlotsRemaining ' + (19 + i), Math.max(0, slots[i] - used(i))); }
+      const F = PDF_SP5;
+      for (let lv = 0; lv <= 9; lv++) spells.filter(s => s.lv === lv).slice(0, F[lv].length).forEach((s, i) => set(F[lv][i], s.nome));
+    }
+    return;
+  }
+  // 5.5
+  set('Nome', d.eroe); set('Classe', clsTxt); set('Sottoclasse', subs); set('Specie', d.specie); set('Background', d.bg); set('Livello', R.L); set('PE', h ? h.pe : '');
+  set('Classe armatura', R.ca); chk('Scudo', !!d.scudo);
+  set('PF attuali', d.pfAtt !== '' && d.pfAtt != null ? d.pfAtt : R.pf); set('PF temp', d.pfTemp); set('PF Max', R.pf); set('DV spesi', d.dvSpesi || ''); set('DV Max', R.dadi);
+  const m = d.morte || [0, 0]; [1, 2, 3].forEach(i => { chk('TS morte s' + i, m[0] >= i); chk('TS morte f' + i, m[1] >= i); });
+  set('Bonus competenza', pdfSg(R.pb));
+  for (const a of PCARK) { const n = PCARN[a], p = R.ts.has(a); set(n, pdfSg(R.md[a])); set(n + ' punti', R.sc[a]); set(n + ' TS', pdfSg(R.md[a] + (p ? R.pb : 0))); chk(n + ' comp', p); }
+  const SKF = {'Storia': 'Storia ok'}, SKC = {'Rapidità di mano': 'Rapidità', 'Addestrare animali': 'Addestrare'};
+  for (const s of R.sk) { set(SKF[s.n] || s.n, pdfSg(s.v)); chk((SKC[s.n] || s.n) + ' comp', s.prof); }
+  set('Iniziativa.0', pdfSg(R.ini)); set('Velocità', String(R.vel).replace('.', ',') + ' m'); set('Taglia', sp ? sp.taglia : ''); set('Percezione passiva', R.perc); chk('Ispirazione eroica', !!d.isp);
+  const righe = [...armi, ...spells.filter(s => s.lv === 0 && R.magie[0]).map(s => [s.nome, 'CD ' + R.magie[0].cd + ' / ' + pdfSg(R.magie[0].att), '', 'trucchetto'])];
+  righe.slice(0, 6).forEach((a, i) => a.forEach((v, k) => set(`Armi e trucchetti.${i}.${k}`, v)));
+  const half = Math.ceil(feats.length / 2);
+  set('Privilegi di classe 1', feats.slice(0, half).join('\n')); set('Privilegi di classe 2', feats.slice(half).join('\n')); size('Privilegi di classe 1', 7); size('Privilegi di classe 2', 7);
+  set('Tratti della specie', trSp.join('\n')); set('Talenti', tal.join('\n'));
+  chk('Equipaggiamento.0', armT.includes('leggere')); chk('Equipaggiamento.1', armT.includes('medie')); chk('Equipaggiamento.2', armT.includes('pesanti')); chk('Equipaggiamento.3', scudoOk);
+  set('Armi', armiTxt); set('Strumenti', strum);
+  if (m0) {
+    set('Caratteristica da incantatore tendina', PCARN[m0.car]); set('Modificatore da incantatore', pdfSg(R.md[m0.car])); set('CD tiro salvezza', m0.cd); set('Bonus attacco incantesimo', pdfSg(m0.att));
+    const POS = [[0, 0], [1, 0], [2, 0], [0, 4], [1, 4], [2, 4], [0, 7], [1, 7], [2, 7]];
+    for (let i = 0; i < 9; i++) if (slots[i]) { set('Slot incantesimi lvl ' + (i + 1), slots[i]); const [r, c] = POS[i]; for (let k = 0; k < used(i); k++) chk(`Incantesimi spesi.${r}.${c + k}`, true); }
+    spells.slice(0, 30).forEach((s, i) => {
+      set(`Trucchetti e incantesimi.${i}.0`, s.lv); set(`Trucchetti e incantesimi.${i}.1`, s.nome); set(`Trucchetti e incantesimi.${i}.2`, s.tempo); set(`Trucchetti e incantesimi.${i}.3`, s.gittata);
+      set(`Trucchetti e incantesimi.${i}.4`, [s.durata, s.comp && /M/.test(s.comp) ? s.comp : ''].filter(Boolean).join('; '));
+      chk(`CRM.${i}.0`, !!s.conc); chk(`CRM.${i}.1`, !!s.rit); chk(`CRM.${i}.2`, !!(s.comp && /M/.test(s.comp)));
+    });
+  }
+  set('Aspetto', d.aspetto); set('Storia e tratti caratteriali', [d.storia, d.tratti, d.ideali, d.legami, d.difetti].filter(Boolean).join('\n\n')); set('Allineamento', d.alli); set('Lingue', d.lingue);
+  set('Equipaggiamento descrizione', equip.join('\n'));
+  set('MR', mon.mr); set('MA', mon.ma); set('ME', mon.me); set('MO', mon.mo); set('MP', mon.mp);
+}
+// 3.5: righe delle abilità come sono stampate sulla scheda
+const PDF_SK35 = ['Acrobazia', 'Addestrare Animali', 'Artigianato', 'Artigianato 2', 'Artigianato 3', 'Artista della Fuga', 'Ascoltare', 'Camuffare', 'Cavalcare', 'Cercare', 'Concentrazione', 'K1', 'K2', 'K3', 'K4', 'K5', 'Decifrare Scritture', 'Diplomazia', 'Disattivare Congegni', 'Equilibrio', 'Falsificare', 'Guarire', 'Intimidire', 'Intrattenere', 'Intrattenere 2', 'Intrattenere 3', 'Muoversi Silenziosamente', 'Nascondersi', 'Nuotare', 'Osservare', 'Percepire Intenzioni', 'Professione', 'Professione 2', 'Raccogliere Informazioni', 'Raggirare', 'Rapidità di Mano', 'Saltare', 'Sapienza Magica', 'Scalare', 'Scassinare Serrature', 'Sopravvivenza', 'Utilizzare Corde', 'Utilizzare Oggetti Magici', 'Valutare'];
+function pdfFill35(d, set, chk, size){
+  const R = pgCalc(d), h = pgHero(d), sp = R.sp, md = R.md;
+  set('nome', d.eroe); set('Nome giocatore', d.giocatore); set('classe', R.cls.map(x => `${x.n} ${x.lv}`).join(' / ')); set('razza', d.specie); set('allineamento', d.alli);
+  set('divinita', d.divinita === 'Altra' || d.divinita === 'Altro' ? d.divinitaAltra : d.divinita); set('taglia', sp ? (sp.taglia === 'P' ? 'Piccola' : 'Media') : ''); set('px', h ? h.pe : '');
+  PCARK.forEach((a, i) => { set('a' + (i + 1), R.sc[a]); set('mod a' + (i + 1), pdfSg(md[a])); set('mod c' + (i + 1), pdfSg(md[a])); });
+  set('punti ferita', R.pf); set('Punti Ferita Attuali', d.pfAtt); set('Danni non letali', d.danniNL); set('velocita', String(R.vel).replace('.', ',') + ' m');
+  const ar = PGD.armature.find(x => x[0] === d.arm), sh = PGD.scudi.find(x => x[0] === d.scudo);
+  const arB = ar ? ar[1] : 0, shB = sh ? sh[1] : 0, tg = R.picc ? 1 : 0, nat = Number(d.caNat) || 0, dev = Number(d.caDev) || 0;
+  set('CA', R.ca); set('mod armatura', arB || ''); set('mod scudo', shB || ''); set('mod taglia', tg || ''); set('mod armatura naturale', nat || ''); set('mod deviazione', dev || '');
+  const varCa = R.ca - 10 - arB - shB - md.des - tg - nat - dev; if (varCa) set('mod vari ca', pdfSg(varCa));
+  set('CA a contatto', R.contatto); set('CA colto alla sprovvista', R.sprovvista); set('iniziativa', pdfSg(R.ini)); if (R.ini - md.des) set('mod vari iniziativa', pdfSg(R.ini - md.des));
+  [['f', 'cos'], ['r', 'des'], ['v', 'sag']].forEach(([k, a], i) => {
+    set('tiro salvezza' + (i + 1), pdfSg(R.ts[k])); set('tiro salvezza base' + (i + 1), pdfSg(R.tsb[k]));
+    const mag = Number((d.tsMag || {})[k]) || 0, tmp = Number((d.tsTemp || {})[k]) || 0, vari = R.ts[k] - R.tsb[k] - md[a] - mag - tmp;
+    if (mag) set('mod caratteristica magia' + (i + 1), pdfSg(mag)); if (vari) set('mod caratteristica vari' + (i + 1), pdfSg(vari)); if (tmp) set('mod caratteristica temp' + (i + 1), pdfSg(tmp));
+  });
+  set('attacco base', R.iter.map(pdfSg).join('/')); set('lotta', pdfSg(R.lotta)); set('mod taglia lotta', R.picc ? '-4' : '');
+  const lv = R.lotta - R.bab - md.for - (R.picc ? -4 : 0); if (lv) set('mod lotta vari', pdfSg(lv));
+  set('max gradi abilita', R.L + 3); set('max gradi abilita incrociate', (R.L + 3) / 2);
+  const sk = n => R.sk.find(x => x.n === n), extra = [];
+  const kno = R.sk.filter(x => x.base.startsWith('Conoscenze')).sort((a, b) => b.r - a.r || (b.cl - a.cl)), kTop = kno.filter(x => x.r > 0 || x.cl).slice(0, 5);
+  kno.filter(x => x.r > 0 && !kTop.includes(x)).forEach(x => extra.push(x));
+  const row = (i, s, lab, labF) => {
+    if (!s) return; set('Totale abilita ' + i, pdfSg(s.v)); if (s.r) set('gradi abilita ' + i, s.r); const v = s.v - Math.floor(s.r) - s.m; if (v) set('varie abilita ' + i, pdfSg(v)); chk('abilita ' + i, s.cl);
+    if (labF && lab) set(labF, lab);
+  };
+  PDF_SK35.forEach((n, k) => {
+    const i = k + 1;
+    if (n[0] === 'K' && n.length === 2) { const s = kTop[Number(n[1]) - 1]; if (s) row(i, s, s.n.replace('Conoscenze ', '').replace(/[()]/g, ''), 'conoscenza ' + n[1]); return; }
+    const s = sk(n); const base = n.replace(/ \d$/, ''), slot = /\d$/.test(n) ? Number(n.slice(-1)) : 1;
+    if (['Artigianato', 'Intrattenere', 'Professione'].includes(base)) { if (s) row(i, s, (d.skSpec || {})[s.n], base.toLowerCase() + ' ' + slot); return; }
+    row(i, s);
+  });
+  const p3 = sk('Professione 3'); if (p3 && (p3.r || (d.skSpec || {})[p3.n])) extra.unshift(p3);
+  const pl = sk('Parlare Linguaggi'); if (pl && pl.r) extra.push(pl);
+  extra.slice(0, 3).forEach((s, k) => { const i = 45 + k; row(i, s); set('nome abilita ' + i, s.slot ? `${s.base} (${(d.skSpec || {})[s.n] || ''})` : s.n); if (s.a) { set('car abilita ' + i, PCARN[s.a].slice(0, 3).toUpperCase()); set('mod c' + (7 + k), pdfSg(s.m)); } });
+  (d.armi || []).slice(0, 5).forEach((a, k) => {
+    const at = pgAttack(d, R, a), i = k + 1; set('arma nome ' + i, a.n); set(`arma bonus attacco ${i}a`, at.iter || pdfSg(at.bonus)); set('arma danno ' + i, at.danni); set('arma critico ' + i, at.crit); set(`arma tipo ${i}a`, at.tipo); set('arma speciale ' + i, a.note);
+  });
+  // seconda pagina
+  const tal = (d.tal || []).map(t => typeof t === 'string' ? t : t.n || ''); tal.slice(0, 12).forEach((t, k) => set('talenti ' + (k + 1), t));
+  const cap = [];
+  for (const x of R.cls) for (const [l, n] of x.c.f) if (l <= x.lv) cap.push(`${n} (${x.n} ${l})`);
+  if (sp) for (const [n] of sp.t || []) cap.push(n);
+  cap.slice(0, 24).forEach((t, k) => set('capacita ' + (k + 1), t));
+  pdfLines(String(d.lingue || '').replace(/,/g, ';')).slice(0, 6).forEach((t, k) => set('linguaggi ' + (k + 1), t));
+  if (ar) { set('oggetto protettivo 1', ar[0]); set('Bonus ca ogetto protettivo 1', pdfSg(ar[1])); set('dex max oggetto protettivo 1', ar[2] >= 99 ? '' : pdfSg(ar[2])); set('penalita prova oggetto protettivo 1', ar[3] ? String(ar[3]) : '0'); set('fallimento inc oggetto protettivo 1', ar[4] + '%'); set('tipo oggetto protettivo1', {l: 'Leggera', m: 'Media', p: 'Pesante'}[ar[5]]); }
+  if (sh) { set('oggetto protettivo 2', sh[0]); set('Bonus ca ogetto protettivo 2', pdfSg(sh[1])); set('penalita prova oggetto protettivo 2', sh[2] ? String(sh[2]) : '0'); set('fallimento inc oggetto protettivo 2', sh[3] + '%'); }
+  const eq = pdfLines(d.equip), EQ = [...Array.from({length: 17}, (_, k) => 'oggetto magico ' + (k + 1)), ...Array.from({length: 16}, (_, k) => ['oggetto magico ' + (18 + k) + 'a', 'oggetto magico ' + (18 + k) + 'b']).flat()];
+  eq.slice(0, EQ.length).forEach((t, k) => set(EQ[k], t));
+  const mon = d.monete || {}; set('mr', mon.mr); set('ma', mon.ma); set('mo', mon.mo); set('mp', mon.mp);
+  if (R.magie.length) {
+    const m = R.magie[0];
+    m.lv.forEach((x, i) => { if (!x) return; set('inc al giorno liv ' + i, x.n + (x.dom ? '+1' : '')); set('cd salvezza liv ' + i, x.cd); if (x.noti != null) set('inc conosciuti liv ' + i, x.noti); });
+    if (R.fall) set('Fallimento inc arcani', R.fall);
+    const doms = typeof pgDoms === 'function' ? pgDoms(d) : []; if (doms.length) set('scuole specializzazione', 'Domini: ' + doms.join(', '));
+    const lines = [];
+    for (const mm of R.magie) {
+      const prep = (d.libro || {})[mm.cl] || {}, bk = typeof pgBook === 'function' ? pgBook(d, mm.cl) : [];
+      const hasPrep = Object.values(prep).some(l => l && l.length);
+      if (R.magie.length > 1) lines.push(`— ${mm.cl} —`);
+      for (let i = 0; i <= 9; i++) { const l = hasPrep ? (prep[i] || []) : bk.filter(b => b.lv === i).map(b => b.n); for (const n of l) lines.push(`${i}° ${n}`); }
+      if ((d.spellTxt || {})[mm.cl]) lines.push(d.spellTxt[mm.cl]);
+    }
+    lines.slice(0, 53).forEach((t, k) => set('inc ' + (k + 1), t));
+  }
+}
 
 // ---------- Compendio 3.5: razze e classi da consultare
 // Manuali fuori dall'SRD: solo nome, dati di base e una sintesi scritta da noi. Per le regole complete serve il manuale.
