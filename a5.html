@@ -1334,7 +1334,7 @@ async function pdfMake(id, buf){
     const bytes = await doc.save({updateFieldAppearances: false}), url = URL.createObjectURL(new Blob([bytes], {type: 'application/pdf'}));
     const a = document.createElement('a'); a.href = url; a.download = `${(d.eroe || 'scheda').replace(/[\\/:*?"<>|]/g, '')} - scheda ${PGD.ed}.pdf`; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000); toast('PDF pronto: lo trovi tra i download');
-  } catch (e) { console.error(e); toast('Non riesco a creare il PDF: ' + (e.message || e)); }
+  } catch (e) { console.error(e); toast(e && e.message === 'pdf-lib' ? 'Qui il PDF non si può creare: usa il sito herdomina-ita.github.io/tavolo o la versione offline' : 'Non riesco a creare il PDF: ' + (e.message || e)); }
 }
 document.addEventListener('change', async e => {
   const id = e.target.dataset && e.target.dataset.pdftpl; if (id == null) return;
