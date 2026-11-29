@@ -1244,14 +1244,27 @@ function pdfLib(){
 function pdfBox(id){
   if (S.pdfAsk !== id) return '';
   return `<div class="card pdfask"><h3 style="margin-top:0">Scheda in PDF</h3>
-  <p>Scegli il PDF compilabile della scheda ${PGD.ed === '3.5' ? 'della 3.5' : PGD.ed === '5' ? 'della 5ª edizione' : 'della 5.5'} che hai sul tuo dispositivo. Te lo chiedo solo la prima volta: resta salvato in questo browser e non viene caricato sul sito.</p>
+  <p>${ED() && S.db ? `Scegli il PDF compilabile della scheda ${PGD.ed === '3.5' ? 'della 3.5' : PGD.ed === '5' ? 'della 5ª edizione' : 'della 5.5'}. Lo condivido con il gruppo: resta riservato a chi ha la password e i giocatori non dovranno caricarlo, la loro scheda si scaricherà già compilata.` : `${S.db ? 'Il Master non ha ancora caricato il modulo della scheda. ' : ''}Scegli il PDF compilabile della scheda ${PGD.ed === '3.5' ? 'della 3.5' : PGD.ed === '5' ? 'della 5ª edizione' : 'della 5.5'} che hai sul tuo dispositivo: resta salvato solo in questo browser.`}</p>
   <label class="btnl pri" style="display:inline-block;cursor:pointer">Scegli il PDF<input type="file" accept="application/pdf,.pdf" data-pdftpl="${esc(id)}" style="position:absolute;width:1px;height:1px;opacity:0"></label>
   <button data-act="pdfannulla" style="margin-left:6px">Annulla</button></div>`;
 }
+const PDFC = 'pdfmoduli', PDFE = 'm' + PGD.ed.replace('.', '');
+function pdfB64(buf){ const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+function pdfBuf(b64){ const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
+async function pdfCloudMeta(){ try { if (!S.db) return null; const m = await S.db.doc(PDFC + '/' + PDFE).get(); return m && m.exists ? m.data() : null; } catch (e) { return null; } }
+async function pdfCloudGet(n){ try { const parts = await Promise.all(Array.from({length: n}, (_, i) => S.db.doc(`${PDFC}/${PDFE}-${i}`).get())); return pdfBuf(parts.map(p => p.data().d).join('')); } catch (e) { console.warn(e); return null; } }
+async function pdfCloudPut(buf){
+  if (!S.db || !ED()) return 0;
+  try { const b = pdfB64(buf), CH = 700000, n = Math.ceil(b.length / CH), t = Date.now();
+    for (let i = 0; i < n; i++) await S.db.doc(`${PDFC}/${PDFE}-${i}`).set({d: b.slice(i * CH, (i + 1) * CH)});
+    await S.db.doc(PDFC + '/' + PDFE).set({n, t, size: buf.byteLength}); return t; } catch (e) { console.error(e); toast('Non sono riuscito a condividere il modulo col gruppo'); return 0; }
+}
+async function pdfLocal(){ const v = await pdfTplGet(); return !v ? null : v.byteLength != null ? {buf: v, t: 0} : v; }
 async function pdfScheda(id){
-  const buf = await pdfTplGet();
-  if (!buf) { S.pdfAsk = id; render(); window.scrollTo(0, 0); return; }
-  pdfMake(id, buf);
+  let loc = await pdfLocal(); const meta = await pdfCloudMeta();
+  if (meta && (!loc || (loc.t || 0) < meta.t)) { toast('Scarico il modulo della scheda…'); const buf = await pdfCloudGet(meta.n); if (buf) { loc = {buf, t: meta.t}; await pdfTplPut(loc); } }
+  if (!loc) { S.pdfAsk = id; render(); window.scrollTo(0, 0); return; }
+  pdfMake(id, loc.buf);
 }
 async function pdfMake(id, buf){
   const d = S.pg[id]; if (!d) return;
@@ -1277,15 +1290,20 @@ async function pdfMake(id, buf){
 document.addEventListener('change', async e => {
   const id = e.target.dataset && e.target.dataset.pdftpl; if (id == null) return;
   const f = e.target.files && e.target.files[0]; if (!f) return;
-  const buf = await f.arrayBuffer(); await pdfTplPut(buf); S.pdfAsk = null; render(); pdfMake(id, buf);
+  const buf = await f.arrayBuffer();
+  try { const L = await pdfLib(), dd = await L.PDFDocument.load(buf.slice(0), {ignoreEncryption: true}); dd.getForm().getField(PDFCHK); }
+  catch (er) { toast(er && er.message === 'pdf-lib' ? 'Qui il PDF non si può creare: usa il sito o la versione offline' : 'Questo PDF non è la scheda compilabile di questa edizione'); e.target.value = ''; return; }
+  S.pdfAsk = null; render();
+  let t = 0; if (ED() && S.db) { toast('Condivido il modulo con il gruppo…'); t = await pdfCloudPut(buf); if (t) toast('Modulo condiviso: i giocatori non dovranno caricarlo'); }
+  await pdfTplPut({buf, t}); pdfMake(id, buf);
 });
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act="pdfscheda"],[data-act="pdfannulla"],[data-act="pdfcambia"]'); if (!t) return;
   if (t.dataset.act === 'pdfannulla') { S.pdfAsk = null; render(); return; }
-  if (t.dataset.act === 'pdfcambia') { pdfTplPut(null); S.pdfAsk = t.dataset.pid; render(); window.scrollTo(0, 0); return; }
+  if (t.dataset.act === 'pdfcambia') { S.pdfAsk = t.dataset.pid; render(); window.scrollTo(0, 0); return; }
   pdfScheda(t.dataset.pid);
 });
-const pdfBtns = id => `<button data-act="pdfscheda" data-pid="${esc(id)}" title="Scarica la scheda compilata in PDF, da stampare">⬇ Scheda PDF</button><button class="sm" data-act="pdfcambia" data-pid="${esc(id)}" title="Scegli un altro modulo PDF">Cambia modulo</button>`;
+const pdfBtns = id => `<button data-act="pdfscheda" data-pid="${esc(id)}" title="Scarica la scheda compilata in PDF, da stampare">⬇ Scheda PDF</button>${ED() || !S.db ? `<button class="sm" data-act="pdfcambia" data-pid="${esc(id)}" title="Scegli un altro modulo PDF">Cambia modulo</button>` : ''}`;
 function pdfLines(txt){ return String(txt || '').split(/\n|;/).map(x => x.trim()).filter(Boolean); }
 function pdfFeat5(d, R){
   const out = [];
