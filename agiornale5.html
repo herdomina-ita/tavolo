@@ -114,6 +114,7 @@ header.top .role{margin-left:auto}
 .ritr{border-color:var(--ottone)}
 .pref h3{font-family:"Alegreya SC",Georgia,serif;font-size:22px;margin:1.2em 0 .4em;color:var(--bronzo)}.pref blockquote{border-left:3px solid var(--ottone);margin:0 0 1em;padding:6px 14px;font-style:italic;color:var(--soft)}.pref ul{padding-left:1.2em}.pref li{margin:.3em 0}
 .gacc{font-size:14px;color:var(--soft)}
+.pgfoto{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:8px 0 12px}.pgfoto figure{margin:0;display:flex;flex-direction:column;gap:6px}.pgfoto img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:9px;border:1px solid var(--ottone)}.pgfoto.view{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.pgrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:8px;align-items:start;margin-bottom:8px}@media(max-width:700px){.pgrow{grid-template-columns:1fr}}.pagina h3{margin-top:18px}.pglist{display:grid;gap:8px}
 .gnomap{min-height:280px;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--soft);background:var(--chip);border-radius:9px}img.gadd{cursor:crosshair;outline:3px dashed var(--bronzo);outline-offset:-3px}.glist{list-style:none;padding:0;margin:0}.glist li{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px dotted var(--rule)}.glist .sm,button.sm{min-height:32px;padding:0 10px;font-size:14px}
 .tavback{min-height:38px;padding:0 12px;font-size:15px}.pvio{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.pvio label{cursor:pointer}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -242,6 +243,162 @@ document.addEventListener('click', e => {
 });
 
 
+// ---------- PAGINA DEL LUOGO (gilde, taverne, templi...): foto, testo libero, personaggi conosciuti
+const pagKey = (cid, n) => 'pag-' + cid + '-' + n;
+const pagData = (cid, n) => dmOn() ? (S.master[pagKey(cid, n)] || null) : (S.pub[pagKey(cid, n)] || null);
+async function pagShrink(file){
+  const bmp = await createImageBitmap(file); let max = 1400, q = .82, out = '';
+  for (let i = 0; i < 8; i++) {
+    const k = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
+    out = c.toDataURL('image/jpeg', q); if (out.length < 600000) break; q -= .08; max = Math.round(max * .85);
+  }
+  return out;
+}
+function pagBtn(n){
+  const has = !!pagData(S.city, n);
+  if (dmOn()) return `<div class="row" style="margin:6px 0;align-items:center"><button class="pri" data-act="pag" data-n="${n}">📖 ${has ? 'Apri la pagina del luogo' : 'Crea la pagina del luogo'}</button>${has ? `<span class="tag ${(S.master[pagKey(S.city, n)] || {}).visibile ? 'vis' : 'hid'}">${(S.master[pagKey(S.city, n)] || {}).visibile ? 'pagina visibile' : 'pagina solo Master'}</span>` : ''}</div>`;
+  return has ? `<div class="row" style="margin:6px 0"><button class="pri" data-act="pag" data-n="${n}">📖 Apri la pagina del luogo</button></div>` : '';
+}
+function pagSync(){
+  const D = S.pagDraft; if (!D) return;
+  const t = document.getElementById('pg-testo'); if (t) D.testo = t.value;
+  D.pg = D.pg.map((p, i) => ({nome: (document.getElementById('pg-n' + i) || {}).value ?? p.nome, desc: (document.getElementById('pg-d' + i) || {}).value ?? p.desc}));
+  const v = document.getElementById('pg-vis'); if (v) D.visibile = v.checked;
+}
+function pagView(){
+  const {c: cid, n} = S.pag, dm = dmOn(), c = cityData(cid) || {}, pub = S.pub[cid] || {};
+  const l = dm ? (c.luoghi || []).find(x => x.n === n) : (pub.luoghi || {})[n];
+  const d = pagData(cid, n) || {}, nome = (l && l.nome) || d.nome || 'Luogo', cat = l && l.cat;
+  const head = `<div class="tools"><button data-act="pagback">← ${esc(c.nome || pub.nome || 'Città')}</button><h2 style="margin:0 8px">${esc(nome)}</h2>${cat ? `<span class="tag"><span class="sw c-${cat}"></span>${esc((CATS[cat] || '').split(',')[0])}</span>` : ''}</div>`;
+  if (dm && S.pagDraft) {
+    const D = S.pagDraft;
+    return head + `<div class="card pagina" style="max-width:980px">
+    <h3>Foto (al massimo 4)</h3><div class="pgfoto">${D.foto.map((f, i) => `<figure><img src="${esc(imgSrc(f))}" alt="Foto ${i + 1}"><button class="sm" data-act="pagdelfoto" data-i="${i}">Togli</button></figure>`).join('')}</div>
+    ${D.foto.length < 4 ? `<label class="upl">＋ Aggiungi foto<input type="file" accept="image/*" multiple data-pagfoto="1"></label>` : '<p class="muted">Hai già 4 foto: togline una per cambiarla.</p>'}<p class="muted" id="pg-msg"></p>
+    <h3>Descrizione</h3><label for="pg-testo" class="muted">Scrivi quello che vuoi, senza limiti. Si può usare **grassetto**, *corsivo*, ## titoli, - elenchi e > citazioni.</label>
+    <textarea id="pg-testo" rows="16">${esc(D.testo || '')}</textarea>
+    <h3>Personaggi conosciuti</h3>
+    ${D.pg.map((p, i) => `<div class="pgrow"><input id="pg-n${i}" value="${esc(p.nome)}" placeholder="Nome" aria-label="Nome del personaggio ${i + 1}"><textarea id="pg-d${i}" rows="2" placeholder="Chi è, che cosa fa, che rapporto ha con il gruppo" aria-label="Descrizione del personaggio ${i + 1}">${esc(p.desc)}</textarea><button class="sm" data-act="pagdelpg" data-i="${i}">Togli</button></div>`).join('')}
+    <button data-act="pagaddpg">＋ Aggiungi un personaggio</button>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" id="pg-vis" style="width:auto" ${D.visibile ? 'checked' : ''}> Pagina visibile ai giocatori</label>
+    <div class="row"><button class="pri" data-act="pagsave">Salva la pagina</button><button data-act="pagcanc">Annulla</button></div></div>`;
+  }
+  const foto = (d.foto || []).filter(Boolean), pg = (d.pg || []).filter(p => p.nome || p.desc);
+  if (!dm && !pagData(cid, n)) return head + '<div class="empty">Il Master non ha ancora scritto la pagina di questo luogo.</div>';
+  return head + `${dm ? `<div class="row" style="margin-bottom:10px;align-items:center"><button class="pri" data-act="paged">✎ Modifica la pagina</button><span class="tag ${d.visibile ? 'vis' : 'hid'}">${d.visibile ? 'visibile ai giocatori' : 'solo Master'}</span></div>` : ''}
+  <div class="card pagina" style="max-width:980px">
+  ${foto.length ? `<div class="pgfoto view">${foto.map((f, i) => `<a href="${esc(imgSrc(f))}" target="_blank" rel="noopener"><img src="${esc(imgSrc(f))}" alt="${esc(nome)}, foto ${i + 1}"></a>`).join('')}</div>` : ''}
+  ${d.testo ? `<div class="prose">${md(d.testo)}</div>` : (dm ? '<p class="muted">Nessuna descrizione: premi «Modifica la pagina».</p>' : '')}
+  ${pg.length ? `<h3>Personaggi conosciuti</h3><div class="pglist">${pg.map(p => `<div class="note"><b>${esc(p.nome)}</b>${p.desc ? `<div>${md(p.desc)}</div>` : ''}</div>`).join('')}</div>` : ''}
+  </div>`;
+}
+async function pagSave(){
+  pagSync();
+  const {c: cid, n} = S.pag, key = pagKey(cid, n), D = S.pagDraft, old = S.master[key] || {}, c = cityData(cid) || {}, l = (c.luoghi || []).find(x => x.n === n) || {};
+  const m = {nome: l.nome || old.nome || '', citta: cid, n, testo: D.testo || '', foto: D.foto.slice(0, 4), pg: D.pg.filter(p => (p.nome || '').trim() || (p.desc || '').trim()), visibile: !!D.visibile, aggiornato: Date.now()};
+  for (const f of old.foto || []) if (!m.foto.includes(f) && String(f).startsWith('img:')) { const k = String(f).slice(4); write('img/' + k, () => S.db.doc('img/' + k).delete()); }
+  S.master[key] = m; S.pagDraft = null; S.clearForm = true; render();
+  await write('master/' + key, () => S.db.doc('master/' + key).set(m));
+  if (m.visibile) await savePub(key, m);
+  else if (S.pub[key]) { delete S.pub[key]; await write('pubblico/' + key, () => S.db.doc('pubblico/' + key).delete()); render(); }
+  toast('Pagina salvata');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act^="pag"]'); if (!b) return;
+  const a = b.dataset.act;
+  if (a === 'pag' || a === 'pagsel') {
+    const n = Number(b.dataset.n);
+    if (a === 'pagsel' && !dmOn() && !pagData(S.city, n)) { S.sel = n; S.ctab = 'luoghi'; render(); return; }
+    S.pag = {c: S.city, n}; S.pagDraft = null; render(); window.scrollTo(0, 0); return;
+  }
+  if (a === 'pagback') { S.sel = S.pag ? S.pag.n : null; S.pag = null; S.pagDraft = null; render(); return; }
+  if (!dmOn()) return;
+  if (a === 'paged') { const d = S.master[pagKey(S.pag.c, S.pag.n)] || {}; S.pagDraft = {testo: d.testo || '', foto: [...(d.foto || [])], pg: (d.pg || []).map(p => ({...p})), visibile: !!d.visibile}; if (!S.pagDraft.pg.length) S.pagDraft.pg.push({nome: '', desc: ''}); S.clearForm = true; render(); return; }
+  if (a === 'pagcanc') { S.pagDraft = null; S.clearForm = true; render(); return; }
+  if (a === 'pagsave') { pagSave(); return; }
+  if (a === 'pagaddpg') { pagSync(); S.pagDraft.pg.push({nome: '', desc: ''}); S.clearForm = true; render(); setTimeout(() => { const x = document.getElementById('pg-n' + (S.pagDraft.pg.length - 1)); if (x) x.focus(); }, 0); return; }
+  if (a === 'pagdelpg') { pagSync(); S.pagDraft.pg.splice(Number(b.dataset.i), 1); S.clearForm = true; render(); return; }
+  if (a === 'pagdelfoto') { pagSync(); S.pagDraft.foto.splice(Number(b.dataset.i), 1); S.clearForm = true; render(); return; }
+});
+document.addEventListener('change', async e => {
+  if (!e.target.dataset || !e.target.dataset.pagfoto || !dmOn() || !S.pagDraft) return;
+  pagSync(); const files = [...e.target.files].slice(0, 4 - S.pagDraft.foto.length), msg = document.getElementById('pg-msg');
+  try {
+    for (let i = 0; i < files.length; i++) {
+      if (msg) msg.textContent = `Carico la foto ${i + 1} di ${files.length}…`;
+      const k = 'pf-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), d = await pagShrink(files[i]);
+      await S.db.doc('img/' + k).set({d}); S.img = {...(S.img || {}), [k]: {d}}; S.pagDraft.foto.push('img:' + k);
+    }
+    if (msg) msg.textContent = ''; S.clearForm = true; render(); toast('Foto aggiunta: ricordati di salvare la pagina');
+  } catch (er) { console.error(er); if (msg) msg.textContent = 'Caricamento non riuscito: prova con un\'immagine più piccola.'; }
+});
+
+// ---------- MISSIONI: il Master le crea e le modifica direttamente da qui
+const mxLista = () => {
+  const out = [];
+  for (const q of ((S.master._missioni || {}).lista || [])) out.push({...q, cid: '_gen', citta: 'Missioni generali'});
+  for (const r of ((regno() || {}).citta || [])) { const c = cityData(r.id); for (const q of ((c && c.missioni) || [])) out.push({...q, cid: r.id, citta: c.nome || r.nome}); }
+  return out;
+};
+function mxForm(){
+  const E = S.mxEd, q = E === 'new' ? {titolo: '', src: '', chiede: '', cid: '_gen'} : (mxLista().find(x => x.cid === E.cid && x.id === E.id) || {});
+  const pq = q.id ? ((S.pub[q.cid] || {}).missioni || {})[q.id] : null;
+  return `<div class="card" style="max-width:820px"><h3>${E === 'new' ? 'Nuova missione' : 'Modifica la missione'}</h3>
+  <label for="mx-t">Titolo</label><input id="mx-t" value="${esc(q.titolo || '')}">
+  <label for="mx-c">Dove</label><select id="mx-c"><option value="_gen">Missione generale (nessuna città)</option>${((regno() || {}).citta || []).map(r => `<option value="${esc(r.id)}" ${q.cid === r.id ? 'selected' : ''}>${esc((cityData(r.id) || {}).nome || r.nome)}</option>`).join('')}</select>
+  <label for="mx-h">La missione per te (segreta): chi la affida, cosa c'è davvero, ricompense</label><textarea id="mx-h" rows="7">${esc(q.src != null ? q.src : strip(q.html || ''))}</textarea>
+  <label for="mx-g">Che cosa sanno i giocatori</label><textarea id="mx-g" rows="4">${esc(pq ? pq.testo : (q.chiede ? strip(q.chiede) : ''))}</textarea>
+  <label for="mx-s">Stato</label><select id="mx-s">${['Proposta', 'In corso', 'Completata', 'Fallita'].map(s => `<option ${pq && pq.stato === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="mx-v" style="width:auto" ${pq || E === 'new' ? 'checked' : ''}> Visibile ai giocatori</label>
+  <div class="row"><button class="pri" data-act="mxsave">Salva la missione</button><button data-act="mxcanc">Annulla</button></div></div>`;
+}
+function mxView(){
+  const L = mxLista(), order = {'In corso': 0, 'Proposta': 1, 'Completata': 2, 'Fallita': 3};
+  const st = q => ((S.pub[q.cid] || {}).missioni || {})[q.id];
+  L.sort((a, b) => (order[(st(a) || {}).stato] ?? 8) - (order[(st(b) || {}).stato] ?? 8) || String(a.citta).localeCompare(String(b.citta), 'it'));
+  return `<div class="row" style="justify-content:space-between;align-items:center;max-width:820px"><h2 style="margin:0">Missioni</h2>${S.mxEd ? '' : '<button class="pri" data-act="mxnew">＋ Nuova missione</button>'}</div>
+  <p class="muted" style="max-width:820px">Qui crei e modifichi tutte le missioni. Puoi legarle a una città dell'Atlante o lasciarle generali. I giocatori vedono solo quelle visibili, con il testo «Che cosa sanno i giocatori».</p>
+  ${S.mxEd ? mxForm() : ''}
+  ${L.length ? L.map(q => { const p = st(q); return `<div class="entry" style="max-width:820px"><div class="meta">${esc(q.citta)} · <span class="tag ${p ? 'vis' : 'hid'}">${p ? esc(p.stato || 'Proposta') + ' · visibile' : 'solo Master'}</span></div><h3>${esc(q.titolo)}</h3>
+    <div class="prose">${q.src != null ? md(q.src) : (q.html || '')}</div>${p && p.testo ? `<div class="note"><b>I giocatori sanno:</b> ${md(p.testo)}</div>` : ''}
+    <div class="row"><button class="sm" data-act="mxed" data-c="${esc(q.cid)}" data-id="${esc(q.id)}">✎ Modifica</button><button class="sm" data-act="mxdel" data-c="${esc(q.cid)}" data-id="${esc(q.id)}">Elimina</button></div></div>`; }).join('')
+  : '<div class="empty">Nessuna missione. Premi «＋ Nuova missione».</div>'}`;
+}
+function mxPut(cid, fn){
+  if (cid === '_gen') { const lista = JSON.parse(JSON.stringify((S.master._missioni || {}).lista || [])); fn(lista); S.master._missioni = {lista}; return write('master/_missioni', () => S.db.doc('master/_missioni').set({lista})); }
+  const c = JSON.parse(JSON.stringify(cityData(cid))); c.missioni = c.missioni || []; fn(c.missioni); S.master[cid] = c; return write('master/' + cid, () => S.db.doc('master/' + cid).set(c));
+}
+function mxPub(cid, id, val){
+  let p;
+  if (cid === '_gen') p = Object.assign({nome: 'Missioni generali', missioni: {}}, pubDoc('_gen'));
+  else p = cityPubBase(cid);
+  p.missioni = p.missioni || {};
+  if (val) p.missioni[id] = val; else if (p.missioni[id]) delete p.missioni[id]; else return Promise.resolve();
+  return savePub(cid, p);
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act^="mx"]'); if (!b || !dmOn()) return;
+  const a = b.dataset.act;
+  if (a === 'mxnew') { S.mxEd = 'new'; S.clearForm = true; render(); return; }
+  if (a === 'mxed') { S.mxEd = {cid: b.dataset.c, id: b.dataset.id}; S.clearForm = true; render(); window.scrollTo(0, 0); return; }
+  if (a === 'mxcanc') { S.mxEd = null; S.clearForm = true; render(); return; }
+  if (a === 'mxdel') { if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Conferma: elimina'; b.classList.add('wax'); return; }
+    const cid = b.dataset.c, id = b.dataset.id; await mxPut(cid, l => { const i = l.findIndex(x => x.id === id); if (i >= 0) l.splice(i, 1); }); await mxPub(cid, id, null); render(); toast('Missione eliminata'); return; }
+  if (a === 'mxsave') {
+    const titolo = $('#mx-t').value.trim(); if (!titolo) { toast('Scrivi il titolo della missione'); return; }
+    const cid = $('#mx-c').value, src = $('#mx-h').value, testo = $('#mx-g').value.trim(), stato = $('#mx-s').value, vis = $('#mx-v').checked;
+    const E = S.mxEd, id = E === 'new' ? 'q' + Date.now().toString(36) : E.id;
+    if (E !== 'new' && E.cid !== cid) { await mxPut(E.cid, l => { const i = l.findIndex(x => x.id === id); if (i >= 0) l.splice(i, 1); }); await mxPub(E.cid, id, null); }
+    const q = {id, titolo, src, html: md(src), chiede: testo};
+    await mxPut(cid, l => { const i = l.findIndex(x => x.id === id); if (i >= 0) l[i] = {...l[i], ...q}; else l.push(q); });
+    await mxPub(cid, id, vis ? {titolo, testo, stato} : null);
+    S.mxEd = null; S.clearForm = true; render(); toast('Missione salvata'); return;
+  }
+});
+
+
 // ---------- Giornale 5: il Master costruisce tutto dall'app
 const gNome = () => ((S.testi || {}).regno || {}).nome || (regno() || {}).nome || 'Giornale della campagna';
 const gSrc = v => !v ? '' : String(v).startsWith('img:') ? imgSrc(v) : v;
@@ -327,7 +484,7 @@ function gMisForm(c){
   const q = S.gMis === 'new' ? {titolo: '', html: '', chiede: ''} : (c.missioni || []).find(x => x.id === S.gMis) || {};
   return `<div class="card"><h3>${S.gMis === 'new' ? 'Nuova missione' : 'Modifica la missione'}</h3>
   <label for="g-qt">Titolo</label><input id="g-qt" value="${esc(q.titolo || '')}">
-  <label for="g-qh">La missione per te: chi la affida, cosa c'è davvero, ricompense</label><textarea id="g-qh" rows="6">${esc(q.html || '')}</textarea>
+  <label for="g-qh">La missione per te: chi la affida, cosa c'è davvero, ricompense</label><textarea id="g-qh" rows="6">${esc(q.src != null ? q.src : (q.html || ''))}</textarea>
   <label for="g-qc">Che cosa sanno i giocatori quando la ricevono</label><textarea id="g-qc" rows="3">${esc(q.chiede || '')}</textarea>
   <div class="row"><button class="pri" data-act="gsavem">Salva</button><button data-act="gcancm">Annulla</button></div></div>`;
 }
@@ -383,7 +540,7 @@ document.addEventListener('click', async e => {
   if (a === 'gedm') { S.gMis = b.dataset.id; render(); window.scrollTo(0, 0); return; }
   if (a === 'gcancm') { S.gMis = null; render(); return; }
   if (a === 'gsavem') { const titolo = gv('g-qt'); if (!titolo) return toast('Scrivi il titolo'); const c = JSON.parse(JSON.stringify(cityData(S.city))); c.missioni = c.missioni || [];
-    const d = {titolo, html: gv('g-qh'), chiede: gv('g-qc')};
+    const d = {titolo, src: gv('g-qh'), html: md(gv('g-qh')), chiede: gv('g-qc')};
     if (S.gMis === 'new') c.missioni.push({id: gId('q'), ...d}); else Object.assign(c.missioni.find(z => z.id === S.gMis) || {}, d);
     S.gMis = null; await gSaveCity(S.city, c); toast('Missione salvata'); return; }
   if (a === 'gdelm') { if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Conferma'; b.classList.add('wax'); return; }
@@ -423,7 +580,7 @@ function render(){
   if (!S.loaded) { m.innerHTML = '<div class="empty">Apro il giornale…</div>'; return; }
   if (S.isDM && !regno() && !S.asPlayer && S.view === 'atlante') { m.innerHTML = gCreaView(); return; }
   const keep = {}, act = document.activeElement && document.activeElement.id;
-  for (const el of m.querySelectorAll('input[id],textarea[id],select[id]')) if (el.type!=='checkbox' && el.value !== el.defaultValue && !(S.clearForm && /^(e|h|s|xp|hp|g)-/.test(el.id))) keep[el.id] = el.value;
+  for (const el of m.querySelectorAll('input[id],textarea[id],select[id]')) if (el.type!=='checkbox' && el.value !== el.defaultValue && !(S.clearForm && /^(e|h|s|xp|hp|mx|pg|g)-/.test(el.id))) keep[el.id] = el.value;
   m.innerHTML = S.view==='prefazione' ? prefView() : S.view==='atlante' ? atlasView() : S.view==='missioni' ? missionsView() : S.view==='taccuino' ? notebookView() : S.view==='gruppo' ? groupView() : diaryView();
   S.clearForm = false;
   for (const [id,v] of Object.entries(keep)) { const el = document.getElementById(id); if (el) el.value = v; }
@@ -516,6 +673,7 @@ function syncPublic(id, e){
 
 // ---------- ATLANTE
 function atlasView(){
+  if (S.pag) return pagView();
   if (S.city) return cityView();
   const list = visibleCities();
   const dm = dmOn();
@@ -552,7 +710,7 @@ function cityView(){
   const pins = shown.map(l => {
     const on = !!(pub.luoghi||{})[l.n];
     return `<button class="pin c-${l.cat} ${dm&&!on?'off':''} ${S.sel===l.n?'sel':''}" style="left:${l.x/MW*100}%;top:${l.y/MH*100}%" data-act="sel" data-n="${l.n}" aria-label="${esc(l.nome)}" title="${esc(l.nome)}">${l.n}</button>`
-      + (S.names ? `<button class="lbl plbl" data-x="${l.x}" data-y="${l.y}" data-g="17" data-pri="${S.sel===l.n?3:1}" data-act="sel" data-n="${l.n}">${esc(l.nome)}</button>` : '');
+      + (S.names ? `<button class="lbl plbl" data-x="${l.x}" data-y="${l.y}" data-g="17" data-pri="${S.sel===l.n?3:1}" data-act="pagsel" data-n="${l.n}">${esc(l.nome)}</button>` : '');
   }).join('');
   const chips = `<div class="chips"><button class="${!S.cat?'on':''}" data-act="cat" data-c="">Tutti</button>${Object.entries(CATS).map(([k,v])=>`<button class="${S.cat===k?'on':''}" data-act="cat" data-c="${k}"><span class="sw c-${k}"></span>${v.split(',')[0]}</button>`).join('')}</div>`;
   const tabs = dm ? ['luoghi','guida','missioni','voci','cambia','modifica'] : ['luoghi'];
@@ -561,7 +719,7 @@ function cityView(){
   if (dm && (S.gAdd === 'luogo' || String(S.gAdd || '').startsWith('movel:')) ) body = gPlaceForm(c, null);
   else if (S.ctab==='luoghi' || !dm) body = placePanel(c,pub,luoghi,dm);
   else if (S.ctab==='guida') body = (c.info || c.leggere || c.com || c.agganci) ? `<div class="card prose">${c.info ? `<div><i>${md(c.info)}</i></div>` : ''}${c.leggere ? `<div class="read">${md(c.leggere)}</div>` : ''}${md(c.com)}${md(c.agganci)}</div>` : '<div class="card"><p class="muted">Scrivi la guida della città nella scheda «✎ Modifica la città».</p></div>';
-  else if (S.ctab==='missioni') body = gMisForm(c) + (c.missioni || []).map(q => { const pq=(pub.missioni||{})[q.id]; return `<div class="card prose"><h3>${esc(q.titolo)}</h3>${md(q.html)}${gMisBtns(q)}
+  else if (S.ctab==='missioni') body = gMisForm(c) + (c.missioni || []).map(q => { const pq=(pub.missioni||{})[q.id]; return `<div class="card prose"><h3>${esc(q.titolo)}</h3>${q.src != null ? q.html : md(q.html)}${gMisBtns(q)}
     <div class="dm"><h4>Per i giocatori</h4><span class="tag ${pq?'vis':'hid'}">${pq?'visibile':'nascosta'}</span>
     <label for="mq-${q.id}" style="display:block;margin-top:8px">Che cosa sanno i giocatori</label><textarea id="mq-${q.id}" rows="3">${esc(pq?pq.testo:strip(q.chiede))}</textarea>
     <label for="ms-${q.id}">Stato</label><select id="ms-${q.id}">${['Proposta','In corso','Completata','Fallita'].map(s=>`<option ${pq&&pq.stato===s?'selected':''}>${s}</option>`).join('')}</select>
@@ -581,10 +739,10 @@ function cityView(){
 
 function placePanel(c,pub,luoghi,dm){
   const l = luoghi.find(x=>x.n===S.sel);
-  const list = `<div class="card"><h3>Luoghi</h3><ul class="list">${luoghi.filter(x=>!S.cat||x.cat===S.cat).map(x=>`<li data-act="sel" data-n="${x.n}"><span class="sw c-${x.cat}"></span><b>${x.n}</b> ${esc(x.nome)}${dm?((pub.luoghi||{})[x.n]?' <span class="tag vis">visibile</span>':''):''}</li>`).join('') || '<li class="muted">Nessun luogo ancora scoperto.</li>'}</ul></div>`;
+  const list = `<div class="card"><h3>Luoghi</h3><ul class="list">${luoghi.filter(x=>!S.cat||x.cat===S.cat).map(x=>`<li data-act="pagsel" data-n="${x.n}"><span class="sw c-${x.cat}"></span><b>${x.n}</b> ${esc(x.nome)}${dm?((pub.luoghi||{})[x.n]?' <span class="tag vis">visibile</span>':''):''}</li>`).join('') || '<li class="muted">Nessun luogo ancora scoperto.</li>'}</ul></div>`;
   if (!l) return `<div class="card"><p class="muted">Tocca un numero sulla mappa per aprire il luogo.</p></div>` + list;
   const pl = (pub.luoghi||{})[l.n], pp = (pub.png||{})[l.n], pd = (pub.dicerie||{})[l.n];
-  let h = `<div class="card"><div class="muted"><span class="sw c-${l.cat}"></span>${CATS[l.cat]} · n. ${l.n}</div><h3>${esc(l.nome)}</h3>`;
+  let h = `<div class="card"><div class="muted"><span class="sw c-${l.cat}"></span>${CATS[l.cat]} · n. ${l.n}</div><h3>${esc(l.nome)}</h3>${pagBtn(l.n)}`;
   if (dm){
     if (S.gPl === l.n) return gPlaceForm(c, l) + list;
     h += `<div class="prose">${md(l.desc)}</div><div class="row"><button data-act="gedl" data-n="${l.n}">✎ Modifica il luogo</button></div>`;
@@ -635,6 +793,7 @@ document.addEventListener('change', e => { if (e.target.id==='scauto'){ S.autoSc
 
 // ---------- MISSIONI e TACCUINO (giocatori)
 function missionsView(){
+  if (dmOn()) return mxView();
   const rows = [];
   for (const [cid,p] of Object.entries(S.pub)) for (const [qid,q] of Object.entries(p.missioni||{})) rows.push({cid,citta:p.nome,...q});
   const order = {'In corso':0,'Proposta':1,'Completata':2,'Fallita':3};
@@ -1012,7 +1171,7 @@ document.addEventListener('click', e => {
   const a = b.dataset.act;
   if (a==='city'){ S.city=b.dataset.id; S.sel=null; S.cat=''; S.ctab='luoghi'; S.minor=null; S.zoom=1; render(); window.scrollTo(0,0); }
   else if (a==='minor'){ S.minor=b.dataset.id; render(); }
-  else if (a==='back'){ S.city=null; S.sel=null; S.zoom=1; render(); }
+  else if (a==='back'){ S.pag=null; S.city=null; S.sel=null; S.zoom=1; render(); }
   else if (a==='sel'){ S.sel=Number(b.dataset.n); S.ctab='luoghi'; render(); }
   else if (a==='cat'){ S.cat=b.dataset.c; render(); }
   else if (a==='ctab'){ S.ctab=b.dataset.t; render(); }
@@ -1069,7 +1228,7 @@ async function importSeed(pw){
 }
 
 // ---------- avvio
-function route(){ const h=location.hash.replace('#',''); S.view=['prefazione','diario','atlante','missioni','taccuino','gruppo'].includes(h)?h:'prefazione'; S.gAdd=null; S.gPos=null; if(S.view!=='atlante'){S.city=null;} render(); }
+function route(){ const h=location.hash.replace('#',''); S.view=['prefazione','diario','atlante','missioni','taccuino','gruppo'].includes(h)?h:'prefazione'; S.gAdd=null; S.gPos=null; if(S.view!=='atlante'){S.city=null;S.pag=null;} render(); }
 window.addEventListener('hashchange', route);
 function listen(path, target){
   return S.db.collection(path).onSnapshot(snap => {
