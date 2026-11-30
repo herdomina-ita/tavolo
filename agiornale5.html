@@ -113,6 +113,7 @@ header.top .role{margin-left:auto}
 .mapwrap{border-color:var(--ottone);border-radius:9px}
 .ritr{border-color:var(--ottone)}
 .pref h3{font-family:"Alegreya SC",Georgia,serif;font-size:22px;margin:1.2em 0 .4em;color:var(--bronzo)}.pref blockquote{border-left:3px solid var(--ottone);margin:0 0 1em;padding:6px 14px;font-style:italic;color:var(--soft)}.pref ul{padding-left:1.2em}.pref li{margin:.3em 0}
+.gacc{font-size:14px;color:var(--soft)}
 .gnomap{min-height:280px;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--soft);background:var(--chip);border-radius:9px}img.gadd{cursor:crosshair;outline:3px dashed var(--bronzo);outline-offset:-3px}.glist{list-style:none;padding:0;margin:0}.glist li{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px dotted var(--rule)}.glist .sm,button.sm{min-height:32px;padding:0 10px;font-size:14px}
 .tavback{min-height:38px;padding:0 12px;font-size:15px}.pvio{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.pvio label{cursor:pointer}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -416,7 +417,7 @@ function render(){
   const r = $('#role');
   if (!S.db) { r.textContent = ''; }
   else if (S.isDM) r.innerHTML = `<span>${S.asPlayer?'Vista dei giocatori':'<b>Master</b>'}</span><button id="asp">${S.asPlayer?'Torna Master':'Vedi come giocatore'}</button>${S.asPlayer?'':'<span class="pvio"><button id="pvexp" type="button">Esporta</button><label class="btnl" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:6px">Importa<input type="file" id="pvimph" accept=".json,application/json" hidden></label></span>'}`;
-  else r.innerHTML = '<span>Giocatore</span>';
+  else { const TV = window.TAVOLO, em = TV && TV.email ? TV.email() : ''; r.innerHTML = '<span>Giocatore</span>' + (TV && TV.master && em && em.toLowerCase() !== TV.master ? '<span class=gacc>Accesso con ' + esc(em) + ': per essere Master entra con ' + esc(TV.master) + '</span>' : ''); }
   const m = $('#main'); { const tt = $('#gtit'); if (tt) tt.textContent = gNome(); }
   if (S.err) { m.innerHTML = `<div class="empty">${esc(S.err)}</div>`; return; }
   if (!S.loaded) { m.innerHTML = '<div class="empty">Apro il giornale…</div>'; return; }

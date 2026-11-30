@@ -115,7 +115,7 @@ window.TAVOLO = (() => {
   };
   window.claude = { use: async n => { const u = await utente; return n === 'db' ? db : n === 'user' ? { isOwner: () => isM(u), canEdit: () => isM(u), can: () => isM(u), id: async () => u.uid, me: async () => ({id: u.uid, name: u.displayName || ''}) } : null; } };
   const accedi = async () => { const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({prompt: 'select_account'}); try { await auth.signInWithPopup(p); } catch (e) { if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) await auth.signInWithRedirect(p); else throw e; } };
-  return {ok: true, auth, accedi, password, esci: () => auth.signOut().then(() => { try { sessionStorage.clear(); } catch (_) {} location.reload(); }), isM};
+  return {ok: true, auth, accedi, password, esci: () => auth.signOut().then(() => { try { sessionStorage.clear(); } catch (_) {} location.reload(); }), isM, master: MASTER, email: () => (auth.currentUser && auth.currentUser.email) || ''};
 })();
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.error(e)));
 </script>
