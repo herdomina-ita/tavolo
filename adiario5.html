@@ -79,7 +79,7 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cp = x => JSON.parse(JSON.stringify(x));
 let master = false; try { master = sessionStorage.getItem('tavolo-master') === '1'; } catch (_) {}
-const GIORNALI = [];
+const GIORNALI = [{id: 'g-campagna5', nome: 'Giornale', titolo: 'Giornale della campagna', ed: '5', desc: "Il giornale della campagna, dentro il Tavolo: Prefazione, Diario, Atlante con le mappe del mondo e delle città, Missioni, Taccuino e Il gruppo. Il Master crea e modifica tutto dall'app e rivela ai giocatori città, luoghi, PNG, dicerie e missioni; i giocatori li ritrovano qui, scrivono le loro teorie, il loro diario e le azioni riservate."}];
 const okUrl = u => /^https:\/\//i.test(String(u || '').trim());
 const S = {db: null, canWrite: false, diari: {}, voci: {}, cur: null, edit: null, editMis: false, nuovoDiario: false, cerca: '', pronto: false};
 try { S.cur = localStorage.getItem('tavolo-diario5-cur'); } catch (_) {}
@@ -178,7 +178,7 @@ function forza(){ const ae = document.activeElement; if (ae && ae.blur) ae.blur(
 function focusSu(id){ setTimeout(() => { const e = document.getElementById(id); if (e) e.focus(); }, 0); }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, k = b.dataset.k;
-  if (a === 'giornale') { try { sessionStorage.setItem('tavolo-ed', 'giornale'); } catch (_) {} location.hash = ''; location.reload(); return; }
+  if (a === 'giornale') { try { sessionStorage.setItem('tavolo-ed', 'giornale5'); } catch (_) {} location.hash = ''; location.reload(); return; }
   if (a === 'menu') { try { sessionStorage.removeItem('tavolo-ed'); } catch (_) {} location.hash = ''; location.reload(); return; }
   if (a === 'apri') { S.cur = k; S.edit = null; S.editMis = false; S.cerca = ''; try { localStorage.setItem('tavolo-diario5-cur', k); } catch (_) {} forza(); return; }
   if (a === 'nuovod') { S.nuovoDiario = true; forza(); focusSu('nd-nome'); return; }

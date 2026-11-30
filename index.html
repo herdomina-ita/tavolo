@@ -261,7 +261,7 @@ const ac = new AbortController();
 async function avvia(ed){
   ac.abort();
   ss.set('tavolo-ed', ed);
-  document.querySelector('main').innerHTML = '<p class="carico">' + (ed === 'diario' || ed === 'diario5' ? 'Apro il diario…' : ed === 'giornale' ? 'Apro il giornale…' : 'Apro la sala…') + '</p>';
+  document.querySelector('main').innerHTML = '<p class="carico">' + (ed === 'diario' || ed === 'diario5' ? 'Apro il diario…' : ed === 'giornale' || ed === 'giornale5' ? 'Apro il giornale…' : 'Apro la sala…') + '</p>';
   try {
     const html = await (await fetch('a' + ed + '.html', {cache: 'no-cache'})).text();
     const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -274,7 +274,7 @@ async function avvia(ed){
   } catch (e) { console.error(e); ss.set('tavolo-ed', null); document.querySelector('main') && (document.querySelector('main').innerHTML = '<p class="carico">Non riesco ad aprire la sala. Ricarica la pagina.</p>'); }
 }
 const ed = ss.get('tavolo-ed');
-if (ed && ['35','5','55','diario','diario5','giornale'].includes(ed) && !((ed === 'diario' || ed === 'giornale') && !master)) avvia(ed);
+if (ed && ['35','5','55','diario','diario5','giornale','giornale5'].includes(ed) && !((ed === 'diario' || ed === 'giornale') && !master)) avvia(ed);
 else {
   paint();
   document.addEventListener('click', e => {
