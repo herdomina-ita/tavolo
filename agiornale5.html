@@ -288,16 +288,22 @@ function pagView(){
     ${D.pg.map((p, i) => `<div class="pgrow"><input id="pg-n${i}" value="${esc(p.nome)}" placeholder="Nome" aria-label="Nome del personaggio ${i + 1}"><textarea id="pg-d${i}" rows="2" placeholder="Chi è, che cosa fa, che rapporto ha con il gruppo" aria-label="Descrizione del personaggio ${i + 1}">${esc(p.desc)}</textarea><button class="sm" data-act="pagdelpg" data-i="${i}">Togli</button></div>`).join('')}
     <button data-act="pagaddpg">＋ Aggiungi un personaggio</button>
     <label style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" id="pg-vis" style="width:auto" ${D.visibile ? 'checked' : ''}> Pagina visibile ai giocatori</label>
-    <div class="row"><button class="pri" data-act="pagsave">Salva la pagina</button><button data-act="pagcanc">Annulla</button></div></div>`;
+    <div class="row"><button class="pri" data-act="pagsave">Salva la pagina</button><button data-act="pagcanc">Annulla</button>${S.master[pagKey(cid, n)] ? '<button data-act="pagdel" style="margin-left:auto">🗑 Elimina foto e testo</button>' : ''}</div></div>`;
   }
   const foto = (d.foto || []).filter(Boolean), pg = (d.pg || []).filter(p => p.nome || p.desc);
   if (!dm && !pagData(cid, n)) return head + '<div class="empty">Il Master non ha ancora scritto la pagina di questo luogo.</div>';
-  return head + `${dm ? `<div class="row" style="margin-bottom:10px;align-items:center"><button class="pri" data-act="paged">✎ Modifica la pagina</button><span class="tag ${d.visibile ? 'vis' : 'hid'}">${d.visibile ? 'visibile ai giocatori' : 'solo Master'}</span></div>` : ''}
+  return head + `${dm ? `<div class="row" style="margin-bottom:10px;align-items:center"><button class="pri" data-act="paged">✎ Modifica la pagina</button><span class="tag ${d.visibile ? 'vis' : 'hid'}">${d.visibile ? 'visibile ai giocatori' : 'solo Master'}</span>${pagData(cid, n) ? '<button data-act="pagdel" style="margin-left:auto">🗑 Elimina foto e testo</button>' : ''}</div>` : ''}
   <div class="card pagina" style="max-width:980px">
   ${foto.length ? `<div class="pgfoto view">${foto.map((f, i) => `<a href="${esc(imgSrc(f))}" target="_blank" rel="noopener"><img src="${esc(imgSrc(f))}" alt="${esc(nome)}, foto ${i + 1}"></a>`).join('')}</div>` : ''}
   ${d.testo ? `<div class="prose">${md(d.testo)}</div>` : (dm ? '<p class="muted">Nessuna descrizione: premi «Modifica la pagina».</p>' : '')}
   ${pg.length ? `<h3>Personaggi conosciuti</h3><div class="pglist">${pg.map(p => `<div class="note"><b>${esc(p.nome)}</b>${p.desc ? `<div>${md(p.desc)}</div>` : ''}</div>`).join('')}</div>` : ''}
   </div>`;
+}
+async function pagDelete(cid, n){
+  const key = pagKey(cid, n), old = S.master[key]; if (!old && !S.pub[key]) return;
+  for (const f of (old && old.foto) || []) if (String(f).startsWith('img:')) { const k = String(f).slice(4); write('img/' + k, () => S.db.doc('img/' + k).delete()); }
+  delete S.master[key]; await write('master/' + key, () => S.db.doc('master/' + key).delete());
+  if (S.pub[key]) { delete S.pub[key]; await write('pubblico/' + key, () => S.db.doc('pubblico/' + key).delete()); }
 }
 async function pagSave(){
   pagSync();
@@ -310,7 +316,7 @@ async function pagSave(){
   else if (S.pub[key]) { delete S.pub[key]; await write('pubblico/' + key, () => S.db.doc('pubblico/' + key).delete()); render(); }
   toast('Pagina salvata');
 }
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act^="pag"]'); if (!b) return;
   const a = b.dataset.act;
   if (a === 'pag' || a === 'pagsel') {
@@ -324,6 +330,8 @@ document.addEventListener('click', e => {
   if (a === 'paged') { const d = S.master[pagKey(S.pag.c, S.pag.n)] || {}; S.pagDraft = {testo: d.testo || '', foto: [...(d.foto || [])], pg: (d.pg || []).map(p => ({...p})), visibile: !!d.visibile}; if (!S.pagDraft.pg.length) S.pagDraft.pg.push({nome: '', desc: ''}); S.clearForm = true; render(); return; }
   if (a === 'pagcanc') { S.pagDraft = null; S.clearForm = true; render(); return; }
   if (a === 'pagsave') { pagSave(); return; }
+  if (a === 'pagdel') { if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Conferma: elimina foto e testo'; b.classList.add('wax'); return; }
+    const {c, n} = S.pag; S.pagDraft = null; S.clearForm = true; await pagDelete(c, n); S.pag = null; S.sel = n; render(); toast('Foto e testo eliminati'); return; }
   if (a === 'pagaddpg') { pagSync(); S.pagDraft.pg.push({nome: '', desc: ''}); S.clearForm = true; render(); setTimeout(() => { const x = document.getElementById('pg-n' + (S.pagDraft.pg.length - 1)); if (x) x.focus(); }, 0); return; }
   if (a === 'pagdelpg') { pagSync(); S.pagDraft.pg.splice(Number(b.dataset.i), 1); S.clearForm = true; render(); return; }
   if (a === 'pagdelfoto') { pagSync(); S.pagDraft.foto.splice(Number(b.dataset.i), 1); S.clearForm = true; render(); return; }
@@ -415,7 +423,7 @@ function gDrawer(){
     return `<div class="dcard"><div class="dhead"><span class="sw c-${l.cat}"></span><b>${esc(l.nome)}</b><span class="muted"> · n. ${l.n}</span>${dm && d ? `<span class="tag ${d.visibile ? 'vis' : 'hid'}" style="margin-left:auto">${d.visibile ? 'visibile' : 'solo Master'}</span>` : ''}</div>
       ${foto.length ? `<div class="dfoto">${foto.map(f => `<img src="${esc(imgSrc(f))}" alt="${esc(l.nome)}">`).join('')}</div>` : (dm ? '<p class="muted">Nessuna foto.</p>' : '')}
       ${d && d.testo ? `<div class="prose">${md(String(d.testo).slice(0, 400) + (String(d.testo).length > 400 ? '…' : ''))}</div>` : ''}
-      <div class="row">${d ? `<button class="sm" data-act="pag" data-n="${l.n}">📖 Apri la pagina</button>` : ''}${dm ? `<button class="sm" data-act="pagnew" data-n="${l.n}">${d ? '✎ Modifica foto e testo' : '📷 Aggiungi foto e testo'}</button>` : ''}<button class="sm" data-act="dsel" data-n="${l.n}">📍 Sulla mappa</button></div></div>`;
+      <div class="row">${d ? `<button class="sm" data-act="pag" data-n="${l.n}">📖 Apri la pagina</button>` : ''}${dm ? `<button class="sm" data-act="pagnew" data-n="${l.n}">${d ? '✎ Modifica foto e testo' : '📷 Aggiungi foto e testo'}</button>` : ''}<button class="sm" data-act="dsel" data-n="${l.n}">📍 Sulla mappa</button>${dm && d ? `<button class="sm" data-act="ddelp" data-n="${l.n}">🗑 Foto e testo</button>` : ''}${dm && typeof gPlaceForm === 'function' ? `<button class="sm" data-act="gdell" data-n="${l.n}">🗑 Elimina il luogo</button>` : ''}</div></div>`;
   };
   return `<div class="dveil" data-act="dclose"></div><aside class="gdrawer" role="dialog" aria-label="${esc((CATS[cat]||'Altro') || '')}">
     <div class="row" style="justify-content:space-between;align-items:center;margin-top:0"><h2 style="margin:0"><span class="sw c-${cat}"></span> ${esc((CATS[cat]||'Altro') || 'Luoghi')}</h2><button data-act="dclose" aria-label="Chiudi">✕</button></div>
@@ -424,10 +432,11 @@ function gDrawer(){
   </aside>`;
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-act="cat"],[data-act="dclose"],[data-act="dsel"]'); if (!b) return;
+  const b = e.target.closest('[data-act="cat"],[data-act="dclose"],[data-act="dsel"],[data-act="ddelp"]'); if (!b) return;
   const a = b.dataset.act;
   if (a === 'cat') { S.drawer = b.dataset.c || null; render(); return; }
   if (a === 'dclose') { S.drawer = null; render(); return; }
+  if (a === 'ddelp' && dmOn()) { if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Conferma'; b.classList.add('wax'); return; } pagDelete(S.city, Number(b.dataset.n)).then(() => { render(); toast('Foto e testo eliminati'); }); return; }
   if (a === 'dsel') { S.drawer = null; S.sel = Number(b.dataset.n); S.ctab = 'luoghi'; render(); const m = document.querySelector('.mapwrap'); if (m) m.scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.drawer) { S.drawer = null; render(); } });
@@ -690,7 +699,7 @@ document.addEventListener('click', async e => {
     gPubFix(S.city, p => { if (p.luoghi && p.luoghi[n]) { p.luoghi[n].nome = nome; p.luoghi[n].cat = cat; } }); toast('Luogo salvato'); return; }
   if (a === 'gdell') { if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Conferma: elimina'; b.classList.add('wax'); return; }
     const n = Number(b.dataset.n), c = JSON.parse(JSON.stringify(cityData(S.city))); c.luoghi = c.luoghi.filter(z => z.n !== n); S.gPl = null; S.sel = null; await gSaveCity(S.city, c);
-    gPubFix(S.city, p => { for (const k of ['luoghi', 'png', 'dicerie']) if (p[k]) delete p[k][n]; }); toast('Luogo eliminato'); return; }
+    gPubFix(S.city, p => { for (const k of ['luoghi', 'png', 'dicerie']) if (p[k]) delete p[k][n]; }); if (typeof pagDelete === 'function') await pagDelete(S.city, n); render(); toast('Luogo eliminato'); return; }
   if (a === 'gsavec') { const c = JSON.parse(JSON.stringify(cityData(S.city))); c.nome = gv('g-cnome') || c.nome; for (const k of ['info', 'leggere', 'com', 'agganci', 'voci', 'cambia']) c[k] = gv('g-c' + k);
     await gSaveCity(S.city, c); const rg = JSON.parse(JSON.stringify(regno())), r0 = rg.citta.find(z => z.id === S.city); if (r0 && r0.nome !== c.nome) { r0.nome = c.nome; gSaveRegno(rg); }
     gPubFix(S.city, p => { p.nome = c.nome; }); toast('Città salvata'); return; }
@@ -904,7 +913,7 @@ function placePanel(c,pub,luoghi,dm){
   let h = `<div class="card"><div class="muted"><span class="sw c-${l.cat}"></span>${(CATS[l.cat]||'Altro')} · n. ${l.n}</div><h3>${esc(l.nome)}</h3>${pagBtn(l.n)}`;
   if (dm){
     if (S.gPl === l.n) return gPlaceForm(c, l) + list;
-    h += `<div class="prose">${md(l.desc)}</div><div class="row"><button data-act="gedl" data-n="${l.n}">✎ Modifica il luogo</button></div>`;
+    h += `<div class="prose">${md(l.desc)}</div><div class="row"><button data-act="gedl" data-n="${l.n}">✎ Modifica il luogo</button><button data-act="gdell" data-n="${l.n}">🗑 Elimina il luogo</button></div>`;
     const rid = portrait(l.n);
     if (l.png) h += `<div class="note">${rid?`<img class="ritr" src="${esc(imgSrc(rid))}" alt="Ritratto">`:''}<b>Chi c'è.</b> ${md(l.png.chi)}<b>Che cosa racconta.</b> ${md(l.png.dice)}
       ${dm?`<div class="row"><label class="upl">${rid?'Cambia ritratto':'Carica un ritratto'}<input type="file" accept="image/*" data-up="${l.n}"></label>${rid?`<button data-act="unritr" data-n="${l.n}">Togli ritratto</button>`:''}</div><div class="muted" id="upmsg"></div>`:''}</div>`;
