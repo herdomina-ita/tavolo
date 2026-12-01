@@ -68,6 +68,9 @@ main{max-width:1320px;margin:0 auto;padding:20px max(3vw,14px) 60px}
 .report{max-width:860px}.report h3{margin-top:1em}
 .badge{display:inline-block;min-width:22px;padding:0 6px;border-radius:999px;background:var(--cera);color:#fff;font-size:13px;text-align:center;margin-left:4px}
 .c-L{background:#d6a848}.c-T{background:#96b6cc}.c-G{background:#92b270}.c-P{background:#c86048;color:#fff}.c-S{background:#f2e6c8}
+.c-R{background:#96b6cc}
+.c-C{background:#c86048;color:#fff}
+.c-N{background:#b48ad0;color:#fff}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chips button{min-height:36px;padding:0 10px;font-size:15px}
@@ -147,7 +150,7 @@ header.top .role{margin-left:auto}
 <script>
 {
 const $ = s => document.querySelector(s);
-const CATS = {L:'Locande e taverne',T:'Templi e santuari',G:'Gilde, botteghe e mercati',P:'Potere e guardia',S:'Luoghi della saga e altri'};
+const CATS = {G:'Gilde',R:'Religione',C:'Potere al comando',N:'Npc'};
 const MW = 2000, MH = 1533;
 const S = {img:{},sc:{},arsIdx:null,arsCache:{},runSc:false,liveSc:'',autoSc:false,grp:{},teo:{}, tac:{},dia:{},az:{},cus:{},subs:{},me:null,canWrite:true,run:false,live:'',auto:false,names:true,assets:null,db:null,user:null,isDM:false,asPlayer:false,master:{},pub:{},dm:{},dp:{},view:'prefazione',testi:{},prefEdit:false,city:null,sel:null,cat:'',zoom:1,ctab:'luoghi',minor:null,edit:null,loaded:false,err:''};
 
@@ -271,7 +274,7 @@ function pagView(){
   const {c: cid, n} = S.pag, dm = dmOn(), c = cityData(cid) || {}, pub = S.pub[cid] || {};
   const l = dm ? (c.luoghi || []).find(x => x.n === n) : (pub.luoghi || {})[n];
   const d = pagData(cid, n) || {}, nome = (l && l.nome) || d.nome || 'Luogo', cat = l && l.cat;
-  const head = `<div class="tools"><button data-act="pagback">← ${esc(c.nome || pub.nome || 'Città')}</button><h2 style="margin:0 8px">${esc(nome)}</h2>${cat ? `<span class="tag"><span class="sw c-${cat}"></span>${esc((CATS[cat] || '').split(',')[0])}</span>` : ''}</div>`;
+  const head = `<div class="tools"><button data-act="pagback">← ${esc(c.nome || pub.nome || 'Città')}</button><h2 style="margin:0 8px">${esc(nome)}</h2>${cat ? `<span class="tag"><span class="sw c-${cat}"></span>${esc(((CATS[cat]||'Altro') || '').split(',')[0])}</span>` : ''}</div>`;
   if (dm && S.pagDraft) {
     const D = S.pagDraft;
     return head + `<div class="card pagina" style="max-width:980px">
@@ -583,7 +586,7 @@ function gCityTools(){
 function gPlaceForm(c, l){
   if (!l && S.gAdd === 'luogo' && !S.gPos) return `<div class="card"><h3>Nuovo luogo</h3><p>Tocca la mappa della città nel punto in cui si trova.</p><button data-act="gcancpin">Annulla</button></div>`;
   if (!l && String(S.gAdd || '').startsWith('movel:')) return `<div class="card"><h3>Sposta il luogo</h3><p>Tocca il nuovo punto sulla mappa.</p><button data-act="gcancpin">Annulla</button></div>`;
-  const v = l || {nome: '', cat: 'L', desc: '', png: null};
+  const v = l || {nome: '', cat: 'G', desc: '', png: null};
   return `<div class="card"><h3>${l ? 'Modifica: ' + esc(l.nome) : 'Nuovo luogo'}</h3>
   <label for="g-ln">Nome</label><input id="g-ln" value="${esc(v.nome)}">
   <label for="g-lc">Tipo</label><select id="g-lc">${Object.entries(CATS).map(([k, t]) => `<option value="${k}" ${v.cat === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
@@ -867,7 +870,7 @@ function placePanel(c,pub,luoghi,dm){
   const list = `<div class="card"><h3>Luoghi</h3><ul class="list">${luoghi.filter(x=>!S.cat||x.cat===S.cat).map(x=>`<li data-act="pagsel" data-n="${x.n}"><span class="sw c-${x.cat}"></span><b>${x.n}</b> ${esc(x.nome)}${dm?((pub.luoghi||{})[x.n]?' <span class="tag vis">visibile</span>':''):''}</li>`).join('') || '<li class="muted">Nessun luogo ancora scoperto.</li>'}</ul></div>`;
   if (!l) return `<div class="card"><p class="muted">Tocca un numero sulla mappa per aprire il luogo.</p></div>` + list;
   const pl = (pub.luoghi||{})[l.n], pp = (pub.png||{})[l.n], pd = (pub.dicerie||{})[l.n];
-  let h = `<div class="card"><div class="muted"><span class="sw c-${l.cat}"></span>${CATS[l.cat]} · n. ${l.n}</div><h3>${esc(l.nome)}</h3>${pagBtn(l.n)}`;
+  let h = `<div class="card"><div class="muted"><span class="sw c-${l.cat}"></span>${(CATS[l.cat]||'Altro')} · n. ${l.n}</div><h3>${esc(l.nome)}</h3>${pagBtn(l.n)}`;
   if (dm){
     if (S.gPl === l.n) return gPlaceForm(c, l) + list;
     h += `<div class="prose">${md(l.desc)}</div><div class="row"><button data-act="gedl" data-n="${l.n}">✎ Modifica il luogo</button></div>`;
