@@ -117,7 +117,7 @@ header.top .role{margin-left:auto}
 .ritr{border-color:var(--ottone)}
 .pref h3{font-family:"Alegreya SC",Georgia,serif;font-size:22px;margin:1.2em 0 .4em;color:var(--bronzo)}.pref blockquote{border-left:3px solid var(--ottone);margin:0 0 1em;padding:6px 14px;font-style:italic;color:var(--soft)}.pref ul{padding-left:1.2em}.pref li{margin:.3em 0}
 .gacc{font-size:14px;color:var(--soft)}
-.pgfoto{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:8px 0 12px}.pgfoto figure{margin:0;display:flex;flex-direction:column;gap:6px}.pgfoto img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:9px;border:1px solid var(--ottone)}.pgfoto.view{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.pgrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:8px;align-items:start;margin-bottom:8px}@media(max-width:700px){.pgrow{grid-template-columns:1fr}}.pagina h3{margin-top:18px}.pglist{display:grid;gap:8px}
+.pgfoto{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:8px 0 12px}.pgfoto figure{margin:0;display:flex;flex-direction:column;gap:6px}.pgfoto img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:9px;border:1px solid var(--ottone)}.pgfoto.view{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.pgrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:8px;align-items:start;margin-bottom:8px}@media(max-width:700px){.pgrow{grid-template-columns:1fr}}.pagina h3{margin-top:18px}.pgprev{display:flex;gap:10px;align-items:flex-start;margin:8px 0}.pgprev img{width:120px;aspect-ratio:4/3;object-fit:cover;border-radius:8px;border:1px solid var(--ottone);flex:none}.pgprev .prose{font-size:15px}.pglist{display:grid;gap:8px}
 .gnomap{min-height:280px;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--soft);background:var(--chip);border-radius:9px}img.gadd{cursor:crosshair;outline:3px dashed var(--bronzo);outline-offset:-3px}.glist{list-style:none;padding:0;margin:0}.glist li{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px dotted var(--rule)}.glist .sm,button.sm{min-height:32px;padding:0 10px;font-size:14px}
 .tavback{min-height:38px;padding:0 12px;font-size:15px}.pvio{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.pvio label{cursor:pointer}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -260,9 +260,10 @@ async function pagShrink(file){
   return out;
 }
 function pagBtn(n){
-  const has = !!pagData(S.city, n);
-  if (dmOn()) return `<div class="row" style="margin:6px 0;align-items:center"><button class="pri" data-act="pag" data-n="${n}">📖 ${has ? 'Apri la pagina del luogo' : 'Crea la pagina del luogo'}</button>${has ? `<span class="tag ${(S.master[pagKey(S.city, n)] || {}).visibile ? 'vis' : 'hid'}">${(S.master[pagKey(S.city, n)] || {}).visibile ? 'pagina visibile' : 'pagina solo Master'}</span>` : ''}</div>`;
-  return has ? `<div class="row" style="margin:6px 0"><button class="pri" data-act="pag" data-n="${n}">📖 Apri la pagina del luogo</button></div>` : '';
+  const d = pagData(S.city, n), dm = dmOn();
+  const prev = d ? `<div class="pgprev">${(d.foto || [])[0] ? `<img src="${esc(imgSrc(d.foto[0]))}" alt="">` : ''}${d.testo ? `<div class="prose">${md(String(d.testo).slice(0, 260) + (String(d.testo).length > 260 ? '…' : ''))}</div>` : ''}</div>` : '';
+  if (dm) return `${prev}<div class="row" style="margin:6px 0;align-items:center">${d ? `<button class="pri" data-act="pag" data-n="${n}">📖 Apri la pagina</button><button data-act="pagnew" data-n="${n}">✎ Modifica foto e testo</button><span class="tag ${d.visibile ? 'vis' : 'hid'}">${d.visibile ? 'pagina visibile' : 'pagina solo Master'}</span>` : `<button class="pri" data-act="pagnew" data-n="${n}">📷 Aggiungi foto e testo</button>`}</div>`;
+  return d ? `${prev}<div class="row" style="margin:6px 0"><button class="pri" data-act="pag" data-n="${n}">📖 Apri la pagina</button></div>` : '';
 }
 function pagSync(){
   const D = S.pagDraft; if (!D) return;
@@ -316,6 +317,7 @@ document.addEventListener('click', e => {
     if (a === 'pagsel' && !dmOn() && !pagData(S.city, n)) { S.sel = n; S.ctab = 'luoghi'; render(); return; }
     S.pag = {c: S.city, n}; S.pagDraft = null; render(); window.scrollTo(0, 0); return;
   }
+  if (a === 'pagnew' && dmOn()) { const n = Number(b.dataset.n); S.pag = {c: S.city, n}; const d = S.master[pagKey(S.city, n)] || {}; S.pagDraft = {testo: d.testo || '', foto: [...(d.foto || [])], pg: (d.pg || []).map(p => ({...p})), visibile: !!d.visibile}; if (!S.pagDraft.pg.length) S.pagDraft.pg.push({nome: '', desc: ''}); S.clearForm = true; render(); window.scrollTo(0, 0); return; }
   if (a === 'pagback') { S.sel = S.pag ? S.pag.n : null; S.pag = null; S.pagDraft = null; render(); return; }
   if (!dmOn()) return;
   if (a === 'paged') { const d = S.master[pagKey(S.pag.c, S.pag.n)] || {}; S.pagDraft = {testo: d.testo || '', foto: [...(d.foto || [])], pg: (d.pg || []).map(p => ({...p})), visibile: !!d.visibile}; if (!S.pagDraft.pg.length) S.pagDraft.pg.push({nome: '', desc: ''}); S.clearForm = true; render(); return; }
