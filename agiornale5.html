@@ -520,7 +520,26 @@ async function gBig(file, max){
   }
   return out;
 }
-async function gImgPut(key, file){ const d = await gBig(file); await S.db.doc('img/' + key).set({d}); S.img = {...(S.img || {}), [key]: {d}}; return 'img:' + key; }
+async function gFit169(src){
+  // mette l'immagine intera in un riquadro 16:9 senza deformarla; i lati vuoti si riempiono con l'immagine sfocata
+  const bmp = await createImageBitmap(src), W = 1920, H = 1080, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), kc = Math.max(W / bmp.width, H / bmp.height), k = Math.min(W / bmp.width, H / bmp.height);
+  try { x.filter = 'blur(28px) brightness(.75)'; } catch (_) {}
+  x.drawImage(bmp, (W - bmp.width * kc) / 2, (H - bmp.height * kc) / 2, bmp.width * kc, bmp.height * kc);
+  x.filter = 'none'; if (!('filter' in x)) { x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, 0, W, H); }
+  const w = bmp.width * k, h = bmp.height * k, ox = (W - w) / 2, oy = (H - h) / 2; x.drawImage(bmp, ox, oy, w, h);
+  let q = .86, out = c.toDataURL('image/jpeg', q); while (out.length > 900000 && q > .4) { q -= .08; out = c.toDataURL('image/jpeg', q); }
+  return {d: out, box: {ox: ox / W, oy: oy / H, w: w / W, h: h / H}};
+}
+async function gImgPut(key, file, fit){ const d = fit ? (await gFit169(file)).d : await gBig(file); await S.db.doc('img/' + key).set({d}); S.img = {...(S.img || {}), [key]: {d}}; return 'img:' + key; }
+async function gFitCity(id){
+  const c = JSON.parse(JSON.stringify(cityData(id))); if (!c.map) return;
+  const blob = await (await fetch(gSrc(c.map))).blob(), {d, box} = await gFit169(blob), key = String(c.map).startsWith('img:') ? String(c.map).slice(4) : 'cmap-' + id;
+  await S.db.doc('img/' + key).set({d}); S.img = {...(S.img || {}), [key]: {d}}; c.map = 'img:' + key;
+  const mv = l => { l.x = Math.round((box.ox + l.x / MW * box.w) * MW); l.y = Math.round((box.oy + l.y / MH * box.h) * MH); };
+  for (const l of c.luoghi || []) mv(l);
+  await gSaveCity(id, c); gPubFix(id, p => { p.map = c.map; for (const l of Object.values(p.luoghi || {})) mv(l); });
+}
 function gSaveRegno(r){ S.master._regno = r; render(); return write('master/_regno', () => S.db.doc('master/_regno').set(r)); }
 function gSaveTesto(id, v){ S.testi = {...S.testi, [id]: v}; render(); return write('testi/' + id, () => S.db.doc('testi/' + id).set(v)); }
 function gSaveCity(id, c){ S.master[id] = c; render(); return write('master/' + id, () => S.db.doc('master/' + id).set(c)); }
@@ -578,7 +597,7 @@ function gCityForm(c, id){
   const f = (k, l, rows) => `<label for="g-c${k}">${l}</label><textarea id="g-c${k}" rows="${rows || 4}">${esc(c[k] || '')}</textarea>`;
   return `<div class="card"><h3>Modifica la città</h3>
   <label for="g-cnome">Nome</label><input id="g-cnome" value="${esc(c.nome || '')}">
-  <label style="display:block;margin-top:10px">Mappa della città</label><label class="upl">${c.map ? 'Cambia la mappa' : 'Carica la mappa'}<input type="file" accept="image/*" data-gup="city"></label><p class="muted" id="g-msg"></p>
+  <label style="display:block;margin-top:10px">Mappa della città</label><label class="upl">${c.map ? 'Cambia la mappa' : 'Carica la mappa'}<input type="file" accept="image/*" data-gup="city"></label>${c.map ? ' <button type="button" data-act="gfit">Adatta la mappa a 16:9</button>' : ''}<p class="muted" id="g-msg"></p>
   ${f('info', 'Informazioni generali (per te)', 3)}${f('leggere', 'Testo da leggere ai giocatori quando arrivano', 4)}${f('com', 'Com\'è la città: governo, abitanti, atmosfera', 5)}${f('agganci', 'Agganci e spunti di avventura', 4)}
   ${f('voci', 'Voci che girano in città', 4)}${f('cambia', 'Come cambia la città con il passare della campagna', 4)}
   <p class="muted">Si può usare **grassetto**, *corsivo*, ## titoli, - elenchi e > citazioni.</p>
@@ -641,6 +660,7 @@ document.addEventListener('click', async e => {
   if (a === 'gsavec') { const c = JSON.parse(JSON.stringify(cityData(S.city))); c.nome = gv('g-cnome') || c.nome; for (const k of ['info', 'leggere', 'com', 'agganci', 'voci', 'cambia']) c[k] = gv('g-c' + k);
     await gSaveCity(S.city, c); const rg = JSON.parse(JSON.stringify(regno())), r0 = rg.citta.find(z => z.id === S.city); if (r0 && r0.nome !== c.nome) { r0.nome = c.nome; gSaveRegno(rg); }
     gPubFix(S.city, p => { p.nome = c.nome; }); toast('Città salvata'); return; }
+  if (a === 'gfit') { const msg = document.getElementById('g-msg'); if (msg) msg.textContent = 'Adatto la mappa…'; try { await gFitCity(S.city); if (msg) msg.textContent = ''; toast('Mappa adattata a 16:9'); } catch (er) { console.error(er); if (msg) msg.textContent = 'Non riesco ad adattare questa mappa: ricaricala.'; } return; }
   if (a === 'gnewm') { S.gMis = 'new'; render(); return; }
   if (a === 'gedm') { S.gMis = b.dataset.id; render(); window.scrollTo(0, 0); return; }
   if (a === 'gcancm') { S.gMis = null; render(); return; }
@@ -657,7 +677,7 @@ document.addEventListener('change', async e => {
   const msg = document.getElementById('g-msg'); if (msg) msg.textContent = 'Carico la mappa…';
   try {
     if (k === 'regno') { const mappa = await gImgPut('mappa-regno', e.target.files[0]); await gSaveTesto('regno', {...((S.testi || {}).regno || {}), nome: gNome(), mappa}); }
-    else { const id = S.city, mappa = await gImgPut('cmap-' + id, e.target.files[0]), c = JSON.parse(JSON.stringify(cityData(id))); c.map = mappa; await gSaveCity(id, c); gPubFix(id, p => { p.map = mappa; }); }
+    else { const id = S.city, mappa = await gImgPut('cmap-' + id, e.target.files[0], true), c = JSON.parse(JSON.stringify(cityData(id))); c.map = mappa; await gSaveCity(id, c); gPubFix(id, p => { p.map = mappa; }); }
     if (msg) msg.textContent = ''; toast('Mappa caricata'); render();
   } catch (er) { console.error(er); if (msg) msg.textContent = 'Caricamento non riuscito: prova con un\'immagine più piccola.'; }
 });
