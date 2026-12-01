@@ -847,6 +847,7 @@ function pgSave(id){
   pgT[id] = setTimeout(() => {
     pgT[id] = null;
     const d = S.pg[id]; if (!S.db || !d) return;
+    try { const R = pgCalc(d), h = pgHero(d); d.riep = {eroe: (h && h.nome) || d.eroe || '', specie: d.specie || '', classe: R.cls.map(x => x.n + ' ' + x.lv).join(' / '), liv: R.L, pf: R.pf, pfAtt: d.pfAtt === '' || d.pfAtt == null ? R.pf : Number(d.pfAtt), ca: R.ca, pe: h ? h.pe : null, giocatore: d.giocatore || '', ed: PGD.ed, t: Date.now()}; } catch (e) {}
     pgFly[id] = (pgFly[id] || 0) + 1;
     S.db.doc(PGC + '/' + id).set(JSON.parse(JSON.stringify(d))).then(() => { pgFly[id]--; pgEdit[id] = Date.now(); }).catch(e => { pgFly[id]--; console.error(e); toast(e && e.code === 'invalid_argument' ? 'Non puoi salvare questa scheda: chiedi al Master di invitarti come Editor' : 'Salvataggio non riuscito'); });
   }, 700);

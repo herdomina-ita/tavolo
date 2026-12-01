@@ -133,7 +133,6 @@ header.top .role{margin-left:auto}
   <h1 id="gtit">Giornale della campagna</h1>
   <nav id="nav">
     <a href="#prefazione" data-v="prefazione">Prefazione</a>
-    <a href="#diario" data-v="diario">Diario</a>
     <a href="#atlante" data-v="atlante">Atlante</a>
     <a href="#missioni" data-v="missioni">Missioni</a>
     <a href="#taccuino" data-v="taccuino">Taccuino</a>
@@ -409,7 +408,7 @@ function tcHeroes(){
   return L.sort((a, b) => (a === S.me ? -1 : b === S.me ? 1 : heroName(a).localeCompare(heroName(b), 'it')));
 }
 function tcForm(uid, v){
-  return `<div class="card tcform"><h3>${v.id ? 'Modifica la voce' : 'Nuova voce nel taccuino'}</h3>
+  return `<div class="card tcform"><h3>${dmOn() ? (v.id ? 'Modifica la nota' : 'Nota del Master') : (v.id ? 'Modifica la voce' : 'Nuova voce nel taccuino')}</h3>
   <div class="cols2"><div><label for="tc-tipo">Tipo</label><select id="tc-tipo">${TC_TIPI.map(t => `<option ${v.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
   <div><label for="tc-tit">Titolo</label><input id="tc-tit" value="${esc(v.titolo || '')}" placeholder="Es. Mara, l'oste del Gabbiano"></div></div>
   <label for="tc-txt">Che cosa avete scoperto</label><textarea id="tc-txt" rows="6">${esc(v.testo || '')}</textarea>
@@ -423,10 +422,10 @@ function notebookView(){
   if (H.length) h += `<div class="chips" role="tablist" style="margin:10px 0">${H.map(x => `<button class="chip ${x === u ? 'on' : ''}" data-act="tcu" data-u="${esc(x)}" aria-pressed="${x === u}">${esc(x === S.me && !dm ? 'Il mio taccuino' : heroName(x))}</button>`).join('')}</div>`;
   if (u) {
     const items = Object.entries((S.tac || {})[u] || {}).map(([id, d]) => ({id, ...d})).sort((a, b) => (b.creato || 0) - (a.creato || 0));
-    h += `<div class="card"><div class="row" style="justify-content:space-between;align-items:center;margin-top:0"><h3 style="margin:0">${esc(u === S.me && !dm ? 'Il mio taccuino' : 'Il taccuino di ' + heroName(u))}</h3>${can && !E ? `<button class="pri" data-act="tcnew">＋ Nuova voce</button>` : ''}</div>
+    h += `<div class="card"><div class="row" style="justify-content:space-between;align-items:center;margin-top:0"><h3 style="margin:0">${esc(u === S.me && !dm ? 'Il mio taccuino' : 'Il taccuino di ' + heroName(u))}</h3>${can && !E ? (dm ? `<button class="pri" data-act="tcnew">＋ Aggiungi note Master</button>` : `<button class="pri" data-act="tcnew">＋ Nuova voce</button>`) : ''}</div>
     ${E && E.u === u && E.id === '' ? tcForm(u, {tipo: 'Persona'}) : ''}
-    ${items.length ? items.map(d => E && E.u === u && E.id === d.id ? tcForm(u, d) : `<div class="item"><div class="meta"><span class="tag">${esc(d.tipo || 'Nota')}</span> ${when(d.aggiornato || d.creato)}${d.da && d.da !== u ? ' · scritto dal Master' : ''}</div>${d.titolo ? `<h4 style="margin:4px 0">${esc(d.titolo)}</h4>` : ''}<div class="prose">${md(d.testo || '')}</div>
-      ${can ? `<div class="row"><button class="sm" data-act="tced" data-u="${esc(u)}" data-id="${esc(d.id)}">✎ Modifica</button><button class="sm" data-act="tcdel" data-u="${esc(u)}" data-id="${esc(d.id)}">Elimina</button></div>` : ''}</div>`).join('')
+    ${items.length ? items.map(d => E && E.u === u && E.id === d.id ? tcForm(u, d) : `<div class="item"><div class="meta"><span class="tag">${esc(d.tipo || 'Nota')}</span> ${when(d.aggiornato || d.creato)}${d.da === 'master' ? ' · <b>Nota del Master</b>' : ''}</div>${d.titolo ? `<h4 style="margin:4px 0">${esc(d.titolo)}</h4>` : ''}<div class="prose">${md(d.testo || '')}</div>
+      ${can && (dm || d.da !== 'master') ? `<div class="row"><button class="sm" data-act="tced" data-u="${esc(u)}" data-id="${esc(d.id)}">✎ Modifica</button><button class="sm" data-act="tcdel" data-u="${esc(u)}" data-id="${esc(d.id)}">Elimina</button></div>` : ''}</div>`).join('')
       : `<p class="muted">${can ? 'Il taccuino è vuoto: premi «＋ Nuova voce».' : 'Questo taccuino è ancora vuoto.'}</p>`}</div>`;
   } else h += `<div class="empty">${dm ? 'Nessun eroe nel gruppo: aggiungili dalla pagina «Il gruppo».' : 'Il taccuino si attiva quando entri con il tuo account.'}</div>`;
   let auto = '';
@@ -448,7 +447,7 @@ document.addEventListener('click', async e => {
   if (a === 'tcu') { S.tacU = b.dataset.u; S.tacEd = null; S.clearForm = true; render(); return; }
   if (a === 'tccanc') { S.tacEd = null; S.clearForm = true; render(); return; }
   if (a === 'tcnew') { if (!tcCan(S.tacU)) return; S.tacEd = {u: S.tacU, id: ''}; S.clearForm = true; render(); setTimeout(() => { const x = document.getElementById('tc-tit'); if (x) x.focus(); }, 0); return; }
-  const u = b.dataset.u, id = b.dataset.id; if (!tcCan(u)) return;
+  const u = b.dataset.u, id = b.dataset.id; if (!tcCan(u)) return; if (!dmOn() && id && ((S.tac[u] || {})[id] || {}).da === 'master') return;
   if (a === 'tced') { S.tacEd = {u, id}; S.clearForm = true; render(); return; }
   if (a === 'tcdel') { if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Conferma: elimina'; b.classList.add('wax'); return; }
     if (S.tac[u]) delete S.tac[u][id]; render(); await tcWrite(u, id, null); toast('Voce eliminata'); return; }
@@ -459,6 +458,39 @@ document.addEventListener('click', async e => {
     const d = {...old, tipo, titolo, testo, creato: old.creato || Date.now(), aggiornato: Date.now(), da: old.da || (dmOn() ? 'master' : u)};
     S.tac[u] = {...(S.tac[u] || {}), [nid]: d}; S.tacEd = null; S.clearForm = true; render(); await tcWrite(u, nid, d); toast('Taccuino salvato'); return;
   }
+});
+
+
+// ---------- IL GRUPPO: eroi presi dalle schede della Sala d'Armi
+const PV_SCHEDE = [['e5pg', '5'], ['e55pg', '5.5']];
+S.schede = S.schede || {};
+function schListen(raw){
+  for (const [c] of PV_SCHEDE) {
+    try { raw.collection(c).onSnapshot(s => { const o = {}; for (const [k, v] of Object.entries(S.schede)) if (!k.startsWith(c + '/')) o[k] = v; for (const d of s.docs) o[c + '/' + d.id] = d.data(); S.schede = o; render(); }, e => console.warn(c, e)); }
+    catch (e) { console.warn(e); }
+  }
+}
+function schRiep(k){
+  const d = S.schede[k]; if (!d) return null;
+  const r = d.riep || {}; let classe = r.classe, liv = r.liv;
+  if (!classe && Array.isArray(d.prog)) { const m = {}; for (const p of d.prog) if (p && p.c) m[p.c] = (m[p.c] || 0) + 1; classe = Object.entries(m).map(([c, n]) => c + ' ' + n).join(' / '); liv = d.prog.length || ''; }
+  return {eroe: r.eroe || d.eroe || '', razza: r.specie || d.specie || '', classe: classe || '', livello: liv || '', pfmax: r.pf ?? '', pf: r.pfAtt ?? '', ca: r.ca ?? '', pe: r.pe ?? '', giocatore: r.giocatore || d.giocatore || ''};
+}
+function schSel(id, g, dm){
+  const keys = Object.keys(S.schede).filter(k => dm || k.endsWith('/' + S.me)).sort((a, b) => (schRiep(a).eroe || '').localeCompare(schRiep(b).eroe || '', 'it'));
+  const ed = k => (PV_SCHEDE.find(([c]) => k.startsWith(c + '/')) || [])[1];
+  return `<label for="${id}-sch">Eroe della Sala d'Armi</label><select id="${id}-sch" data-schsel="${id}"><option value="">— nessuno: compilo a mano —</option>${keys.map(k => { const r = schRiep(k); return `<option value="${esc(k)}" ${g.scheda === k ? 'selected' : ''}>${esc(r.eroe || 'Senza nome')}${r.classe ? ' · ' + esc(r.classe) : ''}${PV_SCHEDE.length > 1 ? ' (' + esc(ed(k)) + ')' : ''}</option>`; }).join('')}</select>
+  <p class="muted" style="margin-top:4px">${keys.length ? 'Scegli l\'eroe: nome, razza, classe, livello, PF e CA arrivano dalla sua scheda e restano aggiornati.' : (dm ? 'Nessuna scheda nella Sala d\'Armi di questa edizione.' : 'Non hai ancora una scheda nella Sala d\'Armi di questa edizione.')}</p>`;
+}
+function gLive(g){
+  if (!g || !g.scheda) return g; const r = schRiep(g.scheda); if (!r) return g;
+  return {...g, eroe: r.eroe || g.eroe, razza: r.razza || g.razza, classe: r.classe || g.classe, livello: r.livello || g.livello, pfmax: r.pfmax !== '' ? r.pfmax : g.pfmax, pf: r.pf !== '' ? r.pf : g.pf, ca: r.ca !== '' ? r.ca : g.ca, pe: hasPe(g) ? g.pe : (r.pe ?? g.pe), giocatore: g.giocatore || r.giocatore};
+}
+document.addEventListener('change', e => {
+  const id = e.target.dataset && e.target.dataset.schsel; if (!id) return;
+  const r = schRiep(e.target.value); if (!r) return;
+  const set = (k, v) => { const x = document.getElementById(id + '-' + k); if (x && v !== '' && v != null) x.value = v; };
+  set('eroe', r.eroe); set('razza', r.razza); set('classe', r.classe); set('liv', r.livello); set('pf', r.pf); set('pfmax', r.pfmax); set('ca', r.ca); set('pe', r.pe); set('gioc', r.giocatore);
 });
 
 
@@ -885,17 +917,17 @@ function heroCard(uid, g, dm, me){
   let pe = '';
   if (hasPe(g)) { const a=peFor(lv), b=peFor(lv+1), pp = lv>=20?100:Math.max(0,Math.min(100,(g.pe-a)/(b-a)*100));
     pe = `<div class="bar pe"><i style="width:${pp}%"></i></div><div class="muted">PE ${fmt(g.pe)}${lv<20?` · al ${lv+1}° livello mancano ${fmt(b-g.pe)}`:''}</div>`; }
-  return `<div class="hero">${lv?`<span class="lv" title="Livello">${lv}</span>`:''}<h3>${esc(g.eroe||'Eroe senza nome')}</h3><div class="muted">${esc([g.razza,g.classe,g.giocatore?'giocato da '+g.giocatore:''].filter(Boolean).join(' · '))}</div>
+  return `<div class="hero">${lv?`<span class="lv" title="Livello">${lv}</span>`:''}<h3>${esc(g.eroe||'Eroe senza nome')}</h3>${g.scheda?'<span class="tag">dalla Sala d\'Armi</span>':''}<div class="muted">${esc([g.razza,g.classe,g.giocatore?'giocato da '+g.giocatore:''].filter(Boolean).join(' · '))}</div>
     ${pe}
     ${max?`<div class="bar hp ${hc}"><i style="width:${pct}%"></i></div><div><b>PF ${esc(pf)} / ${esc(max)}</b>${g.ca?` · CA ${esc(g.ca)}`:''}${st?` · <span class="tag">${st}</span>`:''}</div>`:(g.ca?`<div>CA ${esc(g.ca)}</div>`:'')}
-    ${dm&&max?`<div class="hpctl"><input id="hp-${uid}" inputmode="numeric" placeholder="PF" aria-label="Quantità di PF"><button data-act="hpd" data-u="${uid}">Danno</button><button data-act="hpc" data-u="${uid}">Cura</button></div>`:''}
+    ${dm&&max&&!g.scheda?`<div class="hpctl"><input id="hp-${uid}" inputmode="numeric" placeholder="PF" aria-label="Quantità di PF"><button data-act="hpd" data-u="${uid}">Danno</button><button data-act="hpc" data-u="${uid}">Cura</button></div>`:''}
     ${g.inventario?`<details><summary>Inventario</summary><div class="prose">${md(g.inventario)}</div></details>`:''}
     ${g.note&&(dm||uid===me)?`<details><summary>Note</summary><div class="prose">${md(g.note)}</div></details>`:''}
     ${dm?`<div class="row"><button data-act="hed" data-u="${uid}">Modifica</button>${uid.startsWith('h_')?`<button data-act="hdel" data-u="${uid}">Elimina</button>`:''}</div>`:''}</div>`;
 }
 function heroForm(id, g, dm){
   const P = id+'-';
-  return `<div class="cols2"><div><label for="${P}eroe">Nome dell'eroe</label><input id="${P}eroe" value="${esc(g.eroe||'')}" required></div>${dm?`<div><label for="${P}gioc">Giocatore</label><input id="${P}gioc" value="${esc(g.giocatore||'')}"></div>`:''}
+  return `${schSel(id, g, dm)}<div class="cols2"><div><label for="${P}eroe">Nome dell'eroe</label><input id="${P}eroe" value="${esc(g.eroe||'')}" required></div>${dm?`<div><label for="${P}gioc">Giocatore</label><input id="${P}gioc" value="${esc(g.giocatore||'')}"></div>`:''}
     <div><label for="${P}razza">Razza</label><input id="${P}razza" value="${esc(g.razza||'')}"></div><div><label for="${P}classe">Classe</label><input id="${P}classe" value="${esc(g.classe||'')}"></div>
     <div><label for="${P}pe">Punti esperienza</label><input id="${P}pe" inputmode="numeric" value="${esc(g.pe??'')}" placeholder="0"></div><div><label for="${P}liv">Livello</label><input id="${P}liv" inputmode="numeric" value="${esc(g.livello||'')}" placeholder="dai PE"></div>
     <div><label for="${P}pf">PF attuali</label><input id="${P}pf" inputmode="numeric" value="${esc(g.pf??'')}"></div><div><label for="${P}pfmax">PF massimi</label><input id="${P}pfmax" inputmode="numeric" value="${esc(g.pfmax??'')}"></div>
@@ -908,6 +940,7 @@ function readHero(id, old){
   const P='#'+id+'-', v = k => { const e=$(P+k); return e ? e.value.trim() : undefined; };
   const d = {...(old||{}), eroe:v('eroe'), razza:v('razza'), classe:v('classe'), pe:num(v('pe')), pf:num(v('pf')), pfmax:num(v('pfmax')), ca:num(v('ca')), inventario:$(P+'inv').value, note:$(P+'note').value, aggiornato:Date.now()};
   if (v('gioc')!==undefined) d.giocatore = v('gioc');
+  { const sc = $(P+'sch'); if (sc) d.scheda = sc.value || null; }
   d.livello = hasPe(d) ? peLv(d.pe) : num(v('liv'));
   if (d.pf==='' && d.pfmax!=='') d.pf = d.pfmax;
   if (!d.creato) d.creato = Date.now();
@@ -922,7 +955,7 @@ function groupView(){
   const hs = Object.entries(S.grp).filter(([u,g])=>g.eroe).sort((a,b)=>(a[1].creato||0)-(b[1].creato||0));
   const pl = partyLevel();
   if (hs.length) h += `<p class="muted">${hs.length} ${hs.length===1?'eroe':'eroi'}${pl?` · livello del gruppo <b>${pl}</b>`:''}</p>`;
-  h += `<div class="heroes">${hs.map(([uid,g])=>heroCard(uid,g,dm,me)).join('') || '<p class="muted">Nessun eroe ancora.'+(dm?' Aggiungili qui sotto.':'')+'</p>'}</div>`;
+  h += `<div class="heroes">${hs.map(([uid,g])=>heroCard(uid,gLive(g),dm,me)).join('') || '<p class="muted">Nessun eroe ancora.'+(dm?' Aggiungili qui sotto.':'')+'</p>'}</div>`;
   if (dm) {
     const ed = S.hedit && S.grp[S.hedit] ? S.hedit : null, g = ed ? S.grp[ed] : {};
     h += `<details class="card" ${ed||hs.length<4?'open':''} id="hbox"><summary><b>${ed?'Modifica '+esc(g.eroe||'eroe'):'Aggiungi un eroe'}</b></summary><form id="fh">${heroForm('h',g,true)}
@@ -1077,7 +1110,7 @@ async function activateCanone(pw){
 }
 
 // ---------- IL MAESTRO DEGLI SCONTRI (solo Master, solo combattimenti)
-const partyLevel = () => { const ls = Object.values(S.grp).filter(g=>g.eroe).map(heroLv).filter(x=>x>0); return ls.length ? Math.round(ls.reduce((a,b)=>a+b,0)/ls.length) : null; };
+const partyLevel = () => { const ls = Object.values(S.grp).filter(g=>g.eroe).map(g=>heroLv(gLive(g))).filter(x=>x>0); return ls.length ? Math.round(ls.reduce((a,b)=>a+b,0)/ls.length) : null; };
 const curPart = () => Number((S.master.stato||{}).parte) || 1;
 function scontriView(){
   let h = `<h2>Il Maestro degli Scontri</h2><p class="note">Il Maestro si occupa solo dei combattimenti. Legge gli incontri originali degli atti, le statistiche, le schede degli eroi, le loro azioni e l'ultimo resoconto del Custode. Poi adatta gli scontri con il <i>Manuale dei Mostri</i> e la <i>Guida del DM</i>: livello di incontro, creature, tattiche, terreno e tesoro. Non scrive mai ai giocatori.</p>`;
@@ -1311,7 +1344,7 @@ function listenGroup(){
 (async () => {
   route();
   const [db0, user] = await Promise.all([claude.use('db'), claude.use('user')]);
-  const db = db0 ? pvDb(db0) : null; S.assets = null;
+  const db = db0 ? pvDb(db0) : null; S.assets = null; if (db0) { S.raw = db0; schListen(db0); }
   S.db = db; S.user = user;
   if (!db){ S.err = 'Il giornale non riesce a collegarsi ai dati del Tavolo. Ricarica la pagina.'; render(); return; }
   let tavM = false; try { tavM = sessionStorage.getItem('tavolo-master') === '1'; } catch(_) {}
