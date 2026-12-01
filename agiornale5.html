@@ -150,7 +150,7 @@ header.top .role{margin-left:auto}
 const $ = s => document.querySelector(s);
 const CATS = {L:'Locande e taverne',T:'Templi e santuari',G:'Gilde, botteghe e mercati',P:'Potere e guardia',S:'Luoghi della saga e altri'};
 const MW = 2000, MH = 1533;
-const S = {img:{},sc:{},arsIdx:null,arsCache:{},runSc:false,liveSc:'',autoSc:false,grp:{},teo:{},dia:{},az:{},cus:{},subs:{},me:null,canWrite:true,run:false,live:'',auto:false,names:true,assets:null,db:null,user:null,isDM:false,asPlayer:false,master:{},pub:{},dm:{},dp:{},view:'prefazione',testi:{},prefEdit:false,city:null,sel:null,cat:'',zoom:1,ctab:'luoghi',minor:null,edit:null,loaded:false,err:''};
+const S = {img:{},sc:{},arsIdx:null,arsCache:{},runSc:false,liveSc:'',autoSc:false,grp:{},teo:{}, tac:{},dia:{},az:{},cus:{},subs:{},me:null,canWrite:true,run:false,live:'',auto:false,names:true,assets:null,db:null,user:null,isDM:false,asPlayer:false,master:{},pub:{},dm:{},dp:{},view:'prefazione',testi:{},prefEdit:false,city:null,sel:null,cat:'',zoom:1,ctab:'luoghi',minor:null,edit:null,loaded:false,err:''};
 
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const strip = h => { const d = new DOMParser().parseFromString('<div>'+(h||'')+'</div>','text/html'); return d.body.textContent.trim(); };
@@ -207,6 +207,7 @@ function pvExport(){
   put('master', S.master); put('pubblico', S.pub); put('diario_m', S.dm); put('diario_p', S.dp); put('gruppo', S.grp); put('img', S.img); put('testi', S.testi);
   for (const [u, o] of Object.entries(S.teo || {})) put(`gruppo/${u}/teorie`, o);
   for (const [u, o] of Object.entries(S.dia || {})) put(`gruppo/${u}/diario`, o);
+  for (const [u, o] of Object.entries(S.tac || {})) put(`gruppo/${u}/taccuino`, o);
   for (const [u, o] of Object.entries(S.az || {})) put(`riservate/${u}/azioni`, o);
   const blob = new Blob([JSON.stringify({giornale: 'campagna-5', data: new Date().toISOString(), docs})], {type: 'application/json'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'giornale-campagna-5-' + new Date().toISOString().slice(0,10) + '.json';
@@ -399,6 +400,68 @@ document.addEventListener('click', async e => {
 });
 
 
+// ---------- TACCUINO: ogni eroe ha il suo, lo scrivono l'eroe e il Master
+const TC_TIPI = ['Persona', 'Luogo', 'Voce', 'Indizio', 'Oggetto', 'Altro'];
+const tcCan = uid => dmOn() || (!S.isDM && S.canWrite && S.me && uid === S.me);
+function tcHeroes(){
+  const L = Object.keys(S.grp || {});
+  if (!dmOn() && S.me && !L.includes(S.me)) L.unshift(S.me);
+  return L.sort((a, b) => (a === S.me ? -1 : b === S.me ? 1 : heroName(a).localeCompare(heroName(b), 'it')));
+}
+function tcForm(uid, v){
+  return `<div class="card tcform"><h3>${v.id ? 'Modifica la voce' : 'Nuova voce nel taccuino'}</h3>
+  <div class="cols2"><div><label for="tc-tipo">Tipo</label><select id="tc-tipo">${TC_TIPI.map(t => `<option ${v.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+  <div><label for="tc-tit">Titolo</label><input id="tc-tit" value="${esc(v.titolo || '')}" placeholder="Es. Mara, l'oste del Gabbiano"></div></div>
+  <label for="tc-txt">Che cosa avete scoperto</label><textarea id="tc-txt" rows="6">${esc(v.testo || '')}</textarea>
+  <div class="row"><button class="pri" data-act="tcsave" data-u="${esc(uid)}" data-id="${esc(v.id || '')}">Salva</button><button data-act="tccanc">Annulla</button></div></div>`;
+}
+function notebookView(){
+  const dm = dmOn(), H = tcHeroes();
+  if (!S.tacU || !H.includes(S.tacU)) S.tacU = H[0] || null;
+  const u = S.tacU, can = u && tcCan(u), E = S.tacEd;
+  let h = `<h2>Il taccuino degli eroi</h2><p class="muted">Ogni eroe ha il suo taccuino: lo scrivono l'eroe e il Master, e lo leggono tutti. In fondo ci sono le persone e le voci che il Master vi ha rivelato, città per città.</p>`;
+  if (H.length) h += `<div class="chips" role="tablist" style="margin:10px 0">${H.map(x => `<button class="chip ${x === u ? 'on' : ''}" data-act="tcu" data-u="${esc(x)}" aria-pressed="${x === u}">${esc(x === S.me && !dm ? 'Il mio taccuino' : heroName(x))}</button>`).join('')}</div>`;
+  if (u) {
+    const items = Object.entries((S.tac || {})[u] || {}).map(([id, d]) => ({id, ...d})).sort((a, b) => (b.creato || 0) - (a.creato || 0));
+    h += `<div class="card"><div class="row" style="justify-content:space-between;align-items:center;margin-top:0"><h3 style="margin:0">${esc(u === S.me && !dm ? 'Il mio taccuino' : 'Il taccuino di ' + heroName(u))}</h3>${can && !E ? `<button class="pri" data-act="tcnew">＋ Nuova voce</button>` : ''}</div>
+    ${E && E.u === u && E.id === '' ? tcForm(u, {tipo: 'Persona'}) : ''}
+    ${items.length ? items.map(d => E && E.u === u && E.id === d.id ? tcForm(u, d) : `<div class="item"><div class="meta"><span class="tag">${esc(d.tipo || 'Nota')}</span> ${when(d.aggiornato || d.creato)}${d.da && d.da !== u ? ' · scritto dal Master' : ''}</div>${d.titolo ? `<h4 style="margin:4px 0">${esc(d.titolo)}</h4>` : ''}<div class="prose">${md(d.testo || '')}</div>
+      ${can ? `<div class="row"><button class="sm" data-act="tced" data-u="${esc(u)}" data-id="${esc(d.id)}">✎ Modifica</button><button class="sm" data-act="tcdel" data-u="${esc(u)}" data-id="${esc(d.id)}">Elimina</button></div>` : ''}</div>`).join('')
+      : `<p class="muted">${can ? 'Il taccuino è vuoto: premi «＋ Nuova voce».' : 'Questo taccuino è ancora vuoto.'}</p>`}</div>`;
+  } else h += `<div class="empty">${dm ? 'Nessun eroe nel gruppo: aggiungili dalla pagina «Il gruppo».' : 'Il taccuino si attiva quando entri con il tuo account.'}</div>`;
+  let auto = '';
+  for (const [cid, p] of playerCities()){
+    const ns = Object.keys({...(p.png||{}), ...(p.dicerie||{})}).sort((a, b) => a - b);
+    if (!ns.length) continue;
+    auto += `<div class="card"><h3>${esc(p.nome)}</h3>${ns.map(n => { const l = (p.luoghi||{})[n]; return `<div style="padding:8px 0;border-bottom:1px dotted var(--rule)"><div class="muted">${esc(l ? l.nome : '')}</div>${p.png && p.png[n] ? `<div>${p.png[n].img ? `<img class="ritr sm" src="${esc(imgSrc(p.png[n].img))}" alt="">` : ''}${md(p.png[n].testo)}</div>` : ''}<div style="clear:both"></div>${p.dicerie && p.dicerie[n] ? `<div><i>«${esc(p.dicerie[n].testo.replace(/^«|»$/g, ''))}»</i></div>` : ''}</div>`; }).join('')}</div>`;
+  }
+  return h + `<h3 style="margin-top:24px">Dal giornale del Master</h3>` + (auto || '<div class="empty">Il Master non ha ancora rivelato persone o voci.</div>');
+}
+async function tcWrite(u, id, d){
+  const path = `gruppo/${u}/taccuino/${id}`;
+  if (dmOn()) return write(path, () => d ? S.db.doc(path).set(d) : S.db.doc(path).delete());
+  return playerWrite(async () => { await ensureMe(); await (d ? S.db.doc(path).set(d) : S.db.doc(path).delete()); });
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act^="tc"]'); if (!b) return;
+  const a = b.dataset.act;
+  if (a === 'tcu') { S.tacU = b.dataset.u; S.tacEd = null; S.clearForm = true; render(); return; }
+  if (a === 'tccanc') { S.tacEd = null; S.clearForm = true; render(); return; }
+  if (a === 'tcnew') { if (!tcCan(S.tacU)) return; S.tacEd = {u: S.tacU, id: ''}; S.clearForm = true; render(); setTimeout(() => { const x = document.getElementById('tc-tit'); if (x) x.focus(); }, 0); return; }
+  const u = b.dataset.u, id = b.dataset.id; if (!tcCan(u)) return;
+  if (a === 'tced') { S.tacEd = {u, id}; S.clearForm = true; render(); return; }
+  if (a === 'tcdel') { if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Conferma: elimina'; b.classList.add('wax'); return; }
+    if (S.tac[u]) delete S.tac[u][id]; render(); await tcWrite(u, id, null); toast('Voce eliminata'); return; }
+  if (a === 'tcsave') {
+    const titolo = $('#tc-tit').value.trim(), testo = $('#tc-txt').value.trim(), tipo = $('#tc-tipo').value;
+    if (!titolo && !testo) { toast('Scrivi qualcosa nel taccuino'); return; }
+    const nid = id || ('t' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)), old = ((S.tac[u] || {})[nid]) || {};
+    const d = {...old, tipo, titolo, testo, creato: old.creato || Date.now(), aggiornato: Date.now(), da: old.da || (dmOn() ? 'master' : u)};
+    S.tac[u] = {...(S.tac[u] || {}), [nid]: d}; S.tacEd = null; S.clearForm = true; render(); await tcWrite(u, nid, d); toast('Taccuino salvato'); return;
+  }
+});
+
+
 // ---------- Giornale 5: il Master costruisce tutto dall'app
 const gNome = () => ((S.testi || {}).regno || {}).nome || (regno() || {}).nome || 'Giornale della campagna';
 const gSrc = v => !v ? '' : String(v).startsWith('img:') ? imgSrc(v) : v;
@@ -580,7 +643,7 @@ function render(){
   if (!S.loaded) { m.innerHTML = '<div class="empty">Apro il giornale…</div>'; return; }
   if (S.isDM && !regno() && !S.asPlayer && S.view === 'atlante') { m.innerHTML = gCreaView(); return; }
   const keep = {}, act = document.activeElement && document.activeElement.id;
-  for (const el of m.querySelectorAll('input[id],textarea[id],select[id]')) if (el.type!=='checkbox' && el.value !== el.defaultValue && !(S.clearForm && /^(e|h|s|xp|hp|mx|pg|g)-/.test(el.id))) keep[el.id] = el.value;
+  for (const el of m.querySelectorAll('input[id],textarea[id],select[id]')) if (el.type!=='checkbox' && el.value !== el.defaultValue && !(S.clearForm && /^(e|h|s|xp|hp|mx|pg|tc|g)-/.test(el.id))) keep[el.id] = el.value;
   m.innerHTML = S.view==='prefazione' ? prefView() : S.view==='atlante' ? atlasView() : S.view==='missioni' ? missionsView() : S.view==='taccuino' ? notebookView() : S.view==='gruppo' ? groupView() : diaryView();
   S.clearForm = false;
   for (const [id,v] of Object.entries(keep)) { const el = document.getElementById(id); if (el) el.value = v; }
@@ -800,16 +863,6 @@ function missionsView(){
   rows.sort((a,b)=>(order[a.stato]??9)-(order[b.stato]??9));
   return `<h2>Missioni</h2>${dmOn()?'<p class="note">Questa è la lista che vedono i giocatori. Per aggiungere o cambiare una missione, apri la città nell\'Atlante e usa la scheda Missioni.</p>':''}
   ${rows.length?rows.map(q=>`<div class="entry"><div class="meta">${esc(q.citta||'')} · <span class="tag">${esc(q.stato||'Proposta')}</span></div><h3>${esc(q.titolo)}</h3><div class="prose">${md(q.testo)}</div></div>`).join(''):'<div class="empty">Nessuna missione per ora.</div>'}`;
-}
-function notebookView(){
-  let h = `<h2>Il taccuino degli eroi</h2><p class="muted">Le persone incontrate e le voci raccolte, città per città.</p>`;
-  let any = false;
-  for (const [cid,p] of playerCities()){
-    const ns = Object.keys({...(p.png||{}),...(p.dicerie||{})}).sort((a,b)=>a-b);
-    if (!ns.length) continue; any = true;
-    h += `<div class="card"><h3>${esc(p.nome)}</h3>${ns.map(n=>{const l=(p.luoghi||{})[n]; return `<div style="padding:8px 0;border-bottom:1px dotted var(--rule)"><div class="muted">${esc(l?l.nome:'')}</div>${p.png&&p.png[n]?`<div>${p.png[n].img?`<img class="ritr sm" src="${esc(imgSrc(p.png[n].img))}" alt="">`:''}${md(p.png[n].testo)}</div>`:''}<div style="clear:both"></div>${p.dicerie&&p.dicerie[n]?`<div><i>«${esc(p.dicerie[n].testo.replace(/^«|»$/g,''))}»</i></div>`:''}</div>`;}).join('')}</div>`;
-  }
-  return h + (any?'':'<div class="empty">Il taccuino è ancora vuoto.</div>');
 }
 
 // ---------- IL GRUPPO
@@ -1248,6 +1301,7 @@ function listenGroup(){
     for (const uid of Object.keys(o)) {
       sub(`gruppo/${uid}/teorie`, v => S.teo[uid] = v);
       sub(`gruppo/${uid}/diario`, v => S.dia[uid] = v);
+      sub(`gruppo/${uid}/taccuino`, v => S.tac[uid] = v);
       if (S.isDM) sub(`riservate/${uid}/azioni`, v => S.az[uid] = v);
     }
     render(); maybeAuto();
