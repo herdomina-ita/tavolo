@@ -400,11 +400,14 @@ document.addEventListener('click', async e => {
 
 // ---------- TACCUINO: ogni eroe ha il suo, lo scrivono l'eroe e il Master
 const TC_TIPI = ['Persona', 'Luogo', 'Voce', 'Indizio', 'Oggetto', 'Altro'];
-const tcCan = uid => dmOn() || (!S.isDM && S.canWrite && S.me && uid === S.me);
+const tcCan = uid => dmOn() || (uid !== '_master' && !S.isDM && S.canWrite && S.me && uid === S.me);
+const tcNome = x => x === '_master' ? 'Note del Master' : (x === S.me && !dmOn() ? 'Il mio taccuino' : heroName(x));
 function tcHeroes(){
-  const L = Object.keys(S.grp || {});
+  const L = Object.keys(S.grp || {}).filter(x => x !== '_master');
   if (!dmOn() && S.me && !L.includes(S.me)) L.unshift(S.me);
-  return L.sort((a, b) => (a === S.me ? -1 : b === S.me ? 1 : heroName(a).localeCompare(heroName(b), 'it')));
+  L.sort((a, b) => (a === S.me ? -1 : b === S.me ? 1 : heroName(a).localeCompare(heroName(b), 'it')));
+  if (dmOn()) L.unshift('_master'); else L.splice(S.me ? 1 : 0, 0, '_master');
+  return L;
 }
 function tcForm(uid, v){
   return `<div class="card tcform"><h3>${dmOn() ? (v.id ? 'Modifica la nota' : 'Nota del Master') : (v.id ? 'Modifica la voce' : 'Nuova voce nel taccuino')}</h3>
@@ -418,20 +421,22 @@ function notebookView(){
   if (!S.tacU || !H.includes(S.tacU)) S.tacU = H[0] || null;
   const u = S.tacU, can = u && tcCan(u), E = S.tacEd;
   let h = `<h2>Il taccuino degli eroi</h2><p class="muted">Ogni eroe ha il suo taccuino: lo scrivono l'eroe e il Master, e lo leggono tutti. In fondo ci sono le persone e le voci che il Master vi ha rivelato, città per città.</p>`;
-  if (H.length) h += `<div class="chips" role="tablist" style="margin:10px 0">${H.map(x => `<button class="chip ${x === u ? 'on' : ''}" data-act="tcu" data-u="${esc(x)}" aria-pressed="${x === u}">${esc(x === S.me && !dm ? 'Il mio taccuino' : heroName(x))}</button>`).join('')}</div>`;
+  if (H.length) h += `<div class="chips" role="tablist" style="margin:10px 0">${H.map(x => `<button class="chip ${x === u ? 'on' : ''}" data-act="tcu" data-u="${esc(x)}" aria-pressed="${x === u}">${esc(tcNome(x))}</button>`).join('')}</div>`;
   if (u) {
     const items = Object.entries((S.tac || {})[u] || {}).map(([id, d]) => ({id, ...d})).sort((a, b) => (b.creato || 0) - (a.creato || 0));
-    h += `<div class="card"><div class="row" style="justify-content:space-between;align-items:center;margin-top:0"><h3 style="margin:0">${esc(u === S.me && !dm ? 'Il mio taccuino' : 'Il taccuino di ' + heroName(u))}</h3>${can && !E ? (dm ? `<button class="pri" data-act="tcnew">＋ Aggiungi note Master</button>` : `<button class="pri" data-act="tcnew">＋ Nuova voce</button>`) : ''}</div>
+    h += `<div class="card"><div class="row" style="justify-content:space-between;align-items:center;margin-top:0"><h3 style="margin:0">${esc(u === '_master' ? 'Note del Master per tutto il gruppo' : u === S.me && !dm ? 'Il mio taccuino' : 'Il taccuino di ' + heroName(u))}</h3>${can && !E ? (dm ? `<button class="pri" data-act="tcnew">＋ Aggiungi note Master</button>` : `<button class="pri" data-act="tcnew">＋ Nuova voce</button>`) : ''}</div>
     ${E && E.u === u && E.id === '' ? tcForm(u, {tipo: 'Persona'}) : ''}
     ${items.length ? items.map(d => E && E.u === u && E.id === d.id ? tcForm(u, d) : `<div class="item"><div class="meta"><span class="tag">${esc(d.tipo || 'Nota')}</span> ${when(d.aggiornato || d.creato)}${d.da === 'master' ? ' · <b>Nota del Master</b>' : ''}</div>${d.titolo ? `<h4 style="margin:4px 0">${esc(d.titolo)}</h4>` : ''}<div class="prose">${md(d.testo || '')}</div>
       ${can && (dm || d.da !== 'master') ? `<div class="row"><button class="sm" data-act="tced" data-u="${esc(u)}" data-id="${esc(d.id)}">✎ Modifica</button><button class="sm" data-act="tcdel" data-u="${esc(u)}" data-id="${esc(d.id)}">Elimina</button></div>` : ''}</div>`).join('')
-      : `<p class="muted">${can ? 'Il taccuino è vuoto: premi «＋ Nuova voce».' : 'Questo taccuino è ancora vuoto.'}</p>`}</div>`;
+      : `<p class="muted">${can ? (dm ? 'Ancora nessuna nota: premi «＋ Aggiungi note Master».' : 'Il taccuino è vuoto: premi «＋ Nuova voce».') : 'Questo taccuino è ancora vuoto.'}</p>`}</div>`;
   } else h += `<div class="empty">${dm ? 'Nessun eroe nel gruppo: aggiungili dalla pagina «Il gruppo».' : 'Il taccuino si attiva quando entri con il tuo account.'}</div>`;
   let auto = '';
   for (const [cid, p] of playerCities()){
     const ns = Object.keys({...(p.png||{}), ...(p.dicerie||{})}).sort((a, b) => a - b);
     if (!ns.length) continue;
-    auto += `<div class="card"><h3>${esc(p.nome)}</h3>${ns.map(n => { const l = (p.luoghi||{})[n]; return `<div style="padding:8px 0;border-bottom:1px dotted var(--rule)"><div class="muted">${esc(l ? l.nome : '')}</div>${p.png && p.png[n] ? `<div>${p.png[n].img ? `<img class="ritr sm" src="${esc(imgSrc(p.png[n].img))}" alt="">` : ''}${md(p.png[n].testo)}</div>` : ''}<div style="clear:both"></div>${p.dicerie && p.dicerie[n] ? `<div><i>«${esc(p.dicerie[n].testo.replace(/^«|»$/g, ''))}»</i></div>` : ''}</div>`; }).join('')}</div>`;
+    auto += `<div class="card"><h3>${esc(p.nome)}</h3>${ns.map(n => { const l = (p.luoghi||{})[n]; const A = S.tacAuto;
+      if (dm && A && A.c === cid && String(A.n) === String(n)) return `<div class="dm" style="margin:8px 0"><div class="muted">${esc(l ? l.nome : '')}</div>${p.png && p.png[n] ? `<label for="tc-ap">PNG: che cosa sanno i giocatori</label><textarea id="tc-ap" rows="4">${esc(p.png[n].testo || '')}</textarea>` : ''}${p.dicerie && p.dicerie[n] ? `<label for="tc-ad">Diceria</label><textarea id="tc-ad" rows="3">${esc(p.dicerie[n].testo || '')}</textarea>` : ''}<div class="row"><button class="pri" data-act="tcasave" data-c="${esc(cid)}" data-n="${esc(n)}">Salva</button><button data-act="tcacanc">Annulla</button></div></div>`;
+      return `<div style="padding:8px 0;border-bottom:1px dotted var(--rule)"><div class="muted">${esc(l ? l.nome : '')}${dm ? ` <button class="sm" data-act="tcaed" data-c="${esc(cid)}" data-n="${esc(n)}">✎ Modifica</button>` : ''}</div>${p.png && p.png[n] ? `<div>${p.png[n].img ? `<img class="ritr sm" src="${esc(imgSrc(p.png[n].img))}" alt="">` : ''}${md(p.png[n].testo)}</div>` : ''}<div style="clear:both"></div>${p.dicerie && p.dicerie[n] ? `<div><i>«${esc(p.dicerie[n].testo.replace(/^«|»$/g, ''))}»</i></div>` : ''}</div>`; }).join('')}</div>`;
   }
   return h + `<h3 style="margin-top:24px">Dal giornale del Master</h3>` + (auto || '<div class="empty">Il Master non ha ancora rivelato persone o voci.</div>');
 }
@@ -443,6 +448,11 @@ async function tcWrite(u, id, d){
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act^="tc"]'); if (!b) return;
   const a = b.dataset.act;
+  if (a === 'tcaed' && dmOn()) { S.tacAuto = {c: b.dataset.c, n: b.dataset.n}; S.clearForm = true; render(); return; }
+  if (a === 'tcacanc') { S.tacAuto = null; S.clearForm = true; render(); return; }
+  if (a === 'tcasave' && dmOn()) { const cid = b.dataset.c, n = b.dataset.n, q = pubDoc(cid), ap = $('#tc-ap'), ad = $('#tc-ad');
+    if (ap && q.png && q.png[n]) q.png[n].testo = ap.value.trim(); if (ad && q.dicerie && q.dicerie[n]) q.dicerie[n].testo = ad.value.trim();
+    S.tacAuto = null; S.clearForm = true; await savePub(cid, q); render(); toast('Taccuino aggiornato'); return; }
   if (a === 'tcu') { S.tacU = b.dataset.u; S.tacEd = null; S.clearForm = true; render(); return; }
   if (a === 'tccanc') { S.tacEd = null; S.clearForm = true; render(); return; }
   if (a === 'tcnew') { if (!tcCan(S.tacU)) return; S.tacEd = {u: S.tacU, id: ''}; S.clearForm = true; render(); setTimeout(() => { const x = document.getElementById('tc-tit'); if (x) x.focus(); }, 0); return; }
@@ -1176,6 +1186,7 @@ function listenGroup(){
     render(); maybeAuto();
   }, err => { console.error(err); S.got.gruppo = true; render(); });
   if (!S.isDM && S.me) sub(`riservate/${S.me}/azioni`, v => S.az[S.me] = v);
+  sub('gruppo/_master/taccuino', v => S.tac._master = v);
 }
 (async () => {
   route();
