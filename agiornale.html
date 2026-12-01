@@ -114,7 +114,8 @@ header.top .role{margin-left:auto}
 .ritr{border-color:var(--ottone)}
 .pref h3{font-family:"Alegreya SC",Georgia,serif;font-size:22px;margin:1.2em 0 .4em;color:var(--bronzo)}.pref blockquote{border-left:3px solid var(--ottone);margin:0 0 1em;padding:6px 14px;font-style:italic;color:var(--soft)}.pref ul{padding-left:1.2em}.pref li{margin:.3em 0}
 .gacc{font-size:14px;color:var(--soft)}
-.pgfoto{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:8px 0 12px}.pgfoto figure{margin:0;display:flex;flex-direction:column;gap:6px}.pgfoto img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:9px;border:1px solid var(--ottone)}.pgfoto.view{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.pgrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:8px;align-items:start;margin-bottom:8px}@media(max-width:700px){.pgrow{grid-template-columns:1fr}}.pagina h3{margin-top:18px}.pgprev{display:flex;gap:10px;align-items:flex-start;margin:8px 0}.pgprev img{width:120px;aspect-ratio:4/3;object-fit:cover;border-radius:8px;border:1px solid var(--ottone);flex:none}.pgprev .prose{font-size:15px}.pglist{display:grid;gap:8px}
+.pgfoto{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:8px 0 12px}.pgfoto figure{margin:0;display:flex;flex-direction:column;gap:6px}.pgfoto img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:9px;border:1px solid var(--ottone)}.pgfoto.view{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.pgrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:8px;align-items:start;margin-bottom:8px}@media(max-width:700px){.pgrow{grid-template-columns:1fr}}.pagina h3{margin-top:18px}.dveil{position:fixed;inset:0;background:rgba(20,15,10,.35);z-index:60}.gdrawer{position:fixed;top:0;left:0;bottom:0;width:min(460px,92vw);background:var(--page,#faf6ee);z-index:61;overflow:auto;padding:18px;box-shadow:6px 0 24px rgba(0,0,0,.25);animation:dIn .18s ease-out}@keyframes dIn{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}.dcard{border:1px solid var(--rule);border-radius:10px;padding:10px 12px;margin:10px 0;background:var(--bg,#fff)}.dhead{display:flex;gap:6px;align-items:center}.dfoto{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:8px 0}.dfoto img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:7px}.dcard .prose{font-size:15px}
+.pgprev{display:flex;gap:10px;align-items:flex-start;margin:8px 0}.pgprev img{width:120px;aspect-ratio:4/3;object-fit:cover;border-radius:8px;border:1px solid var(--ottone);flex:none}.pgprev .prose{font-size:15px}.pglist{display:grid;gap:8px}
 .tavback{min-height:38px;padding:0 12px;font-size:15px}.pvio{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.pvio label{cursor:pointer}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
@@ -399,6 +400,34 @@ document.addEventListener('click', async e => {
   }
 });
 
+// ---------- SCHERMATA A SINISTRA: i luoghi di una categoria con le loro foto
+function gDrawer(){
+  const cat = S.drawer; if (!cat || !S.city) return '';
+  const dm = dmOn(), c = cityData(S.city) || {}, pub = S.pub[S.city] || {};
+  const L = dm ? (c.luoghi || []).filter(l => l.cat === cat) : Object.entries(pub.luoghi || {}).map(([n, l]) => ({...l, n: Number(n)})).filter(l => l.cat === cat);
+  L.sort((a, b) => a.n - b.n);
+  const card = l => {
+    const d = pagData(S.city, l.n), foto = d ? (d.foto || []).filter(Boolean) : [];
+    return `<div class="dcard"><div class="dhead"><span class="sw c-${l.cat}"></span><b>${esc(l.nome)}</b><span class="muted"> · n. ${l.n}</span>${dm && d ? `<span class="tag ${d.visibile ? 'vis' : 'hid'}" style="margin-left:auto">${d.visibile ? 'visibile' : 'solo Master'}</span>` : ''}</div>
+      ${foto.length ? `<div class="dfoto">${foto.map(f => `<img src="${esc(imgSrc(f))}" alt="${esc(l.nome)}">`).join('')}</div>` : (dm ? '<p class="muted">Nessuna foto.</p>' : '')}
+      ${d && d.testo ? `<div class="prose">${md(String(d.testo).slice(0, 400) + (String(d.testo).length > 400 ? '…' : ''))}</div>` : ''}
+      <div class="row">${d ? `<button class="sm" data-act="pag" data-n="${l.n}">📖 Apri la pagina</button>` : ''}${dm ? `<button class="sm" data-act="pagnew" data-n="${l.n}">${d ? '✎ Modifica foto e testo' : '📷 Aggiungi foto e testo'}</button>` : ''}<button class="sm" data-act="dsel" data-n="${l.n}">📍 Sulla mappa</button></div></div>`;
+  };
+  return `<div class="dveil" data-act="dclose"></div><aside class="gdrawer" role="dialog" aria-label="${esc(CATS[cat] || '')}">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-top:0"><h2 style="margin:0"><span class="sw c-${cat}"></span> ${esc(CATS[cat] || 'Luoghi')}</h2><button data-act="dclose" aria-label="Chiudi">✕</button></div>
+    <p class="muted">${esc(c.nome || pub.nome || '')} · ${L.length} ${L.length === 1 ? 'luogo' : 'luoghi'}</p>
+    ${L.map(card).join('') || `<p class="empty">${dm ? 'Nessun luogo di questo tipo: aggiungilo con «＋ Luogo sulla mappa».' : 'Nessun luogo scoperto di questo tipo.'}</p>`}
+  </aside>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act="cat"],[data-act="dclose"],[data-act="dsel"]'); if (!b) return;
+  const a = b.dataset.act;
+  if (a === 'cat') { S.drawer = b.dataset.c || null; render(); return; }
+  if (a === 'dclose') { S.drawer = null; render(); return; }
+  if (a === 'dsel') { S.drawer = null; S.sel = Number(b.dataset.n); S.ctab = 'luoghi'; render(); const m = document.querySelector('.mapwrap'); if (m) m.scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.drawer) { S.drawer = null; render(); } });
+
 
 // ---------- TACCUINO: ogni eroe ha il suo, lo scrivono l'eroe e il Master
 const TC_TIPI = ['Persona', 'Luogo', 'Voce', 'Indizio', 'Oggetto', 'Altro'];
@@ -621,7 +650,7 @@ function syncPublic(id, e){
 // ---------- ATLANTE
 function atlasView(){
   if (S.pag) return pagView();
-  if (S.city) return cityView();
+  if (S.city) return cityView() + gDrawer();
   const list = visibleCities();
   const dm = dmOn();
   let pins = list.map(c => {
