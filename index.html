@@ -184,8 +184,8 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => navigato
       <ul class="facts"><li>Riservato al Master</li><li>Con Il Primo Verso · Giornale</li><li>Obiettivi da spuntare</li><li>Ricerca nel diario</li></ul>
       <div class="go"><span>Apri il Diario 3.5 (password del Master)</span></div></div>
   </a>
-  <a class="tome diario d5" href="#" data-ed="diario5">
-    <div class="cover"><span class="ed">D&amp;D 5 · aperto a tutti</span>
+  <a class="tome diario d5" href="#" data-ed="diario5" data-lock="1">
+    <div class="cover"><span class="ed">🔒 D&amp;D 5 · solo Master</span>
       <svg viewBox="-10 -10 140 140" aria-hidden="true"><g transform="translate(60 60)" stroke-linejoin="round">
           <circle r="52" fill="rgba(217,178,90,.08)" stroke="#d9b25a" stroke-width="3"/><circle r="43" fill="none" stroke="#d9b25a" stroke-width="1.2" opacity=".6"/>
           <g fill="#d9b25a" opacity=".5"><path d="M0-36 5-5 36 0 5 5 0 36-5 5-36 0-5-5Z" transform="rotate(45)"/></g>
@@ -197,8 +197,8 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => navigato
           <g font-family="Alegreya SC,Georgia,serif" font-weight="700" font-size="11" fill="#f3e3c1" text-anchor="middle"><text y="-54" dy="-1">N</text><text y="63">S</text><text x="59" y="4">E</text><text x="-59" y="4">O</text></g></g></svg></div>
     <div class="body"><h2>Diario della missione · 5</h2>
       <p>Il racconto della campagna, sessione dopo sessione: la missione in corso con i suoi obiettivi, i luoghi, i personaggi incontrati, i tesori e gli indizi da non dimenticare.</p>
-      <ul class="facts"><li>Lo leggono tutti i giocatori</li><li>Obiettivi da spuntare</li><li>Ricerca nel diario</li></ul>
-      <div class="go"><span>Apri il Diario 5</span></div></div>
+      <ul class="facts"><li>Riservato al Master</li><li>Con il Giornale della campagna</li><li>Obiettivi da spuntare</li><li>Ricerca nel diario</li></ul>
+      <div class="go"><span>Apri il Diario 5 (password del Master)</span></div></div>
   </a>
 
   <p class="note" id="stato">Ognuno entra con il proprio account Google: i giocatori consultano tutto e compilano la propria scheda personaggio; il Master modifica gruppo, PE, incontri e immagini.</p>
@@ -274,12 +274,12 @@ async function avvia(ed){
   } catch (e) { console.error(e); ss.set('tavolo-ed', null); document.querySelector('main') && (document.querySelector('main').innerHTML = '<p class="carico">Non riesco ad aprire la sala. Ricarica la pagina.</p>'); }
 }
 const ed = ss.get('tavolo-ed');
-if (ed && ['35','5','55','diario','diario5','giornale','giornale5'].includes(ed) && !((ed === 'diario' || ed === 'giornale') && !master)) avvia(ed);
+if (ed && ['35','5','55','diario','diario5','giornale','giornale5'].includes(ed) && !(['diario','giornale','diario5','giornale5'].includes(ed) && !master)) avvia(ed);
 else {
   paint();
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-ed]');
-    if (t) { e.preventDefault(); if (t.dataset.lock && !master) { dopo = t.dataset.ed; apri(); $('#pwerr').textContent = 'Il Diario 3.5 è riservato al Master: inserisci la password.'; return; } avvia(t.dataset.ed); return; }
+    if (t) { e.preventDefault(); if (t.dataset.lock && !master) { dopo = t.dataset.ed; apri(); $('#pwerr').textContent = 'Il Diario della missione è riservato al Master: inserisci la password.'; return; } avvia(t.dataset.ed); return; }
     if (e.target.closest('#mbtn')) { if (master) { master = false; ss.set('tavolo-master', null); paint(); toast('Modalità visualizzazione'); } else apri(); return; }
     if (e.target.id === 'mclose' || e.target.id === 'veil') { dopo = null; chiudi(); }
   }, {signal: ac.signal});

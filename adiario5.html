@@ -98,6 +98,7 @@ const vociDi = id => Object.entries(S.voci).map(([k, v]) => ({id: k, ...v})).fil
 function hl(t){ const q = S.cerca.trim(); const e = esc(t); if (!q) return e; const r = new RegExp('(' + esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'); return e.replace(r, '<mark>$1</mark>'); }
 
 function vista(){
+  if (!master) return `<div class="card empty"><h2 style="margin-top:0">🔒 Diario riservato al Master</h2><p>Il diario della missione si apre solo in modalità Master. Torna al menu e premi «Master» in alto per entrare con la password.</p><button class="pri" data-act="menu">← Torna al menu</button></div>`;
   const L = diariList();
   if (!S.pronto) return '<p class="empty">Apro il diario…</p>';
   if (!S.cur || (!S.diari[S.cur] && !GIORNALI.some(g => g.id === S.cur))) S.cur = L.length ? L[L.length - 1].id : (GIORNALI[0] || {}).id || null;
