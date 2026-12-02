@@ -116,6 +116,7 @@ header.top .role{margin-left:auto}
 .mapwrap{border-color:var(--ottone);border-radius:9px}
 .ritr{border-color:var(--ottone)}
 .ritr{object-fit:contain!important;background:light-dark(#efe6d4,#1e1813);cursor:zoom-in}
+#gpackbar{position:fixed;inset:0;z-index:210;background:rgba(15,10,6,.55);display:flex;align-items:center;justify-content:center;padding:20px}#gpackbar .gpb-box{background:var(--carta,#fbf7ee);color:var(--ink,#2e2014);border:1px solid var(--ottone,#a8843a);border-radius:12px;padding:18px 20px;width:min(460px,100%);box-shadow:0 10px 40px rgba(0,0,0,.4)}#gpackbar .gpb-track{height:14px;border-radius:7px;background:light-dark(#e6dcc6,#3a3026);overflow:hidden;margin:12px 0 8px}#gpackbar .gpb-fill{height:100%;width:0;background:var(--cera,#c0532b);transition:width .25s}#gpackbar.fine .gpb-fill{background:#5f8a3c}#gpackbar .gpb-row{display:flex;justify-content:space-between;gap:10px;font-size:14px}#gpackbar .gpb-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#gpackbar .gpb-note{font-size:13px;opacity:.75;margin:8px 0}
 .glight{position:fixed;inset:0;z-index:200;background:rgba(15,10,6,.88);display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}.glight img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.6)}.glight button{position:absolute;top:14px;right:14px}
 .pref h3{font-family:"Alegreya SC",Georgia,serif;font-size:22px;margin:1.2em 0 .4em;color:var(--bronzo)}.pref blockquote{border-left:3px solid var(--ottone);margin:0 0 1em;padding:6px 14px;font-style:italic;color:var(--soft)}.pref ul{padding-left:1.2em}.pref li{margin:.3em 0}
 .gacc{font-size:14px;color:var(--soft)}
@@ -756,6 +757,14 @@ document.addEventListener('change', async e => {
   } catch (er) { console.error(er); if (msg) msg.textContent = 'Caricamento non riuscito: prova con un\'immagine più piccola.'; }
 });
 
+function gPackBar(f, t, fine){
+  let el = document.getElementById('gpackbar');
+  if (f === null) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'gpackbar'; el.setAttribute('role', 'progressbar'); el.innerHTML = '<div class="gpb-box"><b>Importazione del pacchetto</b><div class="gpb-track"><div class="gpb-fill"></div></div><div class="gpb-row"><span class="gpb-txt"></span><span class="gpb-pct"></span></div><p class="gpb-note">Non chiudere la pagina finché non è finita.</p><button class="pri gpb-ok" hidden>Chiudi</button></div>'; document.body.appendChild(el); el.querySelector('.gpb-ok').onclick = () => el.remove(); }
+  const pct = Math.max(0, Math.min(100, Math.round(f * 100)));
+  el.setAttribute('aria-valuenow', pct); el.querySelector('.gpb-fill').style.width = pct + '%'; el.querySelector('.gpb-pct').textContent = pct + '%'; el.querySelector('.gpb-txt').textContent = t || '';
+  if (fine) { el.classList.add('fine'); el.querySelector('.gpb-note').textContent = 'Tutto unito: puoi chiudere.'; el.querySelector('.gpb-ok').hidden = false; }
+}
 // ---------- PACCHETTO: unisce gilde, culti, personaggi e compagnie senza cancellare niente
 async function gPackImport(P, msg){
   const say = t => { const m = document.getElementById('g-msg') || msg; if (m) m.textContent = t; };
@@ -763,8 +772,11 @@ async function gPackImport(P, msg){
   const putImg = async (d, pre) => { const k = pre + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); await S.db.doc('img/' + k).set({d}); S.img = {...(S.img || {}), [k]: {d}}; return 'img:' + k; };
   const rg = JSON.parse(JSON.stringify(regno() || {citta: [], minori: []})); rg.citta = rg.citta || []; rg.minori = rg.minori || [];
   const tot = {citta: 0, luoghi: 0, pagine: 0};
+  const steps = (P.gilde || []).reduce((m, g) => m + 2 + (g.luoghi || []).length, 0) || 1; let done = 0;
+  const step = (t) => { done++; gPackBar(done / steps, t); };
+  gPackBar(0, 'Inizio…');
   for (const [gi, g] of (P.gilde || []).entries()) {
-    say(`Gilda ${gi + 1} di ${P.gilde.length}: ${g.nome}…`);
+    say(`Gilda ${gi + 1} di ${P.gilde.length}: ${g.nome}…`); step(`Gilda ${gi + 1} di ${P.gilde.length}: ${g.nome}`);
     const k = norm(g.chiave || g.nome);
     let pin = rg.citta.find(c => norm(c.nome) === norm(g.nome)) || rg.citta.find(c => (' ' + norm(c.nome) + ' ').includes(' ' + k + ' '));
     if (!pin) { pin = {id: gId('c'), nome: g.nome, x: g.x, y: g.y}; rg.citta.push(pin); tot.citta++; await gSaveRegno(rg); }
@@ -777,6 +789,7 @@ async function gPackImport(P, msg){
       let L = c.luoghi.find(z => norm(z.nome) === norm(l.nome));
       if (!L) { const n = c.luoghi.reduce((m, z) => Math.max(m, z.n), 0) + 1; L = {n, nome: l.nome, cat: l.cat, x: null, y: null, desc: l.desc || '', png: null}; c.luoghi.push(L); tot.luoghi++; }
       else if (!String(L.desc || '').trim() && l.desc) L.desc = l.desc;
+      step(`${g.nome} · ${l.nome}`);
       const key = pagKey(id, L.n), old = S.master[key] || {}, m = {nome: L.nome, citta: id, n: L.n, testo: old.testo || '', foto: [...(old.foto || [])].filter(Boolean), pg: [...(old.pg || [])], visibile: !!old.visibile, aggiornato: Date.now()};
       let ch = !S.master[key];
       if (!String(m.testo).trim() && l.testo) { m.testo = l.testo; ch = true; }
@@ -784,9 +797,9 @@ async function gPackImport(P, msg){
       if (!m.pg.some(p => p && String(p.nome || '').trim()) && (l.pg || []).length) { m.pg = l.pg.map(p => ({...p})); ch = true; }
       if (ch) { S.master[key] = m; await write('master/' + key, () => S.db.doc('master/' + key).set(m)); tot.pagine++; }
     }
-    await gSaveCity(id, c);
+    await gSaveCity(id, c); step(`${g.nome}: salvata`);
   }
-  say(''); render();
+  say(''); render(); gPackBar(1, 'Completato!', true);
   return tot;
 }
 document.addEventListener('change', async e => {
@@ -799,7 +812,7 @@ document.addEventListener('change', async e => {
     const t = await gPackImport(P, msg);
     toast(`Fatto: ${t.citta} gilde nuove, ${t.luoghi} voci nuove, ${t.pagine} pagine compilate`);
     const m2 = document.getElementById('g-msg'); if (m2) m2.textContent = `Pacchetto «${P.titolo || ''}» unito: ${t.citta} gilde nuove, ${t.luoghi} voci nuove, ${t.pagine} pagine compilate. Niente di quello che avevi scritto è stato cancellato.`;
-  } catch (er) { console.error(er); const m3 = document.getElementById('g-msg'); if (m3) m3.textContent = 'Non riesco a leggere il pacchetto: usa il file .json che ti ho dato.'; }
+  } catch (er) { console.error(er); gPackBar(null); const m3 = document.getElementById('g-msg'); if (m3) m3.textContent = 'Non riesco a leggere il pacchetto: usa il file .json che ti ho dato.'; }
   e.target.value = '';
 });
 
