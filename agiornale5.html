@@ -45,14 +45,14 @@ main{max-width:1320px;margin:0 auto;padding:20px max(3vw,14px) 60px}
 .mapin{position:relative;width:100%}
 .mapin img{display:block;width:100%;height:auto;user-select:none}
 .pin{position:absolute;transform:translate(-50%,-50%);width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:2px solid #2e2014;font:700 13px/1 "Alegreya Sans",sans-serif;color:#2e2014;display:grid;place-items:center;box-shadow:0 2px 4px rgba(0,0,0,.35)}
-.pin.off{opacity:.55;border-style:dashed}
+.pin.off{opacity:1;border-style:solid}
 .pin.sel{outline:3px solid var(--cera);outline-offset:2px}
 .cpin{position:absolute;transform:translate(-50%,-50%);min-height:0;padding:6px 12px;border-radius:999px;border:2px solid #2e2014;background:#f4e7c6;color:#2e2014;font:600 15px/1.1 "Alegreya SC",Georgia,serif;white-space:nowrap;box-shadow:0 2px 5px rgba(0,0,0,.35)}
 .cpin.min{font:italic 600 14px/1.1 "Alegreya Sans",sans-serif;background:#efe1c0}
-.cpin.off{opacity:.6;border-style:dashed}
+.cpin.off{opacity:1;border-style:solid}.cpin.off::before{content:"🔒";font-size:.72em;margin-right:5px;vertical-align:1px}
 .dot{position:absolute;transform:translate(-50%,-50%);width:16px;height:16px;min-height:0;padding:0;border-radius:50%;border:2px solid #2e2014;background:#8b2a1d;box-shadow:0 0 0 3px #f4e7c6}
 .dot.min{background:#f4e7c6;box-shadow:0 0 0 2px #2e2014;width:12px;height:12px}
-.dot.off{opacity:.55}
+.dot.off{opacity:1}
 .lbl{position:absolute;left:0;top:0;transform:none;visibility:hidden}
 .lbl.cpin{transform:none}
 .plbl{min-height:0;padding:3px 8px;border-radius:5px;border:1px solid #2e2014;background:rgba(246,236,210,.94);color:#2e2014;font:600 13px/1.15 "Alegreya Sans",sans-serif;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)}
@@ -947,7 +947,7 @@ function atlasView(){
     const pub = S.pub['m_'+S.minor];
     side = `<div class="card"><h3>${esc(mi?mi.nome:(pub&&pub.nome)||'')}</h3>${dm&&mi?`<div class="prose">${md(mi.desc)}</div>`:''}${pub&&pub.rivelata&&pub.testo?`<div class="prose">${md(pub.testo)}</div>`:''}
     ${dm&&mi?revealBox('m',mi.id,pub&&pub.rivelata,pub?pub.testo:strip(mi.desc),'Quello che i giocatori sanno di questo luogo'):''}${dm&&mi?gMinorEdit(mi):''}</div>`;
-  } else side = `<div class="card"><h3>${esc(gNome())}</h3><p>${dm?'Tocca una città per aprirne la mappa con tutti i luoghi, i PNG e le missioni. Quelle tratteggiate non sono ancora visibili ai giocatori: aprile e usa «Mostra ai giocatori».':'Tocca una città per aprirne la mappa. Qui compaiono solo i luoghi che avete scoperto.'}</p>
+  } else side = `<div class="card"><h3>${esc(gNome())}</h3><p>${dm?'Tocca una città per aprirne la mappa con tutti i luoghi, i PNG e le missioni. Quelle con il lucchetto 🔒 non sono ancora visibili ai giocatori: aprile e usa «Mostra ai giocatori».':'Tocca una città per aprirne la mappa. Qui compaiono solo i luoghi che avete scoperto.'}</p>
     ${!list.length?'<p class="muted">Nessun luogo ancora scoperto.</p>':''}</div>`;
   if (dm && S.gEdit) side = gAtlasSide();
   return `<div class="tools"><h2 style="margin:0">Atlante · ${esc(gNome())}</h2><span style="flex:1"></span>${dm ? gAtlasTools() : ''}<button data-act="zoom">${S.zoom>1?'Riduci':'Ingrandisci'}</button></div><div class="grid"><div class="mapwrap"><div class="mapin" style="width:${S.zoom*100}%">${gMapSrc() ? `<img class="gmap${S.gAdd ? ' gadd' : ''}" src="${esc(gMapSrc())}" alt="Mappa di ${esc(gNome())}">` : `<div class="gnomap">${dm ? 'Nessuna mappa: premi «✎ Modifica atlante» per caricarla.' : 'Il Master non ha ancora caricato la mappa.'}</div>`}${pins}</div></div><div class="panel">${side}</div></div>`;
