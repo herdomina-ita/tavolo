@@ -641,6 +641,7 @@ function gAtlasSide(){
   <label for="g-rn">Nome del mondo o del regno</label><div class="row" style="margin-top:0"><input id="g-rn" value="${esc(gNome())}" style="flex:1"><button data-act="gren">Salva</button></div>
   <label style="display:block;margin-top:10px">Mappa</label><label class="upl">${gMapSrc() ? 'Cambia la mappa' : 'Carica la mappa'}<input type="file" accept="image/*" data-gup="regno"></label><p class="muted" id="g-msg"></p>
   <div class="row"><button class="pri" data-act="gadd" data-k="city">＋ Città</button><button data-act="gadd" data-k="min">＋ Luogo minore</button></div>
+  <h4>Pacchetti</h4><p class="muted" style="margin-top:0">Unisce città, gilde, culti, personaggi e foto da un file .json. Aggiunge solo quello che manca: non cancella e non sostituisce niente di quello che hai già scritto.</p><label class="upl">📦 Importa un pacchetto<input type="file" accept=".json,application/json" data-gpack="1"></label>
   <h4>Città</h4><ul class="glist">${r.citta.map(x => row(x, 'city')).join('') || '<li class="muted">Nessuna città.</li>'}</ul>
   <h4>Luoghi minori</h4><ul class="glist">${r.minori.map(x => row(x, 'min')).join('') || '<li class="muted">Nessun luogo minore.</li>'}</ul>
   <p class="muted">Per i dettagli di una città (mappa, luoghi, PNG, missioni, voci) apri la città e usa «✎ Modifica la città».</p></div>`;
@@ -753,6 +754,53 @@ document.addEventListener('change', async e => {
     else { const id = S.city, mappa = await gImgPut('cmap-' + id, e.target.files[0], true), c = JSON.parse(JSON.stringify(cityData(id))); c.map = mappa; await gSaveCity(id, c); gPubFix(id, p => { p.map = mappa; }); }
     if (msg) msg.textContent = ''; toast('Mappa caricata'); render();
   } catch (er) { console.error(er); if (msg) msg.textContent = 'Caricamento non riuscito: prova con un\'immagine più piccola.'; }
+});
+
+// ---------- PACCHETTO: unisce gilde, culti, personaggi e compagnie senza cancellare niente
+async function gPackImport(P, msg){
+  const say = t => { const m = document.getElementById('g-msg') || msg; if (m) m.textContent = t; };
+  const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const putImg = async (d, pre) => { const k = pre + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); await S.db.doc('img/' + k).set({d}); S.img = {...(S.img || {}), [k]: {d}}; return 'img:' + k; };
+  const rg = JSON.parse(JSON.stringify(regno() || {citta: [], minori: []})); rg.citta = rg.citta || []; rg.minori = rg.minori || [];
+  const tot = {citta: 0, luoghi: 0, pagine: 0};
+  for (const [gi, g] of (P.gilde || []).entries()) {
+    say(`Gilda ${gi + 1} di ${P.gilde.length}: ${g.nome}…`);
+    const k = norm(g.chiave || g.nome);
+    let pin = rg.citta.find(c => norm(c.nome) === norm(g.nome)) || rg.citta.find(c => (' ' + norm(c.nome) + ' ').includes(' ' + k + ' '));
+    if (!pin) { pin = {id: gId('c'), nome: g.nome, x: g.x, y: g.y}; rg.citta.push(pin); tot.citta++; await gSaveRegno(rg); }
+    const id = pin.id;
+    const c = JSON.parse(JSON.stringify(cityData(id) || {nome: pin.nome, map: '', luoghi: [], info: '', leggere: '', com: '', agganci: '', missioni: [], voci: '', cambia: ''}));
+    c.luoghi = c.luoghi || [];
+    if (!c.map && g.map) { try { const blob = await (await fetch(g.map)).blob(), {d} = await gFit169(blob); await S.db.doc('img/cmap-' + id).set({d}); S.img = {...(S.img || {}), ['cmap-' + id]: {d}}; c.map = 'img:cmap-' + id; } catch (er) { console.error(er); } }
+    if (!c.info && g.info) c.info = g.info;
+    for (const l of g.luoghi || []) {
+      let L = c.luoghi.find(z => norm(z.nome) === norm(l.nome));
+      if (!L) { const n = c.luoghi.reduce((m, z) => Math.max(m, z.n), 0) + 1; L = {n, nome: l.nome, cat: l.cat, x: null, y: null, desc: l.desc || '', png: null}; c.luoghi.push(L); tot.luoghi++; }
+      else if (!String(L.desc || '').trim() && l.desc) L.desc = l.desc;
+      const key = pagKey(id, L.n), old = S.master[key] || {}, m = {nome: L.nome, citta: id, n: L.n, testo: old.testo || '', foto: [...(old.foto || [])].filter(Boolean), pg: [...(old.pg || [])], visibile: !!old.visibile, aggiornato: Date.now()};
+      let ch = !S.master[key];
+      if (!String(m.testo).trim() && l.testo) { m.testo = l.testo; ch = true; }
+      if (!m.foto.length && (l.foto || []).length) { for (const f of l.foto.slice(0, 4)) m.foto.push(await putImg(f, 'pf-')); ch = true; }
+      if (!m.pg.some(p => p && String(p.nome || '').trim()) && (l.pg || []).length) { m.pg = l.pg.map(p => ({...p})); ch = true; }
+      if (ch) { S.master[key] = m; await write('master/' + key, () => S.db.doc('master/' + key).set(m)); tot.pagine++; }
+    }
+    await gSaveCity(id, c);
+  }
+  say(''); render();
+  return tot;
+}
+document.addEventListener('change', async e => {
+  if (!e.target.dataset || !e.target.dataset.gpack || !e.target.files[0] || !dmOn()) return;
+  const msg = document.getElementById('g-msg');
+  try {
+    if (msg) msg.textContent = 'Leggo il pacchetto…';
+    const P = JSON.parse(await e.target.files[0].text());
+    if (!P || P.tipo !== 'tavolo-pacchetto' || !Array.isArray(P.gilde)) throw new Error('formato');
+    const t = await gPackImport(P, msg);
+    toast(`Fatto: ${t.citta} gilde nuove, ${t.luoghi} voci nuove, ${t.pagine} pagine compilate`);
+    const m2 = document.getElementById('g-msg'); if (m2) m2.textContent = `Pacchetto «${P.titolo || ''}» unito: ${t.citta} gilde nuove, ${t.luoghi} voci nuove, ${t.pagine} pagine compilate. Niente di quello che avevi scritto è stato cancellato.`;
+  } catch (er) { console.error(er); const m3 = document.getElementById('g-msg'); if (m3) m3.textContent = 'Non riesco a leggere il pacchetto: usa il file .json che ti ho dato.'; }
+  e.target.value = '';
 });
 
 // ---------- dati di comodo
