@@ -612,7 +612,7 @@ function gAtlasSide(){
   <div class="row"><button class="pri" data-act="gadd" data-k="city">＋ Città</button><button data-act="gadd" data-k="min">＋ Luogo minore</button></div>
   <h4>Città</h4><ul class="glist">${r.citta.map(x => row(x, 'city')).join('') || '<li class="muted">Nessuna città.</li>'}</ul>
   <h4>Luoghi minori</h4><ul class="glist">${r.minori.map(x => row(x, 'min')).join('') || '<li class="muted">Nessun luogo minore.</li>'}</ul>
-  <p class="muted">Per i dettagli di una città (mappa, luoghi, PNG, missioni, guida) apri la città e usa «✎ Modifica la città».</p></div>`;
+  <p class="muted">Per i dettagli di una città (mappa, luoghi, PNG, missioni, voci) apri la città e usa «✎ Modifica la città».</p></div>`;
 }
 function gMinorEdit(mi){
   return `<div class="dm"><h4>Modifica il luogo minore</h4><label for="g-mn">Nome</label><input id="g-mn" value="${esc(mi.nome)}">
@@ -641,8 +641,7 @@ function gCityForm(c, id){
   return `<div class="card"><h3>Modifica la città</h3>
   <label for="g-cnome">Nome</label><input id="g-cnome" value="${esc(c.nome || '')}">
   <label style="display:block;margin-top:10px">Mappa della città</label><label class="upl">${c.map ? 'Cambia la mappa' : 'Carica la mappa'}<input type="file" accept="image/*" data-gup="city"></label>${c.map ? ' <button type="button" data-act="gfit">Adatta la mappa a 16:9</button>' : ''}<p class="muted" id="g-msg"></p>
-  ${f('info', 'Informazioni generali (per te)', 3)}${f('leggere', 'Testo da leggere ai giocatori quando arrivano', 4)}${f('com', 'Com\'è la città: governo, abitanti, atmosfera', 5)}${f('agganci', 'Agganci e spunti di avventura', 4)}
-  ${f('voci', 'Voci che girano in città', 4)}${f('cambia', 'Come cambia la città con il passare della campagna', 4)}
+  ${f('voci', 'Voci che girano in città', 4)}
   <p class="muted">Si può usare **grassetto**, *corsivo*, ## titoli, - elenchi e > citazioni.</p>
   <div class="row"><button class="pri" data-act="gsavec">Salva la città</button><button data-act="gdelpin" data-k="city" data-id="${esc(id)}" style="margin-left:auto">Elimina la città</button></div></div>`;
 }
@@ -700,7 +699,7 @@ document.addEventListener('click', async e => {
   if (a === 'gdell') { if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Conferma: elimina'; b.classList.add('wax'); return; }
     const n = Number(b.dataset.n), c = JSON.parse(JSON.stringify(cityData(S.city))); c.luoghi = c.luoghi.filter(z => z.n !== n); S.gPl = null; S.sel = null; await gSaveCity(S.city, c);
     gPubFix(S.city, p => { for (const k of ['luoghi', 'png', 'dicerie']) if (p[k]) delete p[k][n]; }); if (typeof pagDelete === 'function') await pagDelete(S.city, n); render(); toast('Luogo eliminato'); return; }
-  if (a === 'gsavec') { const c = JSON.parse(JSON.stringify(cityData(S.city))); c.nome = gv('g-cnome') || c.nome; for (const k of ['info', 'leggere', 'com', 'agganci', 'voci', 'cambia']) c[k] = gv('g-c' + k);
+  if (a === 'gsavec') { const c = JSON.parse(JSON.stringify(cityData(S.city))); c.nome = gv('g-cnome') || c.nome; for (const k of ['voci']) c[k] = gv('g-c' + k);
     await gSaveCity(S.city, c); const rg = JSON.parse(JSON.stringify(regno())), r0 = rg.citta.find(z => z.id === S.city); if (r0 && r0.nome !== c.nome) { r0.nome = c.nome; gSaveRegno(rg); }
     gPubFix(S.city, p => { p.nome = c.nome; }); toast('Città salvata'); return; }
   if (a === 'gfit') { const msg = document.getElementById('g-msg'); if (msg) msg.textContent = 'Adatto la mappa…'; try { await gFitCity(S.city); if (msg) msg.textContent = ''; toast('Mappa adattata a 16:9'); } catch (er) { console.error(er); if (msg) msg.textContent = 'Non riesco ad adattare questa mappa: ricaricala.'; } return; }
@@ -881,7 +880,7 @@ function cityView(){
       + (S.names ? `<button class="lbl plbl" data-x="${l.x}" data-y="${l.y}" data-g="17" data-pri="${S.sel===l.n?3:1}" data-act="pagsel" data-n="${l.n}">${esc(l.nome)}</button>` : '');
   }).join('');
   const chips = `<div class="chips"><button class="${!S.cat?'on':''}" data-act="cat" data-c="">Tutti</button>${Object.entries(CATS).map(([k,v])=>`<button class="${S.cat===k?'on':''}" data-act="cat" data-c="${k}"><span class="sw c-${k}"></span>${v.split(',')[0]}</button>`).join('')}</div>`;
-  const tabs = dm ? ['luoghi','guida','missioni','voci','cambia','modifica'] : ['luoghi'];
+  const tabs = dm ? ['luoghi','missioni','voci','modifica'] : ['luoghi'];
   const tabN = {luoghi:'Luoghi',guida:'Guida del Master',missioni:'Missioni',voci:'Voci',cambia:'Come cambia',modifica:'✎ Modifica la città'};
   let body = '';
   if (dm && (S.gAdd === 'luogo' || String(S.gAdd || '').startsWith('movel:')) ) body = gPlaceForm(c, null);
