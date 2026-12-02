@@ -324,7 +324,7 @@ document.addEventListener('click', async e => {
     if (a === 'pagsel' && !dmOn() && !pagData(S.city, n)) { S.sel = n; S.ctab = 'luoghi'; render(); return; }
     S.pag = {c: S.city, n}; S.pagDraft = null; render(); window.scrollTo(0, 0); return;
   }
-  if (a === 'pagnew' && dmOn()) { const n = Number(b.dataset.n); S.pag = {c: S.city, n}; const d = S.master[pagKey(S.city, n)] || {}; S.pagDraft = {testo: d.testo || '', foto: [...(d.foto || [])], pg: (d.pg || []).map(p => ({...p})), visibile: !!d.visibile}; if (!S.pagDraft.pg.length) S.pagDraft.pg.push({nome: '', desc: ''}); S.clearForm = true; render(); window.scrollTo(0, 0); return; }
+  if (a === 'pagnew' && dmOn()) { pagOpenEdit(Number(b.dataset.n)); return; }
   if (a === 'pagback') { S.sel = S.pag ? S.pag.n : null; S.pag = null; S.pagDraft = null; render(); return; }
   if (!dmOn()) return;
   if (a === 'paged') { const d = S.master[pagKey(S.pag.c, S.pag.n)] || {}; S.pagDraft = {testo: d.testo || '', foto: [...(d.foto || [])], pg: (d.pg || []).map(p => ({...p})), visibile: !!d.visibile}; if (!S.pagDraft.pg.length) S.pagDraft.pg.push({nome: '', desc: ''}); S.clearForm = true; render(); return; }
@@ -412,6 +412,7 @@ document.addEventListener('click', async e => {
   }
 });
 
+function pagOpenEdit(n){ S.drawer = null; S.pag = {c: S.city, n}; const d = S.master[pagKey(S.city, n)] || {}; S.pagDraft = {testo: d.testo || '', foto: [...(d.foto || [])], pg: (d.pg || []).map(p => ({...p})), visibile: !!d.visibile}; if (!S.pagDraft.pg.length) S.pagDraft.pg.push({nome: '', desc: ''}); S.clearForm = true; render(); window.scrollTo(0, 0); }
 // ---------- SCHERMATA A SINISTRA: i luoghi di una categoria con le loro foto
 function gDrawer(){
   const cat = S.drawer; if (!cat || !S.city) return '';
@@ -423,18 +424,36 @@ function gDrawer(){
     return `<div class="dcard"><div class="dhead"><span class="sw c-${l.cat}"></span><b>${esc(l.nome)}</b><span class="muted"> · n. ${l.n}</span>${dm && d ? `<span class="tag ${d.visibile ? 'vis' : 'hid'}" style="margin-left:auto">${d.visibile ? 'visibile' : 'solo Master'}</span>` : ''}</div>
       ${foto.length ? `<div class="dfoto">${foto.map(f => `<img src="${esc(imgSrc(f))}" alt="${esc(l.nome)}">`).join('')}</div>` : (dm ? '<p class="muted">Nessuna foto.</p>' : '')}
       ${d && d.testo ? `<div class="prose">${md(String(d.testo).slice(0, 400) + (String(d.testo).length > 400 ? '…' : ''))}</div>` : ''}
-      <div class="row">${d ? `<button class="sm" data-act="pag" data-n="${l.n}">📖 Apri la pagina</button>` : ''}${dm ? `<button class="sm" data-act="pagnew" data-n="${l.n}">${d ? '✎ Modifica foto e testo' : '📷 Aggiungi foto e testo'}</button>` : ''}<button class="sm" data-act="dsel" data-n="${l.n}">📍 Sulla mappa</button>${dm && d ? `<button class="sm" data-act="ddelp" data-n="${l.n}">🗑 Foto e testo</button>` : ''}${dm && typeof gPlaceForm === 'function' ? `<button class="sm" data-act="gdell" data-n="${l.n}">🗑 Elimina il luogo</button>` : ''}</div></div>`;
+      <div class="row">${d ? `<button class="sm" data-act="pag" data-n="${l.n}">📖 Apri la pagina</button>` : ''}${dm ? `<button class="sm" data-act="pagnew" data-n="${l.n}">${d ? '✎ Modifica foto e testo' : '📷 Aggiungi foto e testo'}</button>` : ''}${l.x == null || l.y == null ? (dm && typeof gPlaceForm === 'function' ? `<button class="sm" data-act="gmovel" data-n="${l.n}">📍 Metti sulla mappa</button>` : '') : `<button class="sm" data-act="dsel" data-n="${l.n}">📍 Sulla mappa</button>`}${dm && d ? `<button class="sm" data-act="ddelp" data-n="${l.n}">🗑 Foto e testo</button>` : ''}${dm && typeof gPlaceForm === 'function' ? `<button class="sm" data-act="gdell" data-n="${l.n}">🗑 Elimina il luogo</button>` : ''}</div></div>`;
   };
   return `<div class="dveil" data-act="dclose"></div><aside class="gdrawer" role="dialog" aria-label="${esc((CATS[cat]||'Altro') || '')}">
     <div class="row" style="justify-content:space-between;align-items:center;margin-top:0"><h2 style="margin:0"><span class="sw c-${cat}"></span> ${esc((CATS[cat]||'Altro') || 'Luoghi')}</h2><button data-act="dclose" aria-label="Chiudi">✕</button></div>
     <p class="muted">${esc(c.nome || pub.nome || '')} · ${L.length} ${L.length === 1 ? 'luogo' : 'luoghi'}</p>
-    ${L.map(card).join('') || `<p class="empty">${dm ? 'Nessun luogo di questo tipo: aggiungilo con «＋ Luogo sulla mappa».' : 'Nessun luogo scoperto di questo tipo.'}</p>`}
+    ${dm && typeof gSaveCity === 'function' ? (S.dNew ? `<div class="dcard"><h3 style="margin-top:0">Nuovo: ${esc((CATS[cat]||'Altro') || '')}</h3>
+      <label for="dn-nome">Nome</label><input id="dn-nome" placeholder="es. Casa Dimir">
+      <label for="dn-desc">Note per te (facoltative)</label><textarea id="dn-desc" rows="3"></textarea>
+      <p class="muted">Non serve un punto sulla mappa: dopo il salvataggio si apre la pagina dove aggiungi foto, testo e personaggi conosciuti. Se vuoi, lo metti sulla mappa più tardi.</p>
+      <div class="row"><button class="pri" data-act="dnewsave" data-c="${cat}">Salva e aggiungi foto e testo</button><button data-act="dnewno">Annulla</button></div></div>`
+      : `<div class="row" style="margin-top:0"><button class="pri" data-act="dnew">＋ Aggiungi in «${esc((CATS[cat]||'Altro') || '')}»</button></div>`) : ''}
+    ${L.map(card).join('') || `<p class="empty">${dm ? 'Nessun luogo di questo tipo: aggiungilo con il pulsante qui sopra.' : 'Nessun luogo scoperto di questo tipo.'}</p>`}
   </aside>`;
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-act="cat"],[data-act="dclose"],[data-act="dsel"],[data-act="ddelp"]'); if (!b) return;
+  const b = e.target.closest('[data-act="cat"],[data-act="dclose"],[data-act="dsel"],[data-act="ddelp"],[data-act="dnew"],[data-act="dnewno"],[data-act="dnewsave"],.gdrawer [data-act="gmovel"]'); if (!b) return;
   const a = b.dataset.act;
-  if (a === 'cat') { S.drawer = b.dataset.c || null; render(); return; }
+  if (a === 'gmovel') { S.drawer = null; S.dNew = false; S.ctab = 'luoghi'; render(); setTimeout(() => { const m = document.querySelector('.mapwrap'); if (m) m.scrollIntoView({behavior: 'smooth', block: 'center'}); }, 50); return; }
+  if (a === 'dnew' && dmOn()) { S.dNew = true; render(); setTimeout(() => { const i = document.getElementById('dn-nome'); if (i) i.focus(); }, 30); return; }
+  if (a === 'dnewno') { S.dNew = false; render(); return; }
+  if (a === 'dnewsave' && dmOn() && typeof gSaveCity === 'function') {
+    const nome = (document.getElementById('dn-nome') || {}).value, desc = ((document.getElementById('dn-desc') || {}).value || '').trim();
+    if (!nome || !nome.trim()) return toast('Scrivi il nome');
+    const c = JSON.parse(JSON.stringify(cityData(S.city))); c.luoghi = c.luoghi || [];
+    const n = c.luoghi.reduce((m, z) => Math.max(m, z.n), 0) + 1;
+    c.luoghi.push({n, nome: nome.trim(), cat: b.dataset.c, x: null, y: null, desc, png: null});
+    S.dNew = false; S.sel = n;
+    gSaveCity(S.city, c).then(() => { toast('Aggiunto: ora foto e testo'); pagOpenEdit(n); });
+    return; }
+  if (a === 'cat') { S.drawer = b.dataset.c || null; S.dNew = false; render(); return; }
   if (a === 'dclose') { S.drawer = null; render(); return; }
   if (a === 'ddelp' && dmOn()) { if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Conferma'; b.classList.add('wax'); return; } pagDelete(S.city, Number(b.dataset.n)).then(() => { render(); toast('Foto e testo eliminati'); }); return; }
   if (a === 'dsel') { S.drawer = null; S.sel = Number(b.dataset.n); S.ctab = 'luoghi'; render(); const m = document.querySelector('.mapwrap'); if (m) m.scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
@@ -874,7 +893,7 @@ function cityView(){
   const nome = c ? c.nome : pub.nome || '';
   const luoghi = dm ? (c?c.luoghi:[]) : Object.values(pub.luoghi||{});
   const shown = luoghi.filter(l => !S.cat || l.cat===S.cat);
-  const pins = shown.map(l => {
+  const pins = shown.filter(l => l.x != null && l.y != null).map(l => {
     const on = !!(pub.luoghi||{})[l.n];
     return `<button class="pin c-${l.cat} ${dm&&!on?'off':''} ${S.sel===l.n?'sel':''}" style="left:${l.x/MW*100}%;top:${l.y/MH*100}%" data-act="sel" data-n="${l.n}" aria-label="${esc(l.nome)}" title="${esc(l.nome)}">${l.n}</button>`
       + (S.names ? `<button class="lbl plbl" data-x="${l.x}" data-y="${l.y}" data-g="17" data-pri="${S.sel===l.n?3:1}" data-act="pagsel" data-n="${l.n}">${esc(l.nome)}</button>` : '');
