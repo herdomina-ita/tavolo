@@ -61,9 +61,10 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
 .cand{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
 .cand>b{display:block}.cand>a.lnk{font-weight:700}.cand .muted{font-size:14px}
-.hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 70px minmax(0,1fr) 44px;gap:8px;align-items:end;padding:6px 0;border-bottom:1px dotted var(--line)}
-@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 60px 44px}.hero .mancano{display:none}}
+.hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 112px minmax(0,1fr) 44px;gap:8px;align-items:end;padding:6px 0;border-bottom:1px dotted var(--line)}
+@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 100px 44px}.hero .mancano{display:none}}
 .lv{font:700 26px/1 "Alegreya SC",serif;text-align:center;color:var(--ottone)}
+.lvsel{width:100%;min-width:0;padding-left:6px;padding-right:2px;font-weight:700;color:var(--ottone)}.lvpe{font-size:12px;color:var(--soft);text-align:center;margin-top:2px}
 .empty{padding:22px;text-align:center;color:var(--soft)}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:50}
 .toast.on{opacity:1}
@@ -356,7 +357,8 @@ const MHASH = 'a8cbcac0410cd8074f92bb7f98443ac92bc0a0665d0212aa9c619e62e607027c'
 // ---------- regole
 const livello = pe => Math.min(20, Math.floor((1 + Math.sqrt(1 + 8 * Math.max(0, Number(pe)||0) / 1000)) / 2));
 const peLivello = l => l*(l-1)/2*1000;
-const partyLevel = () => { const ls = S.eroi.map(e=>livello(e.pe)); return ls.length ? Math.round(ls.reduce((a,b)=>a+b,0)/ls.length) : 1; };
+const lvE = e => { const m = Number(e && e.lv); return m >= 1 && m <= 20 ? Math.floor(m) : livello(e ? e.pe : 0); };
+const partyLevel = () => { const ls = S.eroi.map(e=>lvE(e)); return ls.length ? Math.round(ls.reduce((a,b)=>a+b,0)/ls.length) : 1; };
 const gsTxt = g => g>=1 ? String(g) : g>0.45 ? '1/2' : g>0.3 ? '1/3' : g>0.2 ? '1/4' : g>0.15 ? '1/6' : '1/8';
 const eqGs = g => g >= 1 ? g : 1 + 2*Math.log2(g);            // GS frazionari: due GS 1/2 = GS 1
 const bonusN = n => n<=1?0 : n<=4?n : n<=6?5 : n<=9?6 : n<=12?7 : 8;
@@ -453,11 +455,11 @@ function render(){
 
 function groupView(){
   const pl = partyLevel();
-  return `<div class="card"><h2>Il gruppo</h2><p class="muted">Scrivi i punti esperienza di ogni eroe: il livello e il livello del gruppo si calcolano da soli (tabella dei PE della 3.5).</p>
+  return `<div class="card"><h2>Il gruppo</h2><p class="muted">Scrivi i punti esperienza di ogni eroe: il livello e il livello del gruppo si calcolano da soli (tabella dei PE della 3.5). Se un eroe sale più lentamente, scegli il suo livello a mano dal menu «Livello»: i PE restano quelli.</p>
   ${S.eroi.map((e,i)=>{ const l = livello(e.pe), next = l<20 ? peLivello(l+1)-(Number(e.pe)||0) : 0;
     return `<div class="hero"><div><label for="hn${i}">Eroe</label><input id="hn${i}" data-h="${i}" data-k="nome" value="${esc(e.nome)}" ${ED()?'':'readonly'}></div>
     <div><label for="hp${i}">Punti esperienza</label><input id="hp${i}" data-h="${i}" data-k="pe" inputmode="numeric" value="${esc(e.pe)}" ${ED()?'':'readonly'}></div>
-    <div><label>Livello</label><div class="lv">${l}</div></div>
+    <div><label for="hl${i}">Livello</label>${ED() ? `<select id="hl${i}" class="lvsel" data-h="${i}" data-k="lv" title="Livello: automatico dai PE o scelto a mano"><option value="">${livello(e.pe)} · auto</option>${Array.from({length:20},(_,k)=>`<option value="${k+1}" ${Number(e.lv)===k+1?'selected':''}>${k+1}${k+1===livello(e.pe)?'':' · a mano'}</option>`).join('')}</select>` : `<div class="lv">${lvE(e)}</div>`}${Number(e.lv) && Number(e.lv)!==livello(e.pe) ? `<div class="lvpe">dai PE: ${livello(e.pe)}</div>` : ''}</div>
     <div class="mancano"><label>Al prossimo livello</label><div>${l<20?next.toLocaleString('it-IT')+' PE':'—'}</div></div>
     <button class="sm" data-act="delh" data-i="${i}" aria-label="Togli ${esc(e.nome)}" ${S.eroi.length<=1?'disabled':''}>✕</button></div>`; }).join('')}
   <div class="row" style="margin-top:12px"><button data-act="addh">Aggiungi un eroe</button></div></div>
@@ -718,7 +720,7 @@ function pgLink(){
   if (g) saveGroup(); if (ch && (S.view === 'pg' || S.view === 'pgscheda') && !(document.activeElement && document.activeElement.dataset && document.activeElement.dataset.pid)) render();
 }
 setInterval(() => { try { pgLink(); } catch (e) { console.error(e); } }, 1500);
-const pgLv = d => { const h = pgHero(d); return h ? livello(h.pe) : (Number(d.liv) || 1); };
+const pgLv = d => { const h = pgHero(d); return h ? lvE(h) : (Number(d.liv) || 1); };
 const pgSpe = d => PGD.specie[d.specie] || null;
 const pgHas = (d, t) => (d.tal || []).includes(t);
 const pgDio = d => PGD.dei[d.divinita] || null;
@@ -897,7 +899,7 @@ function pgFor(nome){
 function pgListView(){
   const mine = S.uid && S.pg[S.uid] ? S.uid : null, master = S.pgOwner || S.pgOff;
   const rows = S.eroi.map(e => {
-    const id = pgFor(e.nome), d = id && S.pg[id], L = livello(e.pe);
+    const id = pgFor(e.nome), d = id && S.pg[id], L = lvE(e);
     let act = '';
     if (d && (pgCanEd(id) || master)) act = `<a class="btnl" href="#pg-${esc(id)}">Apri e compila</a>`;
     else if (d && pgIsM(id) && S.db && !mine && S.uid) act = `<a class="btnl" href="#pg-${esc(id)}">Apri</a> <button class="pri" data-act="pgtake" data-k="${esc(id)}">È il mio eroe: prendi la scheda</button>`;
@@ -1999,7 +2001,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   const t = e.target;
   if ((t.dataset.h != null || t.dataset.i) && !ED()) return;
-  if (t.dataset.h != null){ const v = t.dataset.k==='pe' ? String(t.value).replace(/\D/g,'') : t.value; S.eroi[t.dataset.h][t.dataset.k] = t.dataset.k==='pe' ? Number(v||0) : v; saveGroup(); clearTimeout(S.rt); S.rt = setTimeout(render, 500); return; }
+  if (t.dataset.h != null){ const v = t.dataset.k==='pe' ? String(t.value).replace(/\D/g,'') : t.value; if (t.dataset.k==='lv'){ if (Number(v)) S.eroi[t.dataset.h].lv = Number(v); else delete S.eroi[t.dataset.h].lv; } else S.eroi[t.dataset.h][t.dataset.k] = t.dataset.k==='pe' ? Number(v||0) : v; saveGroup(); clearTimeout(S.rt); S.rt = setTimeout(render, 500); return; }
   if (t.dataset.b){ S[t.dataset.b] = t.value; clearTimeout(S.rt); S.rt = setTimeout(render, 250); return; }
   if (t.dataset.i && (t.dataset.i==='nome'||t.dataset.i==='note')){ S.inc[t.dataset.i] = t.value; saveDraft(); }
 });
