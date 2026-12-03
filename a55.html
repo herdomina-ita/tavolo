@@ -1166,7 +1166,7 @@ function pgSheetView(){
   }
   const tals = (d.tal || []).filter(t => PGD.talenti[t]);
   feat.push(`<h4>Talenti</h4>${tals.map(t => pgFeat('t' + t, t, null, `<p class="muted">${esc(PGD.talenti[t][0])}</p>` + pgParas(PGD.talenti[t][1]) + (ed ? `<button class="sm" data-act="pgdelt" data-n="${esc(t)}">Togli</button>` : ''))).join('') || '<p class="muted" style="margin:0">Nessun talento aggiunto.</p>'}
-    ${ed ? `<div style="margin-top:6px">${pgSel(id, '_addt', '', Object.keys(PGD.talenti).filter(t => !tals.includes(t)).map(t => [t, `${t} (${PGD.talenti[t][0].replace(/^Talento\s*/, '') || 'talento'})`]), 'Aggiungi un talento…', '')}</div>` : ''}
+    ${ed ? `<div style="margin-top:6px">${pgSel(id, '_addt', '', Object.keys(PGD.talenti).filter(t => !tals.includes(t)).sort((x, y) => x.localeCompare(y, 'it')).map(t => [t, `${t} (${PGD.talenti[t][0].replace(/^Talento\s*/, '') || 'talento'})`]), `Aggiungi un talento (${Object.keys(PGD.talenti).length - tals.length})…`, '')}</div>` : ''}
     <p class="muted" style="font-size:14px">I talenti fuori dall'SRD hanno un riassunto e la sigla del manuale: i dettagli completi sono nel libro. Quelli che mancano scrivili nelle note.</p>`);
   out += `<div class="card"><h3>Privilegi, tratti, talenti e incantesimi</h3><p class="muted" style="font-size:14px;margin-top:0">Si aggiornano da soli con il livello. Tocca un privilegio per leggerlo.</p>${feat.join('') || '<p class="empty">Scegli classe, specie e background.</p>'}</div>`;
   // equipaggiamento e note
