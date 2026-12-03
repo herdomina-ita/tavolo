@@ -159,7 +159,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--brace)}
 <header>
   <h1>Sala d'Armi 5</h1>
   <nav id="nav"><a href="#gruppo" data-v="gruppo">Gruppo</a><a href="#generatore" data-v="generatore">Generatore</a><a href="#bestiario" data-v="bestiario">Bestiario</a><a href="#incontri" data-v="incontri">Incontri salvati</a><a href="#classi" data-v="classi">Classi</a><a href="#prestigio" data-v="prestigio">Classi di prestigio</a><a href="#epici" data-v="epici">Livelli epici</a><a href="#spellbook" data-v="spellbook">Spellbook</a><a href="#pg" data-v="pg">Schede personaggi</a></nav>
-  <div class="pl" id="pl"></div><button class="sm mbtn" id="mbtn" data-act="menu">← Menu</button>
+  <div class="pl" id="pl"></div><button class="sm mbtn" id="mbtn" data-act="menu">← Menu</button><button type="button" class="sm" id="avvbtn" hidden></button>
 </header>
 <main><div id="work"></div><aside class="side" id="side"></aside></main>
 <div class="toast" id="toast"></div>
@@ -263,6 +263,101 @@ const $ = s => document.querySelector(s);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => Number(n||0).toLocaleString('it-IT');
 const KEY = 'comp' + ED5.replace('.','');
+// ---------- Avventure: ogni avventura ha il suo gruppo, i suoi incontri e le sue schede personaggio
+const AVV_ED = '5', AVV_STATO = 'e5stato/gruppo', AVV_COLL = ['e5incontri', 'e5pg'], AVV_K = 'tavolo-avv-' + AVV_ED;
+let AVV = {id: null, nome: ''}, avvOk, AVVL = null, AVVDB = null, AVVM = false, AVVED = null, AVVDEL = null, AVVERR = '';
+const avvReady = new Promise(r => avvOk = r);
+try { const v = JSON.parse(sessionStorage.getItem(AVV_K) || 'null'); if (v && v.id) AVV = v; } catch (_) {}
+if (AVV.id) avvOk();
+function avvMap(p){
+  if (!AVV.id || AVV.id === 'base' || typeof p !== 'string') return p;
+  if (p === AVV_STATO) return p + '_' + AVV.id;
+  const i = p.indexOf('/'), c = i < 0 ? p : p.slice(0, i);
+  return AVV_COLL.includes(c) ? c + '_' + AVV.id + (i < 0 ? '' : p.slice(i)) : p;
+}
+const avvWrap = db => db && new Proxy(db, {get(t, k){ if (k === 'doc') return p => t.doc(avvMap(p)); if (k === 'collection') return c => t.collection(avvMap(c)); const v = t[k]; return typeof v === 'function' ? v.bind(t) : v; }});
+const avvUse = pr => Promise.resolve(pr).then(db => avvReady.then(() => avvWrap(db)));
+const avvEsc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+function avvList(){ const l = Array.isArray(AVVL) ? AVVL.filter(x => x && x.id) : []; if (!l.some(x => x.id === 'base')) l.unshift({id: 'base', nome: 'Avventura principale'}); return l; }
+function avvStore(){ try { sessionStorage.setItem(AVV_K, JSON.stringify(AVV)); } catch (_) {} }
+function avvBadge(){
+  const b = document.getElementById('avvbtn'); if (!b) return;
+  b.hidden = !AVV.id; b.innerHTML = `<span aria-hidden="true">📜</span> ${avvEsc(AVV.nome || 'Avventura')} <span class="avvch">· cambia</span>`;
+  b.setAttribute('aria-label', 'Avventura: ' + (AVV.nome || '') + '. Cambia avventura');
+}
+function avvChoose(x){
+  const prima = !!AVV.id; AVV = {id: x.id, nome: x.nome || ''}; avvStore();
+  const o = document.getElementById('avvbox'); if (o) o.remove();
+  if (prima) { location.reload(); return; }
+  avvOk(); avvBadge();
+}
+function avvSaveList(l){
+  if (!AVVDB || !AVVM) return;
+  AVVL = l; avvDraw();
+  AVVDB.doc('avventure/' + AVV_ED).set({lista: l.map(x => ({id: x.id, nome: x.nome}))}).catch(e => { console.error(e); AVVERR = 'Non sono riuscito a salvare: solo il Master può modificare le avventure.'; avvDraw(); });
+}
+function avvDraw(){
+  if (AVV.id) return;
+  let o = document.getElementById('avvbox');
+  if (!o) { o = document.createElement('div'); o.id = 'avvbox'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'avvtit'); document.body.appendChild(o); }
+  const L = avvList(), carica = AVVL === null && AVVDB;
+  o.innerHTML = `<div class="avvin"><div class="avvtop"><h2 id="avvtit">Scegli l'avventura</h2><button type="button" class="sm" data-act="menu">← Menu</button></div>
+    <p class="avvsub">Ogni avventura ha il suo gruppo, i suoi incontri salvati e le sue schede personaggio. Bestiario, regole e incantesimi sono in comune.</p>
+    ${carica ? '<p class="avvsub">Carico le avventure…</p>' : ''}
+    <div class="avvgrid">${L.map(x => AVVED === x.id
+      ? `<form class="avvcard" data-avvren="${avvEsc(x.id)}"><label for="avvin-${avvEsc(x.id)}">Nome dell'avventura</label><input id="avvin-${avvEsc(x.id)}" value="${avvEsc(x.nome)}" required maxlength="80"><div class="avvrow"><button type="submit" class="pri sm">Salva</button><button type="button" class="sm" data-avv="annulla">Annulla</button></div></form>`
+      : `<div class="avvcard"><button type="button" class="avvgo" data-avv="vai" data-id="${avvEsc(x.id)}">${avvEsc(x.nome)}</button>${AVVM ? `<div class="avvrow"><button type="button" class="sm" data-avv="rinomina" data-id="${avvEsc(x.id)}">Rinomina</button>${x.id !== 'base' ? `<button type="button" class="sm" data-avv="elimina" data-id="${avvEsc(x.id)}">${AVVDEL === x.id ? 'Conferma: elimina' : 'Elimina'}</button>` : ''}</div>` : ''}</div>`).join('')}
+    ${AVVM ? (AVVED === 'nuova'
+      ? `<form class="avvcard" data-avvren="nuova"><label for="avvin-nuova">Nome della nuova avventura</label><input id="avvin-nuova" required maxlength="80" placeholder="Es. La Luce di Valcenere"><div class="avvrow"><button type="submit" class="pri sm">Crea</button><button type="button" class="sm" data-avv="annulla">Annulla</button></div></form>`
+      : `<button type="button" class="avvcard avvnew" data-avv="nuova">＋ Nuova avventura</button>`) : ''}</div>
+    ${AVVDEL ? '<p class="avvsub">Eliminando il pulsante, gruppo, incontri e schede di quell\'avventura restano salvati ma non si vedono più.</p>' : ''}
+    ${AVVERR ? `<p class="avverr" role="alert">${avvEsc(AVVERR)}</p>` : ''}
+    ${AVVM ? '' : '<p class="avvsub" style="margin-top:14px">Solo il Master può creare, rinominare ed eliminare le avventure.</p>'}</div>`;
+  if (AVVED) setTimeout(() => { const i = o.querySelector('form input'); if (i) { i.focus(); i.select(); } }, 0);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-avv], #avvbtn'); if (!b) return;
+  if (b.id === 'avvbtn') { try { sessionStorage.removeItem(AVV_K); } catch (_) {} location.reload(); return; }
+  const a = b.dataset.avv, id = b.dataset.id; AVVERR = '';
+  if (a === 'vai') { const x = avvList().find(y => y.id === id); if (x) avvChoose(x); return; }
+  if (a === 'rinomina') { AVVED = id; AVVDEL = null; avvDraw(); return; }
+  if (a === 'nuova') { AVVED = 'nuova'; AVVDEL = null; avvDraw(); return; }
+  if (a === 'annulla') { AVVED = null; avvDraw(); return; }
+  if (a === 'elimina') { if (AVVDEL !== id) { AVVDEL = id; avvDraw(); return; } AVVDEL = null; avvSaveList(avvList().filter(x => x.id !== id)); }
+});
+document.addEventListener('submit', e => {
+  const f = e.target.closest && e.target.closest('[data-avvren]'); if (!f) return; e.preventDefault();
+  const k = f.dataset.avvren, nome = f.querySelector('input').value.trim(); if (!nome) return;
+  const l = avvList(); AVVED = null;
+  if (k === 'nuova') l.push({id: 'a' + Date.now().toString(36), nome}); else { const x = l.find(y => y.id === k); if (x) x.nome = nome; }
+  avvSaveList(l);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && AVVED && document.getElementById('avvbox')) { AVVED = null; avvDraw(); } });
+(async () => {
+  if (!document.getElementById('avv-css')) document.head.insertAdjacentHTML('beforeend', `<style id="avv-css">#avvbox{position:fixed;inset:0;z-index:8000;background:var(--bg,#ece7de);overflow:auto;padding:6vh 16px}
+#avvbox .avvin{max-width:820px;margin:0 auto}#avvbox .avvtop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}#avvbox h2{font-size:30px;margin:0}
+#avvbox .avvsub{color:var(--soft,#6c6355);line-height:1.5;margin:8px 0 0}#avvbox .avverr{color:var(--brace,#c4521f);font-weight:700}
+#avvbox .avvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:20px}
+#avvbox .avvcard{background:var(--card,#fbf8f2);border:1px solid var(--line,#d6cdbd);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;min-height:120px;font:inherit;color:inherit}
+#avvbox .avvgo{flex:1;min-height:72px;border-radius:10px;border:2px solid var(--brace,#c4521f);background:none;color:var(--ink,#221d17);font-family:Georgia,serif;font-size:21px;font-weight:700;cursor:pointer;padding:8px 12px;text-align:center}
+#avvbox .avvgo:hover{background:var(--brace,#c4521f);color:#fff6ee}#avvbox .avvrow{display:flex;gap:8px;flex-wrap:wrap}
+#avvbox .avvnew{align-items:center;justify-content:center;border-style:dashed;cursor:pointer;font-size:17px;font-weight:700;color:var(--brace,#c4521f)}
+#avvbox input{min-height:42px;font-size:17px}#avvbtn .avvch{color:var(--soft,#6c6355);font-weight:400}<\/style>`);
+  avvBadge();
+  if (!AVV.id) avvDraw();
+  try {
+    const [db, u] = await Promise.all([claude.use("db"), claude.use("user")]);
+    AVVDB = db; AVVM = !!(u && (u.isOwner() || u.canEdit()));
+    if (!db) { if (!AVV.id) avvChoose({id: 'base', nome: ''}); return; }
+    if (!AVV.id) avvDraw();
+    db.doc('avventure/' + AVV_ED).onSnapshot(s => {
+      AVVL = (s.exists && Array.isArray(s.data().lista)) ? s.data().lista : [];
+      if (AVV.id) { const x = avvList().find(y => y.id === AVV.id); if (x && x.nome !== AVV.nome) { AVV.nome = x.nome; avvStore(); avvBadge(); } }
+      else avvDraw();
+    }, e => { console.error(e); AVVL = []; avvDraw(); });
+  } catch (e) { console.error(e); if (!AVV.id) avvChoose({id: 'base', nome: ''}); }
+})();
+
 const S = {view:'gruppo', db:null, canWrite:true, eroi:[{nome:'Eroe 1',pe:0},{nome:'Eroe 2',pe:0},{nome:'Eroe 3',pe:0},{nome:'Eroe 4',pe:0}],
   inc:{nome:'',note:'',voci:[]}, saved:{}, q:'', fTipo:'', fAmb:'', gsMin:'', gsMax:'', fZona:'', gen:{diff:'Media',n:2,tipo:'',zona:'',mode:'singola',forma:'capo',affini:true}, pick:null, sort:'gs', imgs:{}, master:false, mix:null, tab:null, roll:null};
 try { const d = JSON.parse(localStorage.getItem(KEY+'-bozza')||'null'); if (d) S.inc = d; } catch(_) {}
@@ -1162,7 +1257,7 @@ document.addEventListener('change', async e => { const t = e.target; if (t.datas
       if (h) { nd.legame = h.nome; nd.hnome = h.nome; if (h.id) nd.hid = h.id; else delete nd.hid; } S.pg[id] = nd; pgSave(id); const w = document.getElementById('work'); if (w) w.innerHTML = ''; render(); toast('Scheda importata'); } catch (err) { console.error(err); toast('File non valido: usa un file creato con «Esporta scheda»'); } return; } if (t.dataset && t.dataset.pid && (t.tagName === 'SELECT' || t.type === 'checkbox')) pgInput(t, false); else if (t.dataset && t.dataset.pid && t.dataset.pg && t.dataset.pg[0] !== '_') { clearTimeout(S.rt); render(); } if (t.dataset && t.dataset.pglink) { const k = t.dataset.pglink; if (t.value && S.pg[k] && pgCanEd(k)) { S.pg[k].eroe = t.value; pgSave(k); render(); } } });
 (async () => {
   try {
-    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+    const [db, user] = await Promise.all([avvUse(claude.use('db')), claude.use('user')]);
     if (user) { try { S.pgOwner = !!(await user.isOwner()); } catch (_) {} try { S.uid = user.id ? await user.id() : null; } catch (_) { S.uid = null; } }
     S.pgOff = !!window.OFF;
     if (!db) { S.pgLoaded = true; render(); return; }
@@ -1204,7 +1299,7 @@ function spxApply(){
 const spxTyping = () => { const a = document.activeElement; return !!(a && (a.closest && a.closest('#spxbox') || (a.dataset && a.dataset.pid && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')))); };
 (async () => {
   try {
-    const db = await claude.use('db'); if (!db) return; SPXDB = db;
+    const db = await avvUse(claude.use('db')); if (!db) return; SPXDB = db;
     db.collection(SPXC).onSnapshot(s => {
       const o = {}; for (const x of s.docs) o[x.id] = JSON.parse(JSON.stringify(x.data() || {}));
       SPX = o; spxApply(); if (SPXUI && SPXUI.mode === 'list') spxDraw();
@@ -1733,7 +1828,7 @@ function addCreature(id, n){
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act;
-  if (a==='master' || a==='menu'){ try { sessionStorage.removeItem('tavolo-ed'); } catch(_) {} location.hash = ''; location.reload(); return; }
+  if (a==='master' || a==='menu'){ try { sessionStorage.removeItem('tavolo-ed'); sessionStorage.removeItem('tavolo-avv-5'); } catch(_) {} location.hash = ''; location.reload(); return; }
   if (['add','inc','dec','clear','savei','load','dels','addh','delh','addpe','delimg','bulksave','addmix','addtab','editsch'].includes(a) && !ED()) return;
   if (a==='editsch'){ S.edsch = Number(b.dataset.id); render(); const f = $('#sk-dv'); if (f) f.focus(); return; }
   if (a==='cancsch'){ S.edsch = null; render(); return; }
@@ -1914,7 +2009,7 @@ route();
 fetch('mostri5.json', {cache: 'no-cache'}).then(r => r.json()).then(d => { ST = d; render(); }).catch(e => { console.error(e); toast('Schede non caricate'); });
 (async () => {
   try {
-    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+    const [db, user] = await Promise.all([avvUse(claude.use('db')), claude.use('user')]);
     if (!db) return;
     S.db = db; S.canWrite = !!(user && (user.isOwner() || user.canEdit()));
     db.doc('e5stato/gruppo').onSnapshot(s => { if (s.exists && s.data().eroi && !s.metadata.hasPendingWrites) { S.eroi = JSON.parse(JSON.stringify(s.data().eroi)); render(); } }, e => console.error(e));
