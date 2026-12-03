@@ -995,6 +995,16 @@ function pgListView(){
 }
 
 const pgId = (id, path) => ('pg-' + id + '-' + path).replace(/[^\w-]/g, '_');
+// CD dei tiri salvezza degli incantesimi: dalle classi incantatrici, dalle sottoclassi che lanciano (Cavaliere Mistico, Mistificatore Arcano) o dalla caratteristica scelta a mano
+function pgCdAuto(R, d){
+  const out = R.magie.map(m => ({cl: m.cl, car: m.car}));
+  for (const x of R.cls) if (x.lv >= 3 && ['Cavaliere Mistico', 'Mistificatore Arcano'].includes(pgSubOf(d, x.n)) && !out.some(o => o.cl === x.n)) out.push({cl: x.n + ' (' + pgSubOf(d, x.n) + ')', car: 'int'});
+  return out;
+}
+function pgCdList(d, R){
+  const l = d.cdCar && R.md[d.cdCar] != null ? [{cl: '', car: d.cdCar}] : pgCdAuto(R, d);
+  return l.map(x => ({...x, cd: 8 + R.pb + R.md[x.car], att: R.pb + R.md[x.car]}));
+}
 function pgSel(id, path, val, opts, ph, dis){
   return `<select id="${pgId(id, path)}" data-pg="${esc(path)}" data-pid="${esc(id)}" ${dis}>${ph != null ? `<option value="">${esc(ph)}</option>` : ''}${opts.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${String(val ?? '') === String(v) ? 'selected' : ''}>${esc(l)}</option>`; }).join('')}</select>`;
 }
@@ -1092,8 +1102,10 @@ function pgSheetView(){
     <div><span>Velocità</span><b>${String(R.vel).replace('.', ',')} m</b></div>
     <div><span>Bonus di competenza</span><b>${sgn(R.pb)}</b></div>
     <div><span>Punti ferita massimi</span><b>${R.pf}</b>${c ? `<em>Dadi Vita: ${esc(R.dadi)}</em>` : ''}</div>
-    <div><span>Percezione passiva</span><b>${R.perc}</b></div></div>
+    <div><span>Percezione passiva</span><b>${R.perc}</b></div>
+    ${pgCdList(d, R).map(x => `<div><span>CD tiro salvezza incantesimi${x.cl ? ' · ' + esc(x.cl) : ''}</span><b>${x.cd}</b><em>8 + competenza ${sgn(R.pb)} + ${PCARN[x.car]} ${sgn(R.md[x.car])} · attacco ${sgn(x.att)}</em></div>`).join('')}</div>
     <div class="pgg4" style="margin-top:12px">
+      <div><label>Caratteristica degli incantesimi</label>${pgSel(id, 'cdCar', d.cdCar || '', PGD.car.map(([k, n]) => [k, n]), `Automatica${pgCdAuto(R, d).length ? ' (' + pgCdAuto(R, d).map(x => PCARN[x.car]).join(', ') + ')' : ' (nessuna)'}`, dis)}</div>
       <div><label>Armatura</label>${pgSel(id, 'arm', d.arm, PGD.armature.map(a => [a[0], `${a[0]} (${a[1]}${a[3] == null ? ' + Des' : a[3] ? ' + Des max 2' : ''})`]), 'Nessuna', dis)}</div>
       <div><label class="row" style="gap:6px">${pgCb(id, 'scudo', d.scudo, dis, 'Scudo')} Scudo (+2)</label><label>Bonus CA vari</label>${pgIn(id, 'caMisc', d.caMisc, dis, 'inputmode="numeric"')}</div>
       <div><label>Punti ferita attuali</label>${pgIn(id, 'pfAtt', d.pfAtt, dis, `inputmode="numeric" placeholder="${R.pf} (pieni)"`)}</div>

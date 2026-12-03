@@ -928,6 +928,11 @@ function pgListView(){
 }
 
 const pgId = (id, path) => ('pg-' + id + '-' + path).replace(/[^\w-]/g, '_');
+// CD dei tiri salvezza degli incantesimi (3.5): 10 + livello dell'incantesimo + modificatore della caratteristica
+function pgCd35(d, R){
+  if (d.cdCar && R.md[d.cdCar] != null) return [{cl: '', car: d.cdCar, base: 10 + R.md[d.cdCar], max: null}];
+  return R.magie.map(m => ({cl: m.cl, car: m.car, base: 10 + R.md[m.car], max: m.lv.reduce((a, x) => x ? Math.max(a, x.i) : a, 0)}));
+}
 function pgSel(id, path, val, opts, ph, dis){
   return `<select id="${pgId(id, path)}" data-pg="${esc(path)}" data-pid="${esc(id)}" ${dis}>${ph != null ? `<option value="">${esc(ph)}</option>` : ''}${opts.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${String(val ?? '') === String(v) ? 'selected' : ''}>${esc(l)}</option>`; }).join('')}</select>`;
 }
@@ -1029,7 +1034,9 @@ function pgSheetView(){
     <div><span>Attacco base</span><b>${R.iter.map(sgn).join('/')}</b></div>
     <div><span>Lotta</span><b>${sgn(R.lotta)}</b></div></div>
     <div class="pgstat" style="margin-top:8px">${[['f', 'Tempra', 'cos'], ['r', 'Riflessi', 'des'], ['v', 'Volontà', 'sag']].map(([k, t, a]) => `<div><span>${t}</span><b>${sgn(R.ts[k])}</b><em>base ${sgn(R.tsb[k])} · ${PCARN[a].slice(0, 3)} ${sgn(R.md[a])}</em></div>`).join('')}
-      <div><span>Penalità armatura</span><b>${R.acp}</b></div>${R.fall ? `<div><span>Fallimento arcano</span><b>${R.fall}%</b></div>` : ''}</div>
+      <div><span>Penalità armatura</span><b>${R.acp}</b></div>${R.fall ? `<div><span>Fallimento arcano</span><b>${R.fall}%</b></div>` : ''}
+      ${pgCd35(d, R).map(x => `<div><span>CD tiro salvezza incantesimi${x.cl ? ' · ' + esc(x.cl.toLowerCase()) : ''}</span><b>${x.base} + liv.</b><em>10 + livello dell'incantesimo + ${PCARN[x.car]} ${sgn(R.md[x.car])}${x.max != null ? ` · da ${x.base} (0º) a ${x.base + x.max} (${x.max}º)` : ''}</em></div>`).join('')}</div>
+    <div class="pgg4" style="margin-top:12px"><div><label>Caratteristica degli incantesimi</label>${pgSel(id, 'cdCar', d.cdCar || '', PGD.car.map(([k, n]) => [k, n]), `Automatica${R.magie.length ? ' (' + R.magie.map(m => PCARN[m.car]).join(', ') + ')' : ' (nessuna)'}`, dis)}</div></div>
     <div class="pgg4" style="margin-top:12px">
       <div><label>Armatura</label>${pgSel(id, 'arm', d.arm, PGD.armature.map(a => [a[0], `${a[0]} (+${a[1]})`]), 'Nessuna', dis)}</div>
       <div><label>Scudo</label>${pgSel(id, 'scudo', d.scudo, PGD.scudi.map(a => [a[0], `${a[0]} (+${a[1]})`]), 'Nessuno', dis)}</div>
