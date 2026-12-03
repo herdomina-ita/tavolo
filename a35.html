@@ -834,7 +834,9 @@ function pgCalc(d){
       if (base == null) return null;
       let n = base + (i > 0 && m >= i ? 1 + Math.floor((m - i) / 4) : 0);
       if (sc[k.car] < 10 + i) n = 0;
-      return {i, n, dom: k.dom && i > 0 ? 1 : 0, noti: k.noti ? (k.noti[x.lv - 1] || [])[i] : null, cd: 10 + i + m};
+      const auto = n, ov = ((d.alGiorno || {})[x.n] || [])[i], man = ov !== '' && ov != null && !isNaN(Number(ov));
+      if (man) n = Math.max(0, Number(ov));
+      return {i, n, auto, man, dom: k.dom && i > 0 ? 1 : 0, noti: k.noti ? (k.noti[x.lv - 1] || [])[i] : null, cd: 10 + i + m};
     });
     return {cl: x.n, car: k.car, lv, lc: k.half ? (x.lv >= 4 ? Math.floor(x.lv / 2) : 0) : x.lv, fall, dom: !!k.dom};
   }).filter(m => m.lv.some(Boolean));
@@ -1083,7 +1085,7 @@ function pgSheetView(){
     out += `<div class="card"><h3>Incantesimi da ${esc(m.cl.toLowerCase())}</h3><div class="pgstat"><div><span>Caratteristica</span><b>${PCARN[m.car]} ${sgn(R.md[m.car])}</b></div><div><span>Livello dell'incantatore</span><b>${m.lc}</b></div>
       ${m.fall ? `<div><span>Fallimento arcano</span><b>${m.fall}%</b></div>` : ''}</div>
       <table class="pgt" style="margin-top:10px"><thead><tr><th>Livello</th><th>Al giorno</th><th>CD</th>${hasN ? '<th>Conosciuti</th>' : ''}<th>Spesi</th><th>${PGD.classi[m.cl].cast.noti ? 'Incantesimi conosciuti' : 'Preparati oggi (tra i conosciuti)'}</th></tr></thead><tbody>
-      ${m.lv.map(x => x && `<tr><td>${x.i}º</td><td><b>${x.n}${x.dom ? ' + 1' : ''}</b></td><td>${x.cd}</td>${hasN ? `<td>${x.noti ?? '—'}</td>` : ''}
+      ${m.lv.map(x => x && `<tr><td>${x.i}º</td><td>${ed ? `<span class="row" style="gap:4px;flex-wrap:nowrap">${pgIn(id, 'alGiorno.' + m.cl + '.' + x.i, x.man ? x.n : '', dis, `inputmode="numeric" placeholder="${x.auto}" title="Vuoto = automatico (${x.auto})" aria-label="Incantesimi al giorno di ${x.i}º livello (automatico ${x.auto})" style="width:58px;font-weight:700;text-align:center"`)}${x.dom ? '<b>+ 1</b>' : ''}</span>${x.man && x.n !== x.auto ? `<div class="muted" style="font-size:12px">auto: ${x.auto}</div>` : ''}` : `<b>${x.n}${x.dom ? ' + 1' : ''}</b>`}</td><td>${x.cd}</td>${hasN ? `<td>${x.noti ?? '—'}</td>` : ''}
         <td>${Array.from({length: Math.min(12, x.n + x.dom)}, (_, k) => `<input type="checkbox" data-pgsc="${esc(m.cl)}" data-i="${x.i}" data-n="${k + 1}" data-pid="${esc(id)}" ${(sl[x.i] || 0) > k ? 'checked' : ''} ${dis} aria-label="Incantesimo di ${x.i}º livello ${k + 1} lanciato">`).join('')}</td>
         <td>${(() => {
           const noti = x.noti != null, bk = pgBook(d, m.cl).filter(b => b.lv === x.i).map(b => b.n);
@@ -1091,7 +1093,7 @@ function pgSheetView(){
           return `<div class="pgbook"><span class="${lib.length > max ? 'pgbad' : 'muted'}" style="font-size:13px;min-width:38px">${lib.length}/${max}</span>${lib.map((nm, k) => `<span class="pgchip"><button type="button" class="pgspn" data-act="spinfo" data-n="${esc(nm)}" title="Cosa fa">${esc(nm)}</button>${ed ? `<button type="button" class="pgx" data-act="${noti ? 'pgdelbk' : 'pgdelsp'}" data-cl="${esc(m.cl)}" data-lv="${x.i}" data-k="${k}" data-n="${esc(nm)}" aria-label="Togli ${esc(nm)}">✕</button>` : ''}</span>`).join('')}
           ${ed && !noti && !pieno && all.length ? pgSel(id, `_addsp|${m.cl}|${x.i}`, '', all, `Prepara (${max - lib.length} liberi)…`, '') : ''}${pieno && max > 0 ? `<span class="tag">${lib.length > max ? 'troppi: togline ' + (lib.length - max) : 'completo'}</span>` : ''}${max === 0 ? '<span class="muted" style="font-size:13px">nessuno a questo livello</span>' : ''}${ed && !pieno && max > 0 && (noti || !all.length) ? '<span class="muted" style="font-size:13px">aggiungi incantesimi conosciuti in «Privilegi, tratti e talenti»</span>' : ''}</div>`; })()}</td></tr>`).filter(Boolean).join('')}</tbody></table>
       <label>Altri incantesimi (dominio, pergamene, note)</label>${pgTa(id, 'spellTxt.' + m.cl, (d.spellTxt || {})[m.cl], dis, 2)}
-      <p class="muted" style="font-size:14px">Il numero al giorno include gli incantesimi bonus della ${PCARN[m.car]}${m.dom ? ' e lo slot di dominio (+1)' : ''}. Serve almeno ${PCARN[m.car]} 10 + livello dell'incantesimo per lanciarlo.</p></div>`;
+      <p class="muted" style="font-size:14px">Il numero al giorno include gli incantesimi bonus della ${PCARN[m.car]}${m.dom ? ' e lo slot di dominio (+1)' : ''}${ed ? '. Per cambiarlo a mano scrivi un numero nella casella; lasciala vuota per tornare al calcolo automatico' : ''}. Serve almeno ${PCARN[m.car]} 10 + livello dell'incantesimo per lanciarlo.</p></div>`;
   }
   // privilegi e talenti
   const feat = [];

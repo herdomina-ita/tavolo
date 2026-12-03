@@ -899,7 +899,11 @@ function pgCalc(d){
   let slot = [];
   if (nonPatto.length === 1) slot = own(nonPatto[0]);
   else if (nonPatto.length > 1) { const lc = nonPatto.reduce((s, x) => s + (x.c.cast.t === 'full' ? x.lv : PG5 ? Math.floor(x.lv / 2) : Math.ceil(x.lv / 2)), 0); slot = PGD.slot[Math.min(20, lc)] || []; }
-  const pattoC = casters.find(x => x.c.cast.t === 'pact'), patto = pattoC ? PGD.patto[pattoC.lv] : null;
+  const pattoC = casters.find(x => x.c.cast.t === 'pact'); let patto = pattoC ? PGD.patto[pattoC.lv] : null;
+  // slot modificati a mano (vuoto = automatico)
+  const slotAuto = [...slot], pattoAuto = patto ? [...patto] : null, sm = Array.isArray(d.slotMan) ? d.slotMan : [], okM = v => v !== '' && v != null && !isNaN(Number(v));
+  if (sm.slice(0, 9).some(okM)) { slot = Array.from({length: 9}, (_, i) => okM(sm[i]) ? Math.max(0, Number(sm[i])) : (slotAuto[i] || 0)); while (slot.length && !slot[slot.length - 1]) slot.pop(); }
+  if (patto && okM(sm[9])) patto = [Math.max(0, Number(sm[9])), patto[1]];
   const magie = casters.map(x => {
     const k = x.c.cast, m = md[k.car], l = x.lv;
     const cant = k.cant ? k.cant[l - 1] : 0;
@@ -911,7 +915,7 @@ function pgCalc(d){
     const maxLv = k.t === 'pact' ? (PGD.patto[l] || [0, 0])[1] : own(x).length;
     return {cl: x.n, lv: l, car: k.car, cd: 8 + pb + m, att: pb + m, cant, prep, prepTxt, maxLv};
   }).filter(m => m.maxLv > 0 || m.cant > 0);
-  return {L, pb, cls, prog, sc, md, ts, sk, skClasse, skMax, ca, caTxt, vel, pf, pfRighe, dadi, ini, magie, slot, patto, pattoLv: pattoC ? pattoC.lv : 0, avvisi, perc: 10 + sk.find(x => x.n === 'Percezione').v, c, sp, bg};
+  return {L, pb, cls, prog, sc, md, ts, sk, skClasse, skMax, ca, caTxt, vel, pf, pfRighe, dadi, ini, magie, slot, slotAuto, patto, pattoAuto, pattoLv: pattoC ? pattoC.lv : 0, avvisi, perc: 10 + sk.find(x => x.n === 'Percezione').v, c, sp, bg};
 }
 function pgWeaponProf(d, w){
   const cls = pgClassi(d); if (!cls.length) return false;
@@ -1146,6 +1150,9 @@ function pgSheetView(){
       ${R.patto ? `<p style="margin:6px 0 0">Magia del patto: ${R.patto[0]} slot di ${R.patto[1]}º livello, recuperati con un riposo breve o lungo: ${Array.from({length: R.patto[0]}, (_, i) => `<input type="checkbox" data-pgs="9" data-n="${i + 1}" data-pid="${esc(id)}" ${(sl[9] || 0) > i ? 'checked' : ''} ${dis} aria-label="Slot del patto ${i + 1} speso">`).join('')}</p>
         ${PGD.arcanum.filter(([lv]) => R.pattoLv >= lv).length ? `<p class="muted">Arcanum mistico: un incantesimo di ${PGD.arcanum.filter(([lv]) => R.pattoLv >= lv).map(x => x[1] + 'º').join(', ')} livello, una volta per riposo lungo.</p>` : ''}` : ''}
       ${!R.slot.length && !R.patto ? '<p class="muted">Nessuno slot a questo livello.</p>' : ''}
+      ${ed ? `<details class="pgman" ${Array.isArray(d.slotMan) && d.slotMan.some(v => v !== '' && v != null) ? 'open' : ''}><summary>Modifica gli slot a mano</summary><p class="muted" style="font-size:14px;margin:6px 0">Scrivi il numero di slot per livello; lascia vuoto per il calcolo automatico (il numero in grigio).</p>
+        <div class="row" style="gap:8px">${Array.from({length: 9}, (_, i) => `<label style="display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px">${i + 1}º${pgIn(id, 'slotMan.' + i, (d.slotMan || [])[i] ?? '', dis, `inputmode="numeric" placeholder="${R.slotAuto[i] || 0}" aria-label="Slot di ${i + 1}º livello (automatico ${R.slotAuto[i] || 0})" style="width:54px;text-align:center"`)}</label>`).join('')}
+        ${R.pattoAuto ? `<label style="display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px">Patto${pgIn(id, 'slotMan.9', (d.slotMan || [])[9] ?? '', dis, `inputmode="numeric" placeholder="${R.pattoAuto[0]}" aria-label="Slot del patto (automatico ${R.pattoAuto[0]})" style="width:54px;text-align:center"`)}</label>` : ''}</div></details>` : ''}
       <p class="muted" style="font-size:14px">Gli incantesimi si scelgono più sotto, in «Privilegi, tratti, talenti e incantesimi».</p></div>`;
   }
   // privilegi
