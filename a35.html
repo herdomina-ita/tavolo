@@ -1373,6 +1373,7 @@ const FAM35 = [
  ['Corvo', 'Raven', 'Minuscola', '3 m, volare 12 m (media)', 14, ['artigli 1d2−5'], 1, 15, 10, 14, 6, ['+3 a Valutare', 'Valutare', 3], 'Parla una lingua scelta dal padrone.'],
  ['Vipera minuscola', 'Tiny Viper', 'Minuscola', '4,5 m, scalare 4,5 m, nuotare 4,5 m', 17, ['morso 1 + veleno (Tempra CD 10, 1d6 Cos iniziale e secondario)'], 4, 17, 11, 12, 2, ['+3 a Raggirare', 'Raggirare', 3], 'Fiuto.'],
  ['Rospo', 'Toad', 'Minuta', '1,5 m', 15, null, 1, 12, 11, 14, 4, ['+3 punti ferita', null, 0, null, 3], 'Visione crepuscolare; anfibio.'],
+ ['Scimmia', 'Monkey', 'Minuscola', '9 m, scalare 9 m', 14, ['morso 1d3−4'], 3, 15, 10, 12, 5, ['+3 a Scalare', 'Scalare', 3], 'Visione crepuscolare; mani prensili (maneggia piccoli oggetti); +8 razziale a Equilibrio e Scalare, usa la Destrezza per Scalare e può sempre prendere 10 su Scalare. Statistiche dal Manuale dei Mostri; come famiglio viene da Dragon Magazine.', 'dragon'],
  ['Donnola', 'Weasel', 'Minuscola', '6 m, scalare 6 m', 14, ['morso 1d3−4 e aggrapparsi'], 3, 15, 10, 12, 5, ['+2 ai tiri salvezza sui Riflessi', null, 0, 'r'], 'Visione crepuscolare; fiuto.'],
 ];
 // famigli migliorati (talento Migliorare Famiglio): nome, inglese, livello minimo, allineamento
@@ -1389,7 +1390,9 @@ function pgFamFind35(nm){
   return null;
 }
 const pgFamLv35 = d => pgClassi(d).filter(x => x.n === 'Mago' || x.n === 'Stregone').reduce((s, x) => s + x.lv, 0);
-function pgFam35(d){ if (!d.famiglio || !pgFamLv35(d)) return null; const f = pgFamFind35(d.famiglio); return f && f.base ? f.base : null; }
+function pgFam35(d){ if (!d.famiglio || !pgFamLv35(d)) return null; const f = pgFamFind35(d.famiglio); if (!f || !f.base) return null;
+  if (f.base[0] === 'Scimmia' && d.famScimmia === 'rdm') { const b = [...f.base]; b[11] = ['+3 a Rapidità di Mano', 'Rapidità di Mano', 3]; return b; }
+  return f.base; }
 const FAMPROG = [[1, 1, 6, 'Allerta (al padrone, se il famiglio è a portata di braccio), eludere migliorato, condividere incantesimi, legame empatico'], [3, 2, 7, 'Consegnare incantesimi a contatto'], [5, 3, 8, 'Parlare con il padrone'], [7, 4, 9, 'Parlare con gli animali della sua specie'], [9, 5, 10, ''], [11, 6, 11, 'Resistenza agli incantesimi (livello del padrone + 5)'], [13, 7, 12, 'Scrutare sul famiglio (una volta al giorno)'], [15, 8, 13, ''], [17, 9, 14, ''], [19, 10, 15, '']];
 function pgFamCard35(d, R, id, ed, dis){
   const lv = pgFamLv35(d); if (!lv && !d.famiglio) return '';
@@ -1397,8 +1400,9 @@ function pgFamCard35(d, R, id, ed, dis){
   const pr = FAMPROG.filter(x => x[0] <= Math.max(1, lv)), last = pr[pr.length - 1], na = last[1], int = last[2];
   const mod = v => Math.floor((v - 10) / 2), szA = s => s === 'Minuta' ? 4 : 2;
   let body = '';
+  const bm = pgFam35(d);
   if (b) {
-    const [n, en, tg, vel, ca, att, For, Des, Cos, Sag, Car, bon, note] = b;
+    const [n, en, tg, vel, ca, att, For, Des, Cos, Sag, Car, , note] = b, bon = bm ? bm[11] : b[11];
     const tsF = Math.max(R.tsb.f, 2) + mod(Cos), tsR = Math.max(R.tsb.r, 2) + mod(Des), tsV = Math.max(R.tsb.v, 0) + mod(Sag);
     const at = R.bab + mod(Des) + szA(tg);
     body = `<div class="pgstat" style="margin-top:8px">
@@ -1410,6 +1414,7 @@ function pgFamCard35(d, R, id, ed, dis){
       <div><span>Tiri salvezza</span><b style="font-size:17px">Temp ${sgn(tsF)} · Rifl ${sgn(tsR)} · Vol ${sgn(tsV)}</b><em>base migliore tra il suo e quello del padrone</em></div>
       <div><span>Caratteristiche</span><b style="font-size:17px">For ${For} Des ${Des} Cos ${Cos} Int ${int} Sag ${Sag} Car ${Car}</b></div>
       <div><span>Bonus al padrone</span><b style="font-size:17px">${esc(bon[0])}</b><em>${bon[1] || bon[3] || bon[4] ? 'già nella scheda' : 'da applicare a mano'}</em></div></div>
+      ${b[13] === 'dragon' ? `<div class="pgg4" style="margin-top:10px"><div><label for="${pgId(id, 'famScimmia')}">Bonus della scimmia al padrone</label>${pgSel(id, 'famScimmia', d.famScimmia || '', [['rdm', '+3 a Rapidità di Mano (Dragon Magazine 277, adattato alla 3.5)']], '+3 a Scalare (Dragon Magazine 351)', dis)}</div></div>` : ''}
       <p class="muted" style="font-size:14px;margin:8px 0 0">${esc(note)} Abilità: usa i gradi migliori tra i suoi e quelli del padrone. Bonus di attacco base: quello del padrone (${sgn(R.bab)}).</p>`;
   } else if (mg) {
     body = `<p style="margin:8px 0 0"><b>${esc(mg[0])}</b> <span class="muted">(${esc(mg[1])})</span> è un famiglio migliorato: serve il talento <b>Migliorare Famiglio</b>, livello da incantatore arcano ${mg[2]} o più${lv < mg[2] ? ` <b style="color:var(--brace)">(ora sei al ${lv}º)</b>` : ''} e allineamento entro un passo da ${esc(mg[3].toLowerCase())}. Le statistiche sono quelle della creatura nel Bestiario, con i miglioramenti della tabella sotto.</p>`;
