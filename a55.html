@@ -1733,7 +1733,7 @@ function cqClassi(){
   };
   return `<div class="card"><h2>Classi</h2><p class="muted">Le ${Object.keys(PGD.classi).length} classi della ${ED5 === '5' ? '5ª edizione (regole 2014)' : 'versione 5.5 (regole 2024)'}, con dado vita, competenze, tabella per livello e tutti i privilegi, la sottoclasse dell'SRD con le regole complete e l'elenco delle sottoclassi di tutti i manuali. Tocca una classe per aprirla.</p>
   <div class="grid4"><div><label for="cq-q">Cerca una classe o una sottoclasse</label><input id="cq-q" data-cq="cqq" value="${esc(S.cqq)}" placeholder="es. Mago, Canto della lama"></div></div></div>
-  <div class="card">${list.map(([n, c]) => cqDet('c-' + n, `${esc(n)} <span class="muted" style="font-weight:400;font-size:14px">d${c.dv} · ${(c.subs || []).length} sottoclassi</span>`, CQIMG[n] ? `<div class="cqbg" style="--cqimg:url('${CQIMG[n]}')"><div class="cqbgin">${body(n, c)}</div></div>` : body(n, c))).join('') || '<p class="empty">Nessuna classe trovata.</p>'}${CQCRED}</div>`;
+  <div class="card">${list.map(([n, c]) => cqDet('c-' + n, `${esc(n)} <span class="muted" style="font-weight:400;font-size:14px">d${c.dv} · ${(c.subs || []).length} sottoclassi</span>`, CQIMG[n] ? `<div class="cqbg" style="--cqimg:url('${(window.PV_MAPS && window.PV_MAPS[CQIMG[n]]) || CQIMG[n]}')"><div class="cqbgin">${body(n, c)}</div></div>` : body(n, c))).join('') || '<p class="empty">Nessuna classe trovata.</p>'}${CQCRED}</div>`;
 }
 function cqPrestigio(){
   const cust = Object.entries(S.prx).sort((a, b) => (a[1].t || 0) - (b[1].t || 0));
