@@ -1189,6 +1189,7 @@ function pgSheetView(){
   feat.push(`<h4>Talenti</h4>${tals.map(t => pgFeat('t' + t, t, null, `<p class="muted">${esc(PGD.talenti[t][0])}</p>` + pgParas(PGD.talenti[t][1]) + (ed ? `<button class="sm" data-act="pgdelt" data-n="${esc(t)}">Togli</button>` : ''))).join('') || '<p class="muted" style="margin:0">Nessun talento aggiunto.</p>'}
     ${ed ? `<div style="margin-top:6px">${pgSel(id, '_addt', '', Object.keys(PGD.talenti).filter(t => !tals.includes(t)).sort((x, y) => x.localeCompare(y, 'it')).map(t => [t, `${t} (${PGD.talenti[t][0].replace(/^Talento\s*/, '') || 'talento'})`]), `Aggiungi un talento (${Object.keys(PGD.talenti).length - tals.length})…`, '')}</div>` : ''}
     <p class="muted" style="font-size:14px">I talenti fuori dall'SRD hanno un riassunto e la sigla del manuale: i dettagli completi sono nel libro. Quelli che mancano scrivili nelle note.</p>`);
+  out += pgFamCard5(d, R, id, dis);
   out += `<div class="card"><h3>Privilegi, tratti, talenti e incantesimi</h3><p class="muted" style="font-size:14px;margin-top:0">Si aggiornano da soli con il livello. Tocca un privilegio per leggerlo.</p>${feat.join('') || '<p class="empty">Scegli classe, specie e background.</p>'}</div>`;
   // equipaggiamento e note
   out += `<div class="pg2"><div class="card"><h3>Equipaggiamento</h3><div class="pgmon">${['mr', 'ma', 'me', 'mo', 'mp'].map(k => `<div><label>${k}</label>${pgIn(id, 'monete.' + k, (d.monete || {})[k], dis, 'inputmode="numeric"')}</div>`).join('')}</div>
@@ -1293,6 +1294,62 @@ document.addEventListener('change', async e => { const t = e.target; if (t.datas
 })();
 
 document.addEventListener('keydown', e => { const t = e.target; if (!t || !t.dataset || !t.dataset.renk) return; if (e.key === 'Enter') { e.preventDefault(); pgRename(t.dataset.renk); } else if (e.key === 'Escape') { S.pgRen = null; const w = document.getElementById('work'); if (w) w.innerHTML = ''; render(); } });
+
+// ---------- Famiglio (5 e 5.5): trova famiglio e Patto della catena
+// nome, inglese, CA, PF, velocità, sensi e tratti, solo patto della catena
+const FAM5 = [
+ ['Pipistrello', 'Bat', 12, 1, '1,5 m, volare 9 m', 'Vista cieca 18 m; ecolocazione; udito acuto.'],
+ ['Gatto', 'Cat', 12, 2, '12 m, scalare 9 m', 'Olfatto acuto.'],
+ ['Granchio', 'Crab', 11, 2, '6 m, nuotare 6 m', 'Vista cieca 9 m; anfibio.'],
+ ['Rana', 'Frog', 11, 1, '6 m, nuotare 6 m', 'Scurovisione 9 m; anfibio; salto da fermo.'],
+ ['Falco', 'Hawk', 13, 1, '3 m, volare 18 m', 'Vista acuta.'],
+ ['Lucertola', 'Lizard', 10, 2, '6 m, scalare 6 m', 'Scurovisione 9 m.'],
+ ['Polpo', 'Octopus', 12, 3, '1,5 m, nuotare 9 m', 'Scurovisione 9 m; trattiene il respiro; nube d\'inchiostro; mimetismo subacqueo.'],
+ ['Gufo', 'Owl', 11, 1, '1,5 m, volare 18 m', 'Scurovisione 36 m; volo radente (non provoca attacchi di opportunità); udito e vista acuti.'],
+ ['Serpente velenoso', 'Poisonous Snake', 13, 2, '9 m, nuotare 9 m', 'Vista cieca 3 m.'],
+ ['Pesce quipper', 'Quipper', 13, 1, 'nuotare 12 m', 'Respira solo sott\'acqua; frenesia del sangue.'],
+ ['Ratto', 'Rat', 10, 1, '6 m', 'Scurovisione 9 m; olfatto acuto.'],
+ ['Corvo', 'Raven', 12, 1, '3 m, volare 15 m', 'Imita suoni e voci.'],
+ ['Cavalluccio marino', 'Sea Horse', 11, 1, 'nuotare 6 m', 'Respira solo sott\'acqua.'],
+ ['Ragno', 'Spider', 12, 1, '6 m, scalare 6 m', 'Scurovisione 9 m; si arrampica sui muri; percepisce e attraversa le ragnatele.'],
+ ['Donnola', 'Weasel', 13, 1, '9 m', 'Udito e olfatto acuti.'],
+ ['Imp', 'Imp', 13, 10, '6 m, volare 12 m', 'Immondo: mutaforma, invisibilità, resistenza alla magia, pungiglione velenoso, vede nell\'oscurità magica.', 1],
+ ['Pseudodrago', 'Pseudodragon', 13, 7, '4,5 m, volare 18 m', 'Drago: telepatia limitata, resistenza alla magia, pungiglione che addormenta.', 1],
+ ['Quasit', 'Quasit', 13, 7, '12 m', 'Immondo: mutaforma, invisibilità, resistenza alla magia, artigli velenosi, spaventare.', 1],
+ ['Folletto', 'Sprite', 15, 2, '3 m, volare 12 m', 'Folletto: arco corto con veleno che addormenta, invisibilità, legge le emozioni con il tocco.', 1],
+];
+const FAM55X = [['Scheletro', 'Skeleton'], ['Girino di slaad', 'Slaad Tadpole'], ['Sfinge della meraviglia', 'Sphinx of Wonder']];
+const famKey5 = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, "'").replace(/\s+/g, ' ').trim();
+function pgFamFind5(nm){
+  const k = famKey5(nm); if (!k) return null;
+  const l = PGD.ed === '5.5' ? FAM5.concat(FAM55X.map(x => [x[0], x[1], null, null, '', 'Statistiche sul Manuale dei Mostri 2024.', 1])) : FAM5;
+  return l.find(x => famKey5(x[0]) === k || famKey5(x[1]) === k) || l.find(x => famKey5(x[0]).startsWith(k) || famKey5(x[1]).startsWith(k)) || l.find(x => famKey5(x[0]).includes(k)) || null;
+}
+function pgFamCard5(d, R, id, dis){
+  const lvM = (R.cls.find(x => x.n === 'Mago') || {lv: 0}).lv, lvW = (R.cls.find(x => x.n === 'Warlock') || {lv: 0}).lv;
+  if (!lvM && !lvW && !d.famiglio) return '';
+  const f = pgFamFind5(d.famiglio), pact = f && f[6];
+  const l = PGD.ed === '5.5' ? FAM5.concat(FAM55X.map(x => [x[0], x[1], null, null, '', '', 1])) : FAM5;
+  const opts = l.map(x => `<option value="${esc(x[0])}">${x[6] ? 'Patto della catena' : 'Trova famiglio'}</option>`).join('');
+  const tipi = PGD.ed === '5.5' ? ['Celestiale', 'Folletto', 'Immondo'] : ['Celestiale', 'Folletto', 'Immondo'];
+  let body = '';
+  if (f) body = `<div class="pgstat" style="margin-top:8px">
+      <div><span>Forma</span><b style="font-size:17px">${esc(f[0])}</b><em>${esc(f[1])}${pact ? ' · solo Patto della catena' : ''}</em></div>
+      ${f[2] != null ? `<div><span>Classe Armatura</span><b>${f[2]}</b></div><div><span>Punti ferita</span><b>${f[3]}</b></div>` : ''}
+      ${f[4] ? `<div><span>Velocità</span><b style="font-size:17px">${esc(f[4])}</b></div>` : ''}
+      <div><span>Tipo</span><b style="font-size:17px">${esc(d.famTipo || (pact ? '—' : 'a scelta'))}</b><em>${pact ? 'come la creatura' : 'celestiale, folletto o immondo'}</em></div></div>
+    <p class="muted" style="font-size:14px;margin:8px 0 0">${esc(f[5])}${pact && !lvW ? ' Questa forma richiede il Patto della catena del warlock.' : ''}</p>`;
+  else if (d.famiglio) body = `<p class="muted" style="margin:8px 0 0">Non conosco «${esc(d.famiglio)}»: scegline uno dal menu o scrivi le sue statistiche nelle note.</p>`;
+  const regole = PGD.ed === '5.5'
+    ? 'Agisce subito dopo di te nell\'iniziativa; non attacca (con il Patto della catena può farlo con la tua reazione); può usare l\'azione Aiutare; comunichi telepaticamente entro 30 m e puoi vedere e sentire tramite i suoi sensi; consegna i tuoi incantesimi a contatto; puoi congedarlo in una tasca dimensionale.'
+    : 'Tira la propria iniziativa e agisce da solo; non attacca (con il Patto della catena può farlo con la tua reazione); può usare l\'azione Aiutare; comunichi telepaticamente entro 30 m e puoi usare un\'azione per vedere e sentire tramite i suoi sensi; consegna i tuoi incantesimi a contatto; puoi congedarlo in una tasca dimensionale.';
+  return `<div class="card"><h3>Famiglio</h3>
+    <div class="pgg4"><div><label for="${pgId(id, 'famiglio')}">Forma</label>${pgIn(id, 'famiglio', d.famiglio || '', dis, 'list="famdl5" placeholder="Scrivi o scegli (es. gufo, gatto…)" autocomplete="off"')}<datalist id="famdl5">${opts}</datalist></div>
+      <div><label for="${pgId(id, 'famNome')}">Nome del famiglio</label>${pgIn(id, 'famNome', d.famNome || '', dis, 'placeholder="Es. Ombra"')}</div>
+      <div><label>Tipo</label>${pgSel(id, 'famTipo', d.famTipo || '', tipi, '— scegli —', dis)}</div></div>
+    ${body}
+    <p class="muted" style="font-size:14px;margin:8px 0 0">${regole}</p></div>`;
+}
 
 // ---------- Incantesimi aggiunti a mano (Master e giocatori) ----------
 const SPXC = PGC + 'spx';

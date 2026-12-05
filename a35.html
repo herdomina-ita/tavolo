@@ -764,7 +764,9 @@ function pgCalc(d){
   const ts = {f: tsb.f + md.cos + (pgHas(d, 'Tempra Possente') ? 2 : 0), r: tsb.r + md.des + (pgHas(d, 'Riflessi Fulminei') ? 2 : 0), v: tsb.v + md.sag + (pgHas(d, 'Volontà di Ferro') ? 2 : 0)};
   const tsMag = k => Number((d.tsMag || {})[k]) || 0, tsVar = k => Number((d.tsMisc || {})[k]) || 0, tsTmp = k => Number((d.tsTemp || {})[k]) || 0;
   for (const k in ts) ts[k] += grazia + fort + tsMag(k) + tsVar(k) + tsTmp(k);
-  const tsExtra = {grazia, fort};
+  const fam = pgFam35(d), famB = fam ? fam[11] : null;
+  if (famB && famB[3]) ts[famB[3]] += 2;
+  const tsExtra = {grazia, fort, fam: famB && famB[3] ? famB[3] : ''};
   // armatura e scudo
   const ar = PGD.armature.find(x => x[0] === d.arm), sh = PGD.scudi.find(x => x[0] === d.scudo);
   let maxDes = 99; if (ar) maxDes = ar[2]; if (sh && d.scudo === 'Scudo torre') maxDes = Math.min(maxDes, 2);
@@ -794,6 +796,7 @@ function pgCalc(d){
     return {dv: cc.dv, tiro, tot: Math.max(1, tiro + md.cos), auto: i > 0 && (x.pf === '' || x.pf == null)}; });
   let pf = pfRighe.reduce((s, x) => s + x.tot, 0);
   if (pgHas(d, 'Robustezza')) pf += 3;
+  { const fb = (pgFam35(d) || [])[11]; if (fb && fb[4]) pf += fb[4]; }
   pf = Math.max(1, pf + (Number(d.pfAgg) || 0));
   const dadi = cls.map(x => `${x.lv}d${x.c.dv}`).join(' + ');
   const ini = md.des + (pgHas(d, 'Iniziativa Migliorata') ? 4 : 0);
@@ -814,6 +817,7 @@ function pgCalc(d){
     const add = (v, t) => { if (v) parti.push([v, t]); };
     add((sp && sp.skb[base]) || 0, 'razza');
     if (picc && n === 'Nascondersi') add(4, 'taglia Piccola');
+    { const fb = (pgFam35(d) || [])[11]; if (fb && fb[1] === n) add(fb[2], 'famiglio'); }
     for (const [t, l] of Object.entries(TAL_SK)) if (pgHas(d, t) && l.includes(n)) add(2, t);
     for (const [k, l] of Object.entries(SINERGIE)) if (gr(k) >= 5 && l.includes(n)) add(2, 'sinergia ' + k);
     if (pen && acp) add(acp * pen, 'penalità armatura');
@@ -1052,7 +1056,7 @@ function pgSheetView(){
     </div></div>`;
   // tiri salvezza
   out += `<div class="card"><h3>Tiri salvezza</h3><table class="pgt pgsk3"><thead><tr><th>Tiro salvezza</th><th>Base</th><th>Caratteristica</th><th>Automatici</th><th>Magici</th><th>Vari</th><th>Temporanei</th><th>Totale</th></tr></thead><tbody>
-    ${[['f', 'Tempra', 'cos'], ['r', 'Riflessi', 'des'], ['v', 'Volontà', 'sag']].map(([k, t, a]) => { const tal = k === 'f' && pgHas(d, 'Tempra Possente') || k === 'r' && pgHas(d, 'Riflessi Fulminei') || k === 'v' && pgHas(d, 'Volontà di Ferro') ? 2 : 0, auto = tal + R.tsExtra.grazia + R.tsExtra.fort;
+    ${[['f', 'Tempra', 'cos'], ['r', 'Riflessi', 'des'], ['v', 'Volontà', 'sag']].map(([k, t, a]) => { const tal = k === 'f' && pgHas(d, 'Tempra Possente') || k === 'r' && pgHas(d, 'Riflessi Fulminei') || k === 'v' && pgHas(d, 'Volontà di Ferro') ? 2 : 0, auto = tal + R.tsExtra.grazia + R.tsExtra.fort + (R.tsExtra.fam === k ? 2 : 0);
       return `<tr><td><b>${t}</b></td><td>${sgn(R.tsb[k])}</td><td class="muted">${PCARN[a].slice(0, 3)} ${sgn(R.md[a])}</td><td class="muted" style="font-size:14px">${auto ? sgn(auto) : ''}</td>
       <td>${pgIn(id, 'tsMag.' + k, (d.tsMag || {})[k] || 0, dis, `inputmode="numeric" aria-label="Bonus magici a ${t}" style="width:64px"`)}</td>
       <td>${pgIn(id, 'tsMisc.' + k, (d.tsMisc || {})[k] || 0, dis, `inputmode="numeric" aria-label="Bonus vari a ${t}" style="width:64px"`)}</td>
@@ -1126,6 +1130,7 @@ function pgSheetView(){
   feat.push(`<h4>Talenti (${tals.length}/${R.talN})</h4>${tals.map(t => pgFeat('t' + t, t, null, pgParas(PGD.talenti[t]) + (ed ? `<button class="sm" data-act="pgdelt" data-n="${esc(t)}">Togli</button>` : ''))).join('') || '<p class="muted" style="margin:0">Nessun talento scelto.</p>'}
     ${ed ? `<div style="margin-top:6px">${pgSel(id, '_addt', '', Object.keys(PGD.talenti).filter(t => !tals.includes(t)).sort((x, y) => x.localeCompare(y, 'it')), `Aggiungi un talento (${Object.keys(PGD.talenti).length - tals.length})…`, '')}</div>` : ''}
     <label>Altri talenti (non in elenco)</label>${pgTa(id, 'talTxt', d.talTxt, dis, 2)}`);
+  out += pgFamCard35(d, R, id, ed, dis);
   out += `<div class="card"><h3>Privilegi, tratti e talenti</h3><p class="muted" style="font-size:14px;margin-top:0">Talenti disponibili: uno al 1º livello e uno ogni 3 livelli${sp && sp.talExtra ? ', +1 umano' : ''}${R.cls.some(x => x.c.talBonus) ? ', più i talenti bonus di classe' : ''}.</p>${feat.join('')}</div>`;
   out += `<div class="pg2"><div class="card"><h3>Equipaggiamento</h3><div class="pgmon">${['mr', 'ma', 'mo', 'mp'].map(k => `<div><label>${k}</label>${n('monete.' + k, (d.monete || {})[k])}</div>`).join('')}</div>
     <label>Oggetti</label>${pgTa(id, 'equip', d.equip, dis, 6)}<label>Lingue</label>${pgIn(id, 'lingue', d.lingue, dis)}
@@ -1355,6 +1360,70 @@ function spInfo(nm){
 document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-act="spinfo"]'); if (!t) return; e.preventDefault(); e.stopPropagation(); spInfo(t.dataset.n); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('spxbox')) spxClose(); });
 if (!document.getElementById('spinfo-css')) document.head.insertAdjacentHTML('beforeend', `<style id="spinfo-css">.pgspn{all:unset;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.pgspn:hover{color:var(--brace,#b4471f)}.pgspn:focus-visible{outline:2px solid var(--brace,#b4471f);outline-offset:2px;border-radius:3px}#spxbox .spinfo table.sb{width:100%}<\/style>`);
+
+// ---------- Famiglio (3.5): mago e stregone. Dati SRD (Manuale del Giocatore e Manuale dei Mostri)
+// nome, inglese, taglia, velocità, CA base, attacco [danni, usa Des], For, Des, Cos, Sag, Car, bonus al padrone [testo, abilità, valore, ts, pf]
+const FAM35 = [
+ ['Pipistrello', 'Bat', 'Minuta', '1,5 m, volare 12 m (buona)', 16, null, 1, 15, 10, 14, 4, ['+3 ad Ascoltare', 'Ascoltare', 3], 'Vista cieca 6 m.'],
+ ['Gatto', 'Cat', 'Minuscola', '9 m', 14, ['2 artigli 1d2−4, morso 1d3−4'], 3, 15, 10, 12, 7, ['+3 a Muoversi Silenziosamente', 'Muoversi Silenziosamente', 3], 'Visione crepuscolare.'],
+ ['Falco', 'Hawk', 'Minuscola', '3 m, volare 18 m (media)', 17, ['artigli 1d4−2'], 6, 17, 10, 14, 6, ['+3 a Osservare in luce intensa (solo in quella condizione)'], 'Visione crepuscolare.'],
+ ['Lucertola', 'Lizard', 'Minuscola', '6 m, scalare 6 m', 14, ['morso 1d4−4'], 3, 15, 10, 12, 2, ['+3 a Scalare', 'Scalare', 3], 'Visione crepuscolare.'],
+ ['Gufo', 'Owl', 'Minuscola', '3 m, volare 12 m (media)', 17, ['artigli 1d4−3'], 4, 17, 10, 14, 4, ['+3 a Osservare nella penombra (solo in quella condizione)'], 'Visione crepuscolare; volo silenzioso.'],
+ ['Ratto', 'Rat', 'Minuscola', '4,5 m, scalare 4,5 m, nuotare 4,5 m', 14, ['morso 1d3−4'], 2, 15, 10, 12, 2, ['+2 ai tiri salvezza sulla Tempra', null, 0, 'f'], 'Fiuto.'],
+ ['Corvo', 'Raven', 'Minuscola', '3 m, volare 12 m (media)', 14, ['artigli 1d2−5'], 1, 15, 10, 14, 6, ['+3 a Valutare', 'Valutare', 3], 'Parla una lingua scelta dal padrone.'],
+ ['Vipera minuscola', 'Tiny Viper', 'Minuscola', '4,5 m, scalare 4,5 m, nuotare 4,5 m', 17, ['morso 1 + veleno (Tempra CD 10, 1d6 Cos iniziale e secondario)'], 4, 17, 11, 12, 2, ['+3 a Raggirare', 'Raggirare', 3], 'Fiuto.'],
+ ['Rospo', 'Toad', 'Minuta', '1,5 m', 15, null, 1, 12, 11, 14, 4, ['+3 punti ferita', null, 0, null, 3], 'Visione crepuscolare; anfibio.'],
+ ['Donnola', 'Weasel', 'Minuscola', '6 m, scalare 6 m', 14, ['morso 1d3−4 e aggrapparsi'], 3, 15, 10, 12, 5, ['+2 ai tiri salvezza sui Riflessi', null, 0, 'r'], 'Visione crepuscolare; fiuto.'],
+];
+// famigli migliorati (talento Migliorare Famiglio): nome, inglese, livello minimo, allineamento
+const FAM35M = [['Falco celestiale', 'Celestial Hawk', 3, 'Neutrale buono'], ['Vipera minuscola immonda', 'Fiendish Tiny Viper', 3, 'Neutrale malvagio'],
+ ['Elementale dell\'aria Piccolo', 'Small Air Elemental', 5, 'Neutrale'], ['Elementale della terra Piccolo', 'Small Earth Elemental', 5, 'Neutrale'], ['Elementale del fuoco Piccolo', 'Small Fire Elemental', 5, 'Neutrale'], ['Elementale dell\'acqua Piccolo', 'Small Water Elemental', 5, 'Neutrale'],
+ ['Lucertola elettrica', 'Shocker Lizard', 5, 'Neutrale'], ['Stirge', 'Stirge', 5, 'Neutrale'], ['Lavoratore formian', 'Formian Worker', 7, 'Legale neutrale'], ['Omuncolo', 'Homunculus', 7, 'Legale malvagio'],
+ ['Imp', 'Imp', 7, 'Legale malvagio'], ['Pseudodrago', 'Pseudodragon', 7, 'Neutrale buono'], ['Quasit', 'Quasit', 7, 'Caotico malvagio']];
+const famKey = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, "'").replace(/\s+/g, ' ').trim();
+function pgFamFind35(nm){
+  const k = famKey(nm); if (!k) return null;
+  const hit = l => l.find(x => famKey(x[0]) === k || famKey(x[1]) === k) || l.find(x => famKey(x[0]).startsWith(k) || famKey(x[1]).startsWith(k)) || l.find(x => famKey(x[0]).includes(k));
+  const a = hit(FAM35); if (a) return {base: a};
+  const m = hit(FAM35M); if (m) return {mig: m};
+  return null;
+}
+const pgFamLv35 = d => pgClassi(d).filter(x => x.n === 'Mago' || x.n === 'Stregone').reduce((s, x) => s + x.lv, 0);
+function pgFam35(d){ if (!d.famiglio || !pgFamLv35(d)) return null; const f = pgFamFind35(d.famiglio); return f && f.base ? f.base : null; }
+const FAMPROG = [[1, 1, 6, 'Allerta (al padrone, se il famiglio è a portata di braccio), eludere migliorato, condividere incantesimi, legame empatico'], [3, 2, 7, 'Consegnare incantesimi a contatto'], [5, 3, 8, 'Parlare con il padrone'], [7, 4, 9, 'Parlare con gli animali della sua specie'], [9, 5, 10, ''], [11, 6, 11, 'Resistenza agli incantesimi (livello del padrone + 5)'], [13, 7, 12, 'Scrutare sul famiglio (una volta al giorno)'], [15, 8, 13, ''], [17, 9, 14, ''], [19, 10, 15, '']];
+function pgFamCard35(d, R, id, ed, dis){
+  const lv = pgFamLv35(d); if (!lv && !d.famiglio) return '';
+  const f = pgFamFind35(d.famiglio), b = f && f.base, mg = f && f.mig;
+  const pr = FAMPROG.filter(x => x[0] <= Math.max(1, lv)), last = pr[pr.length - 1], na = last[1], int = last[2];
+  const mod = v => Math.floor((v - 10) / 2), szA = s => s === 'Minuta' ? 4 : 2;
+  let body = '';
+  if (b) {
+    const [n, en, tg, vel, ca, att, For, Des, Cos, Sag, Car, bon, note] = b;
+    const tsF = Math.max(R.tsb.f, 2) + mod(Cos), tsR = Math.max(R.tsb.r, 2) + mod(Des), tsV = Math.max(R.tsb.v, 0) + mod(Sag);
+    const at = R.bab + mod(Des) + szA(tg);
+    body = `<div class="pgstat" style="margin-top:8px">
+      <div><span>Animale</span><b style="font-size:17px">${esc(n)}</b><em>bestia magica ${esc(tg.toLowerCase())} · ${esc(en)}</em></div>
+      <div><span>Punti ferita</span><b>${Math.max(1, Math.floor(R.pf / 2))}</b><em>metà di quelli del padrone</em></div>
+      <div><span>Classe Armatura</span><b>${ca + na}</b><em>${ca} + ${na} armatura naturale</em></div>
+      <div><span>Velocità</span><b style="font-size:17px">${esc(vel)}</b></div>
+      <div><span>Attacco</span><b>${att ? sgn(at) : '—'}</b><em>${att ? esc(att[0]) + ' · Arma Accurata' : 'nessun attacco'}</em></div>
+      <div><span>Tiri salvezza</span><b style="font-size:17px">Temp ${sgn(tsF)} · Rifl ${sgn(tsR)} · Vol ${sgn(tsV)}</b><em>base migliore tra il suo e quello del padrone</em></div>
+      <div><span>Caratteristiche</span><b style="font-size:17px">For ${For} Des ${Des} Cos ${Cos} Int ${int} Sag ${Sag} Car ${Car}</b></div>
+      <div><span>Bonus al padrone</span><b style="font-size:17px">${esc(bon[0])}</b><em>${bon[1] || bon[3] || bon[4] ? 'già nella scheda' : 'da applicare a mano'}</em></div></div>
+      <p class="muted" style="font-size:14px;margin:8px 0 0">${esc(note)} Abilità: usa i gradi migliori tra i suoi e quelli del padrone. Bonus di attacco base: quello del padrone (${sgn(R.bab)}).</p>`;
+  } else if (mg) {
+    body = `<p style="margin:8px 0 0"><b>${esc(mg[0])}</b> <span class="muted">(${esc(mg[1])})</span> è un famiglio migliorato: serve il talento <b>Migliorare Famiglio</b>, livello da incantatore arcano ${mg[2]} o più${lv < mg[2] ? ` <b style="color:var(--brace)">(ora sei al ${lv}º)</b>` : ''} e allineamento entro un passo da ${esc(mg[3].toLowerCase())}. Le statistiche sono quelle della creatura nel Bestiario, con i miglioramenti della tabella sotto.</p>`;
+  } else if (d.famiglio) body = `<p class="muted" style="margin:8px 0 0">Non conosco «${esc(d.famiglio)}»: scrivi a mano le sue statistiche nelle note, oppure scegline uno dal menu.</p>`;
+  const opts = FAM35.map(x => `<option value="${esc(x[0])}">${esc(x[11][0])}</option>`).join('') + FAM35M.map(x => `<option value="${esc(x[0])}">Famiglio migliorato, dal ${x[2]}º livello</option>`).join('');
+  return `<div class="card"><h3>Famiglio</h3>
+    <div class="pgg4"><div><label for="${pgId(id, 'famiglio')}">Animale</label>${pgIn(id, 'famiglio', d.famiglio || '', dis, `list="famdl35" placeholder="Scrivi o scegli (es. gatto, corvo…)" autocomplete="off"`)}<datalist id="famdl35">${opts}</datalist></div>
+      <div><label for="${pgId(id, 'famNome')}">Nome del famiglio</label>${pgIn(id, 'famNome', d.famNome || '', dis, 'placeholder="Es. Ombra"')}</div>
+      <div><label>Livello del padrone</label><div style="font-weight:700;font-size:20px;padding-top:6px">${lv || '—'}</div></div></div>
+    ${!lv ? '<p class="muted" style="font-size:14px;margin:6px 0 0">Il famiglio è un privilegio di mago e stregone: i valori si calcolano dai loro livelli.</p>' : ''}
+    ${body}
+    ${lv ? `<details style="margin-top:10px"><summary>Capacità del famiglio al ${lv}º livello</summary><ul style="margin:6px 0 0;padding-left:20px">${pr.filter(x => x[3]).map(x => `<li><b>${x[0]}º:</b> ${esc(x[3])}</li>`).join('')}<li>Armatura naturale +${na}, Intelligenza ${int}.</li></ul></details>` : ''}
+    <p class="muted" style="font-size:13px;margin:8px 0 0">Famigli dall'SRD 3.5 (Manuale del Giocatore e Guida del Dungeon Master).</p></div>`;
+}
 // ---------- Scheda in PDF: riempie il modulo compilabile scelto dal giocatore (resta solo sul suo dispositivo)
 const PDF_SP5 = [["Spells 1014", "Spells 1016", "Spells 1017", "Spells 1018", "Spells 1019", "Spells 1020", "Spells 1021", "Spells 1022"], ["Spells 101014", "Spells 1015", "Spells 1023", "Spells 1024", "Spells 1025", "Spells 1026", "Spells 1027", "Spells 1028", "Spells 1029", "Spells 1030", "Spells 1031", "Spells 1032", "Spells 1033"], ["Spells 1046", "Spells 1034", "Spells 1035", "Spells 1036", "Spells 1037", "Spells 1038", "Spells 1039", "Spells 1040", "Spells 1041", "Spells 1042", "Spells 1043", "Spells 1044", "Spells 1045"], ["Spells 1048", "Spells 1047", "Spells 1049", "Spells 1050", "Spells 1051", "Spells 1052", "Spells 1053", "Spells 1054", "Spells 1055", "Spells 1056", "Spells 1057", "Spells 1058", "Spells 1059"], ["Spells 1061", "Spells 1060", "Spells 1062", "Spells 1063", "Spells 1064", "Spells 1065", "Spells 1066", "Spells 1067", "Spells 1068", "Spells 1069", "Spells 1070", "Spells 1071", "Spells 1072"], ["Spells 1074", "Spells 1073", "Spells 1075", "Spells 1076", "Spells 1077", "Spells 1078", "Spells 1079", "Spells 1080", "Spells 1081"], ["Spells 1083", "Spells 1082", "Spells 1084", "Spells 1085", "Spells 1086", "Spells 1087", "Spells 1088", "Spells 1089", "Spells 1090"], ["Spells 1092", "Spells 1091", "Spells 1093", "Spells 1094", "Spells 1095", "Spells 1096", "Spells 1097", "Spells 1098", "Spells 1099"], ["Spells 10101", "Spells 10100", "Spells 10102", "Spells 10103", "Spells 10104", "Spells 10105", "Spells 10106"], ["Spells 10108", "Spells 10107", "Spells 10109", "Spells 101010", "Spells 101011", "Spells 101012", "Spells 101013"]];
 const PDFK = 'tpl' + PGD.ed, PDFCHK = {'3.5': 'a1', '5': 'CharacterName', '5.5': 'Forza punti'}[PGD.ed];
