@@ -69,6 +69,10 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 .vrow>.vbtn{flex:0 0 auto}
 .vlist{list-style:none;margin:6px 0;padding:0}
 .vlist li{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid var(--line)}
+.vpgdrag .vav,.vpgdrag .nm{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.vghost{position:fixed;z-index:70;pointer-events:none;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#555 center/cover;border:3px solid var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;box-shadow:0 10px 24px rgba(0,0,0,.5);opacity:.92}
+.vghost.no{border-color:var(--bad);opacity:.6}
+#vtstage.vdrop{outline:3px dashed var(--gold);outline-offset:-3px}
 .vlist li.cur{background:rgba(240,138,75,.16);border-radius:8px}
 .vlist .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .vav{width:34px;height:34px;border-radius:50%;background:#555 center/cover;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;border:2px solid var(--tc,#d9b25a)}
@@ -840,7 +844,7 @@ function paneToken(){
   if (V.master) {
     const sulTav = new Set(Object.values(V.sc.tok).map(x => x.pg).filter(Boolean));
     const eroi = Object.entries(V.pg).filter(([id, d]) => d && (d.eroe || (d.riep && d.riep.eroe)));
-    h += `<h3>Eroi del gruppo</h3>${eroi.length ? `<ul class="vlist">${eroi.map(([id, d]) => `<li><span class="vav" style="${d.foto ? `background-image:url('${esc(d.foto)}')` : ''}">${d.foto ? '' : esc(((d.riep && d.riep.eroe) || d.eroe || '?').slice(0, 1))}</span><span class="nm">${esc((d.riep && d.riep.eroe) || d.eroe)}</span>${sulTav.has(id) ? '<span class="muted" style="font-size:13px">sulla mappa</span>' : `<button class="vbtn sm" data-v="addpg" data-id="${esc(id)}">＋ Metti</button>`}</li>`).join('')}</ul>${eroi.some(([id]) => !sulTav.has(id)) ? '<button class="vbtn sm" data-v="addallpg">＋ Metti tutti gli eroi</button>' : ''}` : '<p class="muted">Nessuna scheda personaggio in questa avventura.</p>'}
+    h += `<h3>Eroi del gruppo</h3>${eroi.length ? `${V.master && eroi.some(([id]) => !sulTav.has(id)) ? '<p class="muted" style="font-size:13px;margin:0 0 4px">Trascina un eroe sulla mappa per metterlo dove vuoi.</p>' : ''}<ul class="vlist">${eroi.map(([id, d]) => `<li${V.master && !sulTav.has(id) ? ` class="vpgdrag" data-pgdrag="${esc(id)}" title="Trascina l'eroe sulla mappa"` : ''}><span class="vav" style="${d.foto ? `background-image:url('${esc(d.foto)}')` : ''}">${d.foto ? '' : esc(((d.riep && d.riep.eroe) || d.eroe || '?').slice(0, 1))}</span><span class="nm">${esc((d.riep && d.riep.eroe) || d.eroe)}</span>${sulTav.has(id) ? '<span class="muted" style="font-size:13px">sulla mappa</span>' : `<button class="vbtn sm" data-v="addpg" data-id="${esc(id)}">＋ Metti</button>`}</li>`).join('')}</ul>${eroi.some(([id]) => !sulTav.has(id)) ? '<button class="vbtn sm" data-v="addallpg">＋ Metti tutti gli eroi</button>' : ''}` : '<p class="muted">Nessuna scheda personaggio in questa avventura.</p>'}
       <h3>Mostri dal Bestiario</h3>
       <div class="vrow"><div style="flex:3"><label for="vmq">Cerca</label><input id="vmq" list="vmlist" autocomplete="off" placeholder="Es. goblin" value="${esc(V.monQ)}"><datalist id="vmlist">${(MOSTRI[V.ed] || []).map(m => `<option value="${esc(m[0])}">`).join('')}</datalist></div><div style="flex:1"><label for="vmn">Quanti</label><input id="vmn" type="number" min="1" max="20" value="1" inputmode="numeric"></div></div>
       <div class="vrow" style="margin-top:6px"><button class="vbtn sm pri" data-v="addmon">＋ Aggiungi</button><label class="vbtn sm" style="margin:0;color:var(--ink);flex:0 0 auto"><input type="checkbox" id="vmh" style="width:auto;min-height:0"> nascosti</label></div>
@@ -932,8 +936,8 @@ function riduci(file, max, peso, quad){
   });
 }
 async function salvaImg(url){ const id = rid('i'); await V.db.doc('vttimg/' + id).set({d: url, t: Date.now()}); V.imgs[id] = url; return id; }
-async function aggiungiTok(t, n){
-  const G = geo(), r = $('#vtstage').getBoundingClientRect(), c = toCell(r.left + r.width / 2, r.top + r.height / 2);
+async function aggiungiTok(t, n, at){
+  const G = geo(), r = $('#vtstage').getBoundingClientRect(), c = at || toCell(r.left + r.width / 2, r.top + r.height / 2);
   const ids = []; n = Math.max(1, Math.min(20, n || 1));
   const occ = new Set(); for (const [k, x] of Object.entries(V.sc.tok)) { const q = tokPos(k, x), m = x.size || 1; for (let a = 0; a < m; a++) for (let b = 0; b < m; b++) occ.add((q.x + a) + ',' + (q.y + b)); }
   const libero = (sz) => { for (let r = 0; r < 40; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = c.x + dx, y = c.y + dy; if (x < 0 || y < 0 || x > G.cols - sz || y > G.rows - sz) continue; let ok = true; for (let a = 0; a < sz && ok; a++) for (let b = 0; b < sz; b++) if (occ.has((x + a) + ',' + (y + b))) { ok = false; break; } if (ok) return {x, y}; } return {x: Math.max(0, Math.min(G.cols - sz, c.x)), y: Math.max(0, Math.min(G.rows - sz, c.y))}; };
@@ -945,6 +949,30 @@ async function aggiungiTok(t, n){
   V.sel = ids[ids.length - 1]; drawTok(); drawSide(true); saveSc(); return ids;
 }
 
+// trascina un eroe dal pannello alla mappa
+document.addEventListener('pointerdown', e => {
+  const li = e.target.closest('[data-pgdrag]'); if (!li || e.target.closest('button') || !V.master || !V.sc || e.button > 0) return;
+  const id = li.dataset.pgdrag, d = V.pg[id]; if (!d) return;
+  const x0 = e.clientX, y0 = e.clientY; let g = null;
+  const sopra = (cx, cy) => { const st = $('#vtstage'), sd = $('#vtside'); if (!st) return false; const r = st.getBoundingClientRect(); if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return false; if (sd && !sd.hidden) { const q = sd.getBoundingClientRect(); if (cx >= q.left && cx <= q.right && cy >= q.top && cy <= q.bottom) return false; } return true; };
+  const mv = ev => {
+    if (!g) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return; const nm = (d.riep && d.riep.eroe) || d.eroe || '?'; g = document.createElement('div'); g.className = 'vghost'; if (d.foto) g.style.backgroundImage = `url('${d.foto.replace(/'/g, '%27')}')`; else g.textContent = nm.slice(0, 2).toUpperCase(); document.body.appendChild(g); }
+    ev.preventDefault(); g.style.left = ev.clientX + 'px'; g.style.top = ev.clientY + 'px';
+    const ok = sopra(ev.clientX, ev.clientY); g.classList.toggle('no', !ok); const st = $('#vtstage'); if (st) st.classList.toggle('vdrop', ok);
+  };
+  const up = async ev => {
+    removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    const st = $('#vtstage'); if (st) st.classList.remove('vdrop');
+    if (!g) return; g.remove();
+    if (ev.type !== 'pointerup' || !sopra(ev.clientX, ev.clientY)) return;
+    if (Object.values(V.sc.tok).some(x => x.pg === id)) { toast('Questo eroe è già sulla mappa.'); return; }
+    const G = geo(), c = toCell(ev.clientX, ev.clientY), cell = {x: Math.max(0, Math.min(G.cols - 1, c.x)), y: Math.max(0, Math.min(G.rows - 1, c.y))};
+    const n = Object.values(V.sc.tok).filter(x => x.pg).length;
+    await aggiungiTok({pg: id, owner: id.startsWith('m') ? '' : id, size: 1, col: COLORI[(n + 2) % COLORI.length]}, 1, cell);
+    toast(((d.riep && d.riep.eroe) || d.eroe || 'Eroe') + ' è sulla mappa.');
+  };
+  addEventListener('pointermove', mv, {passive: false}); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+});
 // ---------- eventi
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-v], [data-tool], [data-tab]'); if (!b || !document.getElementById('vroot') || !document.getElementById('vroot').contains(b)) return;
