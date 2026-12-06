@@ -78,9 +78,13 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 .vbanner{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(23,21,19,.92);border:1px solid var(--gold);border-radius:10px;padding:6px 12px;font-size:14px;z-index:5;max-width:90%;text-align:center}
 .vtoast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#26221d;border:1px solid var(--gold);border-radius:12px;padding:10px 16px;opacity:0;transition:.25s;z-index:100;max-width:90vw;pointer-events:none}
 .vtoast.on{opacity:1;transform:translateX(-50%)}
-.vzoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px;z-index:4}
+.vzoom{position:absolute;left:10px;bottom:10px;display:flex;flex-direction:column;gap:6px;z-index:4}
 .vzoom .vbtn{width:44px;justify-content:center;padding:0;font-size:20px}
 .vdrop{border:2px dashed var(--line);border-radius:12px;padding:12px;text-align:center;color:var(--soft)}
+.vtframe{position:absolute;left:0;top:0;outline:calc(2px * var(--iz,1)) dashed var(--acc);pointer-events:none}
+.vthandle{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;transform:scale(var(--iz,1));transform-origin:50% 50%;border-radius:50%;background:var(--acc);color:#1b130d;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;cursor:nwse-resize;box-shadow:0 2px 10px rgba(0,0,0,.6);touch-action:none;z-index:3}
+.vthandle b{position:absolute;right:100%;margin-right:8px;background:rgba(15,13,11,.9);color:var(--ink);font-size:14px;padding:2px 8px;border-radius:8px;white-space:nowrap}
+.vthandle:focus-visible{outline:3px solid #fff}
 .d3roll{position:absolute;inset:0;z-index:7;pointer-events:none}.d3roll>*{pointer-events:auto;cursor:pointer}
 .d3roll.d3via{opacity:0;transition:opacity .2s}
 .d3w{position:absolute;width:62px;height:62px;margin:-31px 0 0 -31px;perspective:500px;animation:d3in 1.25s cubic-bezier(.2,.8,.25,1) both}
@@ -239,7 +243,7 @@ function geo(){
   const sc = V.sc; if (!sc) return null;
   const g = sc.grid || {}, s = Math.max(10, Number(g.s) || 70), ox = Number(g.ox) || 0, oy = Number(g.oy) || 0;
   let W, H;
-  if (sc.map && sc.map.img && sc.map.w) { W = sc.map.w; H = sc.map.h; } else { W = ox + (sc.cols || 24) * s; H = oy + (sc.rows || 18) * s; }
+  if (sc.map && sc.map.img && sc.map.w) { const k = Number(sc.map.k) || 1; W = Math.round(sc.map.w * k); H = Math.round(sc.map.h * k); } else { W = ox + (sc.cols || 24) * s; H = oy + (sc.rows || 18) * s; }
   const cols = Math.max(1, Math.ceil((W - ox) / s)), rows = Math.max(1, Math.ceil((H - oy) / s));
   return {s, ox, oy, W, H, cols, rows};
 }
@@ -278,7 +282,7 @@ function drawWorld(){
   w.style.width = G.W + 'px'; w.style.height = G.H + 'px';
   w.innerHTML = `${img ? `<img class="map" src="${img}" width="${G.W}" height="${G.H}" alt="">` : sc.map && sc.map.img ? `<div class="blank" style="left:0;top:0;width:${G.W}px;height:${G.H}px"></div>` : `<div class="blank" style="left:${G.ox}px;top:${G.oy}px;width:${G.cols * G.s}px;height:${G.rows * G.s}px"></div>`}
     <svg width="${G.W}" height="${G.H}" aria-hidden="true"><path d="${lines.join('')}" stroke="${esc(g.col || '#000')}" stroke-opacity="${Number(g.op ?? 0.4)}" stroke-width="${Math.max(1, G.s / 50)}" fill="none"/></svg>
-    <div id="vttoks"></div><canvas id="vtfog"></canvas><svg id="vtmeas" width="${G.W}" height="${G.H}" aria-hidden="true"></svg><div id="vtmlab"></div>`;
+    <div id="vttoks"></div><canvas id="vtfog"></canvas><svg id="vtmeas" width="${G.W}" height="${G.H}" aria-hidden="true"></svg><div id="vtmlab"></div>${V.master && img && V.tab === 'scena' ? `<div class="vtframe" style="width:${G.W}px;height:${G.H}px"></div><div class="vthandle" style="left:${G.W}px;top:${G.H}px" role="slider" tabindex="0" aria-label="Dimensione della mappa" aria-valuemin="10" aria-valuemax="800" aria-valuenow="${Math.round((Number(sc.map.k) || 1) * 100)}" aria-valuetext="${Math.round((Number(sc.map.k) || 1) * 1000) / 10} per cento"><span>⤡</span><b>${Math.round((Number(sc.map.k) || 1) * 1000) / 10}%</b></div>` : ''}`;
   drawFog(); drawTok(); camApply();
 }
 function drawFog(){
@@ -307,10 +311,10 @@ function drawTok(){
   }
   L.innerHTML = out.join('');
 }
-function camApply(){ const w = $('#vtworld'); if (w) w.style.transform = `translate(${V.cam.x}px,${V.cam.y}px) scale(${V.cam.z})`; }
+function camApply(){ const w = $('#vtworld'); if (w) { w.style.transform = `translate(${V.cam.x}px,${V.cam.y}px) scale(${V.cam.z})`; w.style.setProperty('--iz', 1 / V.cam.z); } }
 function centra(){
   const st = $('#vtstage'), G = geo(); if (!st || !G) return;
-  const r = st.getBoundingClientRect(); const z = Math.min(r.width / G.W, r.height / G.H) * 0.95 || 1;
+  const r = st.getBoundingClientRect(); const z = Math.min(r.width / G.W, r.height / G.H) * (V.master && V.tab === "scena" ? 0.88 : 0.95) || 1;
   V.cam = {z, x: (r.width - G.W * z) / 2, y: (r.height - G.H * z) / 2}; camApply();
 }
 function zoomAt(f, sx, sy){
@@ -361,6 +365,7 @@ function bindStage(){
     if (!V.sc) return;
     st.setPointerCapture(e.pointerId); P.set(e.pointerId, {x: e.clientX, y: e.clientY});
     if (P.size === 2) { const [a, b] = [...P.values()]; pinch = {d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, cam: {...V.cam}}; act = null; if (V.drag) { V.drag = null; drawTok(); drawMeas(null); } return; }
+    if (e.target.closest('.vthandle') && V.master) { act = 'resize'; V.rsT = 0; return; }
     const tk = e.target.closest('.vtok');
     if (V.tool === 'muovi' && tk) {
       const id = tk.dataset.tok, t = V.sc.tok[id]; V.sel = id; drawSide();
@@ -378,6 +383,7 @@ function bindStage(){
     if (pinch && P.size >= 2) { const [a, b] = [...P.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, r = st.getBoundingClientRect();
       const z = Math.max(0.08, Math.min(6, pinch.cam.z * d / pinch.d)), k = z / pinch.cam.z;
       V.cam = {z, x: (mx - r.left) - ((pinch.mx - r.left) - pinch.cam.x) * k, y: (my - r.top) - ((pinch.my - r.top) - pinch.cam.y) * k}; camApply(); return; }
+    if (act === 'resize') { const w = toWorld(e.clientX, e.clientY), m = V.sc.map; m.k = Math.round(Math.max(0.1, Math.min(8, (w.x / m.w + w.y / m.h) / 2)) * 1000) / 1000; if (!V.rsT) V.rsT = requestAnimationFrame(() => { V.rsT = 0; drawWorld(); }); return; }
     if (act === 'pan') { V.cam.x += e.clientX - prev.x; V.cam.y += e.clientY - prev.y; camApply(); return; }
     if (act === 'drag' && V.drag) { const G = geo(), c = toCell(e.clientX, e.clientY), n = Math.max(1, (V.sc.tok[V.drag.id] || {}).size || 1);
       const p = {x: Math.max(0, Math.min(G.cols - n, c.x - V.drag.off.x)), y: Math.max(0, Math.min(G.rows - n, c.y - V.drag.off.y))};
@@ -390,11 +396,13 @@ function bindStage(){
     if (pinch) { if (P.size < 2) pinch = null; return; }
     if (act === 'drag' && V.drag) { const {id, p, moved} = V.drag; V.drag = null; drawMeas(null); if (moved) muoviTok(id, p); else { drawTok(); if (!V.side) { V.tab = 'token'; toggleSide(true); drawSide(); } } }
     else if (act === 'pan' && e.target.closest && e.target.closest('.vtok') && !V.side) { V.tab = 'token'; toggleSide(true); drawSide(); }
+    if (act === 'resize') { saveSc(); drawWorld(); drawSide(true); }
     if (act === 'fog' && V.fogA) { V.sc.fog.r = fogStr(V.fogA); V.fogA = null; saveSc(); }
     act = null;
   };
   st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
   st.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('.vthandle') && V.master && V.sc && V.sc.map && V.sc.map.img) { const d = {ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1}[e.key]; if (!d) return; e.preventDefault(); V.sc.map.k = Math.round(Math.max(0.1, Math.min(8, (Number(V.sc.map.k) || 1) + d * (e.shiftKey ? 0.05 : 0.005))) * 1000) / 1000; saveSc(); drawWorld(); drawSide(true); setTimeout(() => { const h = $('.vthandle'); if (h) h.focus(); }, 0); return; }
     const tk = e.target.closest && e.target.closest('.vtok'); if (!tk) return;
     const id = tk.dataset.tok, t = V.sc.tok[id]; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); V.sel = id; drawTok(); drawSide(); if (!V.side) toggleSide(true); return; }
     const d = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key]; if (!d || !t || !puoMuovere(t)) return;
@@ -554,7 +562,9 @@ function paneScena(){
     ${(V.main.scenes || []).length > 1 ? `<button class="vbtn sm" data-v="delsc" style="margin-top:8px;color:var(--bad)">${V.delSc ? 'Conferma: elimina la scena' : '🗑 Elimina la scena'}</button>` : ''}
     <h3>Mappa</h3>
     <label class="vdrop" style="display:block;cursor:pointer;color:var(--ink)">🖼 ${sc.map && sc.map.img ? 'Cambia l\'immagine della mappa' : 'Carica l\'immagine della mappa'}<input type="file" accept="image/*" data-up="map" class="vsr"><span class="muted" style="display:block;font-size:13px">JPG, PNG o WebP: la riduco da sola per il salvataggio.</span></label>
-    ${sc.map && sc.map.img ? '<button class="vbtn sm" data-v="nomap" style="margin-top:6px">Togli l\'immagine</button>' : `<div class="vrow"><div><label for="vgc">Colonne</label><input id="vgc" type="number" inputmode="numeric" data-g="cols" value="${sc.cols || 24}"></div><div><label for="vgr">Righe</label><input id="vgr" type="number" inputmode="numeric" data-g="rows" value="${sc.rows || 18}"></div></div>`}
+    ${sc.map && sc.map.img ? `<label for="vmk">Dimensione della mappa</label><div class="vrow"><button class="vbtn sm" data-v="mk" data-d="-1" aria-label="Rimpicciolisci la mappa dell'1%">−</button><div style="position:relative"><input id="vmk" type="number" inputmode="decimal" step="0.5" min="10" max="800" data-mk="1" value="${Math.round((Number(sc.map.k) || 1) * 1000) / 10}" style="padding-right:28px"><span class="muted" style="position:absolute;right:10px;top:9px">%</span></div><button class="vbtn sm" data-v="mk" data-d="1" aria-label="Ingrandisci la mappa dell'1%">+</button><button class="vbtn sm" data-v="mk" data-d="0">100%</button></div>
+      <p class="muted" style="font-size:13px;margin:6px 0 0">Oppure trascina la maniglia ⤡ nell'angolo in basso a destra della mappa: si allunga insieme in larghezza e altezza, senza deformarsi. Serve a far combaciare i quadretti disegnati con la griglia.</p>
+      <button class="vbtn sm" data-v="nomap" style="margin-top:6px">Togli l'immagine</button>` : `<div class="vrow"><div><label for="vgc">Colonne</label><input id="vgc" type="number" inputmode="numeric" data-g="cols" value="${sc.cols || 24}"></div><div><label for="vgr">Righe</label><input id="vgr" type="number" inputmode="numeric" data-g="rows" value="${sc.rows || 18}"></div></div>`}
     <h3>Griglia</h3>
     <div class="vrow"><div><label for="vgs">Quadretto (px)</label><input id="vgs" type="number" inputmode="decimal" step="0.5" data-g="s" value="${g.s ?? 70}"></div><div><label for="vgx">Spost. X</label><input id="vgx" type="number" inputmode="decimal" step="0.5" data-g="ox" value="${g.ox ?? 0}"></div><div><label for="vgy">Spost. Y</label><input id="vgy" type="number" inputmode="decimal" step="0.5" data-g="oy" value="${g.oy ?? 0}"></div></div>
     <div class="vrow" style="margin-top:6px"><button class="vbtn sm" data-v="gs" data-d="-1">Quadretto −</button><button class="vbtn sm" data-v="gs" data-d="1">Quadretto +</button></div>
@@ -607,7 +617,7 @@ async function aggiungiTok(t, n){
 // ---------- eventi
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-v], [data-tool], [data-tab]'); if (!b || !document.getElementById('vroot') || !document.getElementById('vroot').contains(b)) return;
-  if (b.dataset.tab) { V.tab = b.dataset.tab; V.delAsk = V.delSc = null; drawSide(); return; }
+  if (b.dataset.tab) { const prima = V.tab; V.tab = b.dataset.tab; V.delAsk = V.delSc = null; drawSide(); if ((prima === 'scena') !== (V.tab === 'scena')) drawWorld(); return; }
   if (b.dataset.tool) { V.tool = b.dataset.tool; document.querySelectorAll('[data-tool]').forEach(x => { const on = x.dataset.tool === V.tool; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); const st = $('#vtstage'); st.classList.toggle('ruler', V.tool === 'righello'); st.classList.toggle('fog', V.tool === 'nebbia'); if (V.tool !== 'righello') drawMeas(null);
     if (V.tool === 'nebbia' && !(V.sc && V.sc.fog && V.sc.fog.on)) { toast('Attiva prima la nebbia nella scheda Scena.'); V.tab = 'scena'; toggleSide(true); drawSide(); } return; }
   const v = b.dataset.v, sc = V.sc, t = V.sel && sc && sc.tok[V.sel];
@@ -630,6 +640,7 @@ document.addEventListener('click', async e => {
   if (v === 'newsc') { const id = rid('s'), nome = 'Scena ' + ((V.main.scenes || []).length + 1); try { await V.db.doc('vttsc/' + V.K + '_' + id).set(nuovaScena(nome)); } catch (er) { toast(errMsg(er)); return; } V.main.scenes = [...(V.main.scenes || []), {id, nome}]; V.view = id; await saveMain(); scegliScena(); V.tab = 'scena'; drawSide(); return; }
   if (v === 'rensc') { const n = ($('#vscn').value || '').trim(); const x = scIdx(); if (!n || !x) return; x.nome = n; sc.nome = n; await saveMain(); saveSc(); drawTit(); toast('Scena rinominata.'); return; }
   if (v === 'delsc') { if (!V.delSc) { V.delSc = true; drawSide(); return; } V.delSc = null; const id = V.sid; V.main.scenes = (V.main.scenes || []).filter(x => x.id !== id); if (V.main.scene === id) V.main.scene = V.main.scenes[0].id; V.view = V.main.scene; try { await V.db.doc('vttsc/' + V.K + '_' + id).delete(); } catch (_) {} await saveMain(); scegliScena(); return; }
+  if (v === 'mk' && sc && sc.map && sc.map.img) { const d = Number(b.dataset.d); sc.map.k = d === 0 ? 1 : Math.round(Math.max(0.1, Math.min(8, (Number(sc.map.k) || 1) + d / 100)) * 1000) / 1000; saveSc(); drawWorld(); drawSide(true); return; }
   if (v === 'nomap') { sc.map = {img: '', w: 0, h: 0}; saveSc(); drawWorld(); drawSide(); return; }
   if (v === 'gs') { sc.grid.s = Math.max(10, Number(sc.grid.s || 70) + Number(b.dataset.d)); saveSc(); drawWorld(); drawSide(); return; }
   if (v === 'fogm') { V.fogMode = Number(b.dataset.m); drawSide(); return; }
@@ -679,6 +690,7 @@ document.addEventListener('change', async e => {
   if (el.dataset.v === 'd3on') { try { localStorage.setItem('vtt-d3', el.checked ? '1' : '0'); } catch (_) {} if (!el.checked) document.querySelectorAll('.d3roll').forEach(x => x.remove()); return; }
   if (!V.master) return;
   if (el.dataset.f && t) { const k = el.dataset.f; let v = el.value; if (k === 'size') v = Number(v); if (k === 'hpMax') { v = Number(v) || undefined; if (t.hp == null || t.hp > v) t.hp = v; } if (k === 'owner' && v && !Object.keys(V.pg).includes(v)) v = ''; t[k] = v; saveSc(); drawTok(); return; }
+  if (el.dataset.mk && sc && sc.map) { sc.map.k = Math.round(Math.max(0.1, Math.min(8, (Number(el.value) || 100) / 100)) * 1000) / 1000; saveSc(); drawWorld(); return; }
   if (el.dataset.iv != null) { V.main.init.list[Number(el.dataset.iv)].v = el.value === '' ? '' : Number(el.value); await saveMain(); return; }
   if (el.dataset.g && sc) { const k = el.dataset.g; let v = el.type === 'checkbox' ? el.checked : el.value; if (['s', 'ox', 'oy', 'op'].includes(k)) v = Number(v) || 0; if (k === 's') v = Math.max(10, v);
     if (k === 'cols' || k === 'rows') { sc[k] = Math.max(1, Math.min(200, Number(v) || 1)); } else sc.grid[k] = v; saveSc(); drawWorld(); return; }
