@@ -817,11 +817,11 @@ function paneDadi(){
 function paneScena(){
   if (!V.main) return '';
   const sc = V.sc, G = geo(), g = (sc && sc.grid) || {};
-  let h = `<h3 style="margin-top:4px">Scene</h3><ul class="vlist">${(V.main.scenes || []).map(x => `<li><span class="nm">${x.id === V.main.scene ? '▶ ' : ''}${esc(x.nome)}${x.id === V.main.scene ? ' <span class="muted" style="font-size:13px">(la vedono i giocatori)</span>' : ''}</span>${x.id !== V.sid ? `<button class="vbtn sm" data-v="apri" data-id="${esc(x.id)}">Apri</button>` : '<span class="muted" style="font-size:13px">aperta</span>'}</li>`).join('')}</ul>
+  let h = `<h3 style="margin-top:4px">Scene</h3><ul class="vlist">${(V.main.scenes || []).map(x => `<li><span class="nm">${x.id === V.main.scene ? '▶ ' : ''}${esc(x.nome)}${x.id === V.main.scene ? ' <span class="muted" style="font-size:13px">(la vedono i giocatori)</span>' : ''}</span>${x.id !== V.sid ? `<button class="vbtn sm" data-v="apri" data-id="${esc(x.id)}">Apri</button>` : '<span class="muted" style="font-size:13px">aperta</span>'}<button class="vbtn sm" data-v="delsc" data-id="${esc(x.id)}" style="color:var(--bad)" aria-label="Elimina la scena ${esc(x.nome)}">${V.delSc === x.id ? 'Conferma eliminazione' : '🗑'}</button></li>`).join('')}</ul>
     <div class="vrow"><button class="vbtn sm" data-v="newsc">＋ Nuova scena</button>${V.sid !== V.main.scene ? '<button class="vbtn sm pri" data-v="mostra">Mostra ai giocatori</button>' : ''}</div>`;
   if (!sc) return h;
   h += `<label for="vscn">Nome della scena</label><div class="vrow"><input id="vscn" value="${esc(scIdx() ? scIdx().nome : '')}"><button class="vbtn sm" data-v="rensc">Rinomina</button></div>
-    ${(V.main.scenes || []).length > 1 ? `<button class="vbtn sm" data-v="delsc" style="margin-top:8px;color:var(--bad)">${V.delSc ? 'Conferma: elimina la scena' : '🗑 Elimina la scena'}</button>` : ''}
+    <button class="vbtn sm" data-v="delsc" data-id="${esc(V.sid)}" style="margin-top:8px;color:var(--bad)">${V.delSc === V.sid ? 'Conferma: elimina la scena' : '🗑 Elimina questa scena'}</button>
     <h3>Mappa</h3>
     <label class="vdrop" style="display:block;cursor:pointer;color:var(--ink)">🖼 ${sc.map && sc.map.img ? 'Cambia l\'immagine della mappa' : 'Carica l\'immagine della mappa'}<input type="file" accept="image/*" data-up="map" class="vsr"><span class="muted" style="display:block;font-size:13px">JPG, PNG o WebP: la riduco da sola per il salvataggio.</span></label>
     ${sc.map && sc.map.img ? `<label for="vmk">Dimensione della mappa</label><div class="vrow"><button class="vbtn sm" data-v="mk" data-d="-1" aria-label="Rimpicciolisci la mappa dell'1%">−</button><div style="position:relative"><input id="vmk" type="number" inputmode="decimal" step="0.5" min="10" max="800" data-mk="1" value="${Math.round((Number(sc.map.k) || 1) * 1000) / 10}" style="padding-right:28px"><span class="muted" style="position:absolute;right:10px;top:9px">%</span></div><button class="vbtn sm" data-v="mk" data-d="1" aria-label="Ingrandisci la mappa dell'1%">+</button><button class="vbtn sm" data-v="mk" data-d="0">100%</button></div>
@@ -914,7 +914,18 @@ document.addEventListener('click', async e => {
   if (v === 'apri') { V.view = b.dataset.id; scegliScena(); drawTit(); drawSide(); return; }
   if (v === 'newsc') { const id = rid('s'), nome = 'Scena ' + ((V.main.scenes || []).length + 1); try { await V.db.doc('vttsc/' + V.K + '_' + id).set(nuovaScena(nome)); } catch (er) { toast(errMsg(er)); return; } V.main.scenes = [...(V.main.scenes || []), {id, nome}]; V.view = id; await saveMain(); scegliScena(); V.tab = 'scena'; drawSide(); return; }
   if (v === 'rensc') { const n = ($('#vscn').value || '').trim(); const x = scIdx(); if (!n || !x) return; x.nome = n; sc.nome = n; await saveMain(); saveSc(); drawTit(); toast('Scena rinominata.'); return; }
-  if (v === 'delsc') { if (!V.delSc) { V.delSc = true; drawSide(); return; } V.delSc = null; const id = V.sid; V.main.scenes = (V.main.scenes || []).filter(x => x.id !== id); if (V.main.scene === id) V.main.scene = V.main.scenes[0].id; V.view = V.main.scene; try { await V.db.doc('vttsc/' + V.K + '_' + id).delete(); } catch (_) {} await saveMain(); scegliScena(); return; }
+  if (v === 'delsc') {
+    const id = b.dataset.id || V.sid;
+    if (V.delSc !== id) { V.delSc = id; drawSide(); clearTimeout(V.delScT); V.delScT = setTimeout(() => { if (V.delSc === id) { V.delSc = null; drawSide(); } }, 5000); return; }
+    V.delSc = null; const nome = ((V.main.scenes || []).find(x => x.id === id) || {}).nome || 'la scena';
+    let resto = (V.main.scenes || []).filter(x => x.id !== id);
+    if (!resto.length) { const nid = rid('s'); try { await V.db.doc('vttsc/' + V.K + '_' + nid).set(nuovaScena('Scena 1')); } catch (er) { toast(errMsg(er)); return; } resto = [{id: nid, nome: 'Scena 1'}]; }
+    V.main.scenes = resto;
+    if (V.main.scene === id) V.main.scene = resto[0].id;
+    if (V.sid === id || V.view === id) V.view = V.main.scene;
+    try { await V.db.doc('vttsc/' + V.K + '_' + id).delete(); } catch (_) {}
+    await saveMain(); scegliScena(); drawSide(); toast('Scena «' + nome + '» eliminata.'); return;
+  }
   if (v === 'mk' && sc && sc.map && sc.map.img) { const d = Number(b.dataset.d); sc.map.k = d === 0 ? 1 : Math.round(Math.max(0.1, Math.min(8, (Number(sc.map.k) || 1) + d / 100)) * 1000) / 1000; saveSc(); drawWorld(); drawSide(true); return; }
   if (v === 'nomap') { sc.map = {img: '', w: 0, h: 0}; saveSc(); drawWorld(); drawSide(); return; }
   if (v === 'gs') { sc.grid.s = Math.max(10, Number(sc.grid.s || 70) + Number(b.dataset.d)); saveSc(); drawWorld(); drawSide(); return; }
