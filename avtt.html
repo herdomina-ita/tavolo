@@ -239,7 +239,8 @@ const tokPos = (id, t) => {
   if (t.owner) { const d = V.pv[t.owner]; const m = d && d.mv && d.mv[id]; if (m && m.sc === V.sid && m.ts > p.ts) p = m; }
   return p;
 };
-const fogArr = () => { const G = geo(), r = (V.sc.fog && V.sc.fog.r) || ''; const a = new Uint8Array(G.cols * G.rows); for (let i = 0; i < a.length && i < r.length; i++) a[i] = r.charCodeAt(i) === 49 ? 1 : 0; return a; };
+const fogArr = () => { const a = fogArrS(); if (V.fogVis && V.fogVis.length === a.length) for (let i = 0; i < a.length; i++) if (V.fogVis[i]) a[i] = 1; return a; };
+const fogArrS = () => { const G = geo(), r = (V.sc.fog && V.sc.fog.r) || ''; const a = new Uint8Array(G.cols * G.rows); for (let i = 0; i < a.length && i < r.length; i++) a[i] = r.charCodeAt(i) === 49 ? 1 : 0; return a; };
 const fogStr = a => { let s = ''; for (let i = 0; i < a.length; i++) s += a[i] ? '1' : '0'; return s.replace(/0+$/, ''); };
 function tokSize(sz){ sz = String(sz || '').toLowerCase(); return /colossal/.test(sz) ? 4 : /mastodont|gargantu|enorm.*\+|gigant/.test(sz) ? 4 : /enorm|huge/.test(sz) ? 3 : /grand|large/.test(sz) ? 2 : 1; }
 function dist(a, b){
@@ -285,6 +286,7 @@ function drawFog(){
 }
 function drawTok(){
   const L = $('#vttoks'); if (!L || !V.sc) return; const G = geo();
+  if (calcFogVis()) drawFog();
   const fog = V.sc.fog && V.sc.fog.on ? fogArr() : null;
   const turno = curTurnTok();
   const out = []; calcLuce(); if (lightOn()) drawLuce(); else { const lc = $('#vtlight'); if (lc) lc.style.display = 'none'; }
@@ -370,7 +372,7 @@ function bindStage(){
       const a = snapMuro(w.x, w.y); V.wdraw = [a[0], a[1], a[0], a[1]]; act = 'wall'; drawMuri(); return; }
     if (e.target.closest && e.target.closest('.vtdoor') && V.master) { const i = Number(e.target.closest('.vtdoor').dataset.door); const m = V.sc.muri[i]; if (m) { m[5] = m[5] ? 0 : 1; saveSc(); drawMuri(); drawTok(); toast(m[5] ? 'Porta aperta' : 'Porta chiusa'); } act = null; return; }
     if (V.tool === 'righello') { const c = toCell(e.clientX, e.clientY); act = 'ruler'; V.meas = {a: c, b: c}; drawMeas(c, c); return; }
-    if (V.tool === 'nebbia' && V.master && V.sc.fog && V.sc.fog.on) { act = 'fog'; V.fogA = fogArr(); paintFog(e); return; }
+    if (V.tool === 'nebbia' && V.master && V.sc.fog && V.sc.fog.on) { act = 'fog'; V.fogA = fogArrS(); paintFog(e); return; }
     act = 'pan'; if (V.sel && !tk) { V.sel = ''; drawTok(); drawSide(); }
     st.dataset.px = e.clientX; st.dataset.py = e.clientY;
   });
@@ -489,6 +491,40 @@ function osservatori(){
   let L = V.master && !V.sc.luce.anteprima ? [] : T.filter(([, t]) => !V.master && t.owner && t.owner === V.uid);
   if (!L.length) L = T.filter(([, t]) => t.pg);
   return L;
+}
+// esplorazione: le caselle che gli eroi vedono ora (luce che portano, scurovisione, muri)
+const fogAuto = () => !!(V.sc && V.sc.fog && V.sc.fog.on && V.sc.fog.auto !== false);
+function calcFogVis(){
+  if (!fogAuto()) { const c = !!V.fogVis; V.fogVis = null; V.fogKey = ''; return c; }
+  const G = geo(), T = Object.entries(V.sc.tok || {}), eroi = T.filter(([, t]) => (t.pg || t.owner) && !t.hid);
+  const modo = lightOn() ? (V.sc.luce.modo || 'buio') : 'nebbia';
+  const key = [G.cols, G.rows, G.s, G.ox, G.oy, modo, JSON.stringify(V.sc.muri || []), T.map(([id, t]) => { const c = tokCenter(id, t), v = tokVis(t); return id + ':' + Math.round(c[0]) + ',' + Math.round(c[1]) + ':' + [v.dv, v.ll, v.lb, v.ld, t.size || 1, t.pg || t.owner ? 1 : 0, t.hid ? 1 : 0].join(','); }).join('|')].join('#');
+  if (key === V.fogKey) return false;
+  V.fogKey = key; const a = new Uint8Array(G.cols * G.rows); V.fogVis = a;
+  if (!eroi.length) return true;
+  const S = segmenti(), poly = {}, pg = (id, x, y) => poly[id] || (poly[id] = visPoly(x, y, S));
+  const luci = T.map(([id, t]) => ({id, t, v: tokVis(t)})).filter(x => x.v.ld > 0 || x.v.lb > 0).map(x => { const [lx, ly] = tokCenter(x.id, x.t); return {x: lx, y: ly, rd: m2px(Math.max(x.v.lb, x.v.ld)), poly: pg(x.id, lx, ly)}; });
+  for (const [id, t] of eroi) {
+    const [vx, vy] = tokCenter(id, t), v = tokVis(t), P = pg(id, vx, vy), n = Math.max(1, t.size || 1), kk = v.ll ? 2 : 1;
+    // senza luce né scurovisione vede almeno le caselle accanto
+    const base = (n / 2 + 1) * G.s, dv = v.dv ? m2px(v.dv) : 0;
+    const rMax = modo === 'luce' || modo === 'penombra' ? Infinity : Math.max(base, dv, ...luci.map(l => Math.hypot(l.x - vx, l.y - vy) + l.rd * kk));
+    const c0 = Math.max(0, Math.floor((vx - G.ox - rMax) / G.s)), c1 = Math.min(G.cols - 1, Math.floor((vx - G.ox + rMax) / G.s)), r0 = Math.max(0, Math.floor((vy - G.oy - rMax) / G.s)), r1 = Math.min(G.rows - 1, Math.floor((vy - G.oy + rMax) / G.s));
+    for (let cy = r0; cy <= r1; cy++) for (let cx = c0; cx <= c1; cx++) {
+      const i = cy * G.cols + cx; if (a[i]) continue;
+      const x = G.ox + (cx + 0.5) * G.s, y = G.oy + (cy + 0.5) * G.s, d = Math.hypot(x - vx, y - vy);
+      if (d <= n / 2 * G.s + 1) { a[i] = 1; continue; }
+      if (!inPoly(x, y, P)) continue;
+      if (modo === 'luce' || modo === 'penombra' || d <= base || (dv && d <= dv)) { a[i] = 1; continue; }
+      for (const l of luci) if (Math.hypot(x - l.x, y - l.y) <= l.rd * kk && inPoly(x, y, l.poly)) { a[i] = 1; break; }
+    }
+  }
+  // il Master salva quello che è stato esplorato: resta scoperto anche quando l'eroe se ne va
+  if (V.master) {
+    const st = fogArrS(); let nuovo = false; for (let i = 0; i < a.length; i++) if (a[i] && !st[i]) { nuovo = true; break; }
+    if (nuovo) { clearTimeout(V.fogSaveT); V.fogSaveT = setTimeout(() => { if (!V.sc || !V.sc.fog || !V.fogVis) return; const s2 = fogArrS(); if (V.fogVis.length === s2.length) for (let i = 0; i < s2.length; i++) if (V.fogVis[i]) s2[i] = 1; V.sc.fog.r = fogStr(s2); saveSc(); }, V.drag ? 1200 : 500); }
+  }
+  return true;
 }
 function calcLuce(){
   if (!lightOn()) { V.LS = null; return null; }
@@ -847,6 +883,8 @@ function paneScena(){
     <h3>Nebbia di guerra</h3>
     <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-v="fogon" ${sc.fog && sc.fog.on ? 'checked' : ''} style="width:auto;min-height:0"> Attiva la nebbia</label>
     ${sc.fog && sc.fog.on ? `<p class="muted" style="font-size:13px">Scegli lo strumento 🌫️ Nebbia in alto e passa sulla mappa: tu vedi la nebbia trasparente, i giocatori nera.</p>
+      <label style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input type="checkbox" data-v="fogauto" ${sc.fog.auto !== false ? 'checked' : ''} style="width:auto;min-height:0"> Gli eroi rivelano la nebbia mentre esplorano</label>
+      ${sc.fog.auto !== false ? `<p class="muted" style="font-size:13px">Ogni eroe scopre le caselle che vede: con la luce che porta (torcia, lanterna…), con la scurovisione e la visione crepuscolare, fermandosi ai muri e alle porte chiuse. Senza luce vede solo le caselle accanto. Quello che è stato esplorato resta scoperto. Se la scena è illuminata, attiva «Luce e linea di vista» con Luce piena: allora vedono fin dove arriva lo sguardo.</p>` : ''}
       <div class="vrow"><button class="vbtn sm ${V.fogMode === 1 ? 'on' : ''}" data-v="fogm" data-m="1">Rivela</button><button class="vbtn sm ${V.fogMode === 0 ? 'on' : ''}" data-v="fogm" data-m="0">Nascondi</button>
       <select data-v="brush" aria-label="Pennello" style="flex:0 0 110px">${[1, 3, 5, 9].map(b => `<option value="${b}" ${V.brush === b ? 'selected' : ''}>Pennello ${b}</option>`).join('')}</select></div>
       <div class="vrow" style="margin-top:6px"><button class="vbtn sm" data-v="fogall" data-m="1">Rivela tutto</button><button class="vbtn sm" data-v="fogall" data-m="0">Copri tutto</button></div>` : ''}`;
@@ -984,6 +1022,7 @@ document.addEventListener('change', async e => {
   if (el.dataset.iv != null) { V.main.init.list[Number(el.dataset.iv)].v = el.value === '' ? '' : Number(el.value); await saveMain(); return; }
   if (el.dataset.g && sc) { const k = el.dataset.g; let v = el.type === 'checkbox' ? el.checked : el.value; if (['s', 'ox', 'oy', 'op'].includes(k)) v = Number(v) || 0; if (k === 's') v = Math.max(10, v);
     if (k === 'cols' || k === 'rows') { sc[k] = Math.max(1, Math.min(200, Number(v) || 1)); } else sc.grid[k] = v; saveSc(); drawWorld(); return; }
+  if (el.dataset.v === 'fogauto' && sc && sc.fog) { sc.fog.auto = el.checked; V.fogKey = ''; saveSc(); drawFog(); drawTok(); drawSide(); return; }
   if (el.dataset.v === 'fogon' && sc) { sc.fog = sc.fog || {on: false, r: ''}; sc.fog.on = el.checked; saveSc(); drawFog(); drawTok(); drawSide(); return; }
   if (el.dataset.v === 'snap' && sc) { sc.snap = el.checked; saveSc(); return; }
   if (el.dataset.v === 'nomi' && sc) { sc.nomi = el.checked; saveSc(); return; }
