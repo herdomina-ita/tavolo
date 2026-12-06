@@ -13,6 +13,10 @@ button{cursor:pointer}
 .vbtn{min-height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .vbtn:hover{border-color:var(--gold)}
 .vbtn.on{background:var(--acc);border-color:var(--acc);color:#1b130d;font-weight:700}
+.vinv{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:18px}
+.vinv .box{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:20px;width:min(480px,100%);color:var(--ink)}
+.vinv h2{margin:0 0 8px;font-size:21px}.vinv input{width:100%;min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);padding:0 10px;font-size:14px;margin:8px 0}
+.vinv ol{margin:10px 0;padding-left:20px;color:var(--soft);font-size:14px;line-height:1.5}
 .vbtn.pri{background:var(--acc);border-color:var(--acc);color:#1b130d;font-weight:700}
 .vbtn.sm{min-height:32px;padding:0 9px;font-size:14px}
 .vbtn:focus-visible,.vtok:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -124,6 +128,22 @@ const errMsg = e => (e && (e.code === 'invalid_argument' || e.code === 'permissi
   let k = null; try { k = JSON.parse(ss.get('vtt-k') || 'null'); } catch (_) {}
   if (k && k.ed && k.avv) entra(k); else scegliEd();
 })();
+const TAVOLO_URL = 'https://herdomina-ita.github.io/tavolo/';
+function linkInvito(){ return TAVOLO_URL + '?vtt=' + encodeURIComponent([V.ed, V.avv, V.avvNome || ''].join('~')); }
+function invita(){
+  const old = $('#vinv'); if (old) old.remove(); V.invBack = document.activeElement;
+  const d = document.createElement('div'); d.className = 'vinv'; d.id = 'vinv';
+  d.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="vinvt"><h2 id="vinvt">Invita i giocatori</h2>
+    <p class="muted" style="margin:0">Manda questo collegamento ai giocatori (WhatsApp, messaggio, email): aprendolo entrano direttamente in questa sessione, <b>${esc(V.avvNome || 'Avventura')}</b> · ${esc(EDN[V.ed] || '')}.</p>
+    <label for="vinvl" class="sr" style="position:absolute;left:-9999px">Collegamento di invito</label><input id="vinvl" readonly value="${esc(linkInvito())}">
+    <div class="vrow"><button class="vbtn pri" data-v="invcopia">📋 Copia il collegamento</button>${navigator.share ? '<button class="vbtn" data-v="invshare">📤 Condividi</button>' : ''}<button class="vbtn" data-v="invchiudi">Chiudi</button></div>
+    <ol><li>Il giocatore apre il collegamento da telefono, tablet o computer.</li><li>Accede con il suo account Google e, solo la prima volta, scrive la password del gruppo.</li><li>Entra nel tavolo: vede la scena che stai mostrando e muove i suoi token.</li></ol>
+    <p class="muted" style="font-size:13px;margin:0">Il collegamento non dà i poteri da Master e senza la password del gruppo non si vede niente.</p></div>`;
+  $('#vroot').appendChild(d);
+  d.addEventListener('click', e => { if (e.target === d) { d.remove(); if (V.invBack) V.invBack.focus(); } });
+  d.addEventListener('keydown', e => { if (e.key === 'Escape') { d.remove(); if (V.invBack) V.invBack.focus(); } });
+  const i = d.querySelector('#vinvl'); i.addEventListener('focus', () => i.select()); d.querySelector('[data-v="invcopia"]').focus();
+}
 function vaiMenu(){ ss.set('vtt-k', null); ss.set('tavolo-ed', null); location.hash = ''; location.reload(); }
 function scegliEd(){
   $('#vroot').innerHTML = `<div class="vstart"><div class="vrow" style="justify-content:space-between"><h1 style="flex:1">Comincia l'avventura</h1><button class="vbtn" data-v="menu" style="flex:0 0 auto">← Menu</button></div>
@@ -149,7 +169,7 @@ function entra(k){
       <div class="vttools" role="toolbar" aria-label="Strumenti">
         <button class="vbtn sm" data-tool="muovi" aria-pressed="true">✋<span class="lbl"> Muovi</span></button>
         <button class="vbtn sm" data-tool="righello" aria-pressed="false">📏<span class="lbl"> Righello</span></button>
-        ${V.master ? '<button class="vbtn sm" data-tool="nebbia" aria-pressed="false">🌫️<span class="lbl"> Nebbia</span></button><button class="vbtn sm" data-tool="muri" aria-pressed="false">🧱<span class="lbl"> Muri</span></button>' : ''}
+        ${V.master ? '<button class="vbtn sm" data-tool="nebbia" aria-pressed="false">🌫️<span class="lbl"> Nebbia</span></button><button class="vbtn sm" data-tool="muri" aria-pressed="false">🧱<span class="lbl"> Muri</span></button><button class="vbtn sm" data-v="invita" aria-haspopup="dialog">🔗<span class="lbl"> Invita</span></button>' : ''}
         <button class="vbtn sm" data-v="centra" aria-label="Centra la mappa">⤢<span class="lbl"> Centra</span></button>
         <button class="vbtn sm" data-v="side" aria-expanded="${V.side}" aria-controls="vtside">☰<span class="lbl"> Pannello</span></button>
       </div>
@@ -937,6 +957,10 @@ document.addEventListener('click', async e => {
   const hpIn = v === 'hp' ? Number(($('#vhpv') || {}).value) : 0;
   { const ae = document.activeElement, pn = $('#vtpane'); if (ae && pn && pn.contains(ae) && ae !== b && ae.blur) ae.blur(); }
   if (v === 'menu') return vaiMenu();
+  if (v === 'invita') { invita(); return; }
+  if (v === 'invchiudi') { const d = $('#vinv'); if (d) d.remove(); if (V.invBack) V.invBack.focus(); return; }
+  if (v === 'invcopia') { const i = $('#vinvl'); try { await navigator.clipboard.writeText(i.value); toast('Collegamento copiato: mandalo ai giocatori.'); } catch (_) { i.select(); document.execCommand && document.execCommand('copy'); toast('Collegamento selezionato: copialo e mandalo ai giocatori.'); } return; }
+  if (v === 'invshare') { try { await navigator.share({title: 'Il tavolo del Master', text: 'Entra nella sessione «' + (V.avvNome || EDN[V.ed]) + '»:', url: $('#vinvl').value}); } catch (_) {} return; }
   if (v === 'ed') return scegliAvv(b.dataset.ed);
   if (v === 'edback') return scegliEd();
   if (v === 'avv') return entra({ed: b.dataset.ed, avv: b.dataset.id, nome: b.dataset.nome});
