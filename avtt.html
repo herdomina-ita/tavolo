@@ -256,7 +256,7 @@ const fogArr = () => { const G = geo(), r = (V.sc.fog && V.sc.fog.r) || ''; cons
 const fogStr = a => { let s = ''; for (let i = 0; i < a.length; i++) s += a[i] ? '1' : '0'; return s.replace(/0+$/, ''); };
 function tokSize(sz){ sz = String(sz || '').toLowerCase(); return /colossal/.test(sz) ? 4 : /mastodont|gargantu|enorm.*\+|gigant/.test(sz) ? 4 : /enorm|huge/.test(sz) ? 3 : /grand|large/.test(sz) ? 2 : 1; }
 function dist(a, b){
-  const dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y), mx = Math.max(dx, dy), mn = Math.min(dx, dy);
+  const dx = Math.round(Math.abs(a.x - b.x)), dy = Math.round(Math.abs(a.y - b.y)), mx = Math.max(dx, dy), mn = Math.min(dx, dy);
   const q = V.ed === '35' ? mx + Math.floor(mn / 2) : mx;
   return {q, m: (q * 1.5).toLocaleString('it-IT', {maximumFractionDigits: 1})};
 }
@@ -303,7 +303,7 @@ function drawTok(){
   for (const [id, t] of Object.entries(V.sc.tok || {})) {
     if (t.hid && !V.master) continue;
     const p = V.drag && V.drag.id === id ? V.drag.p : tokPos(id, t), n = Math.max(1, t.size || 1);
-    if (fog && !V.master && t.owner !== V.uid) { let vis = false; for (let dx = 0; dx < n && !vis; dx++) for (let dy = 0; dy < n; dy++) if (fog[(p.y + dy) * G.cols + (p.x + dx)]) { vis = true; break; } if (!vis) continue; }
+    if (fog && !V.master && t.owner !== V.uid) { let vis = false; for (let cx = Math.floor(p.x); cx < Math.ceil(p.x + n) && !vis; cx++) for (let cy = Math.floor(p.y); cy < Math.ceil(p.y + n); cy++) if (cx >= 0 && cy >= 0 && cx < G.cols && fog[cy * G.cols + cx]) { vis = true; break; } if (!vis) continue; }
     const hp = tokHp(t), img = tokImg(t), nm = tokNome(t);
     const showHp = hp && hp.max && (V.master || hp.pg || t.owner === V.uid);
     const pct = hp && hp.max ? Math.max(0, Math.min(100, hp.cur / hp.max * 100)) : 0;
@@ -324,6 +324,7 @@ function zoomAt(f, sx, sy){
 }
 const toWorld = (cx, cy) => { const r = $('#vtstage').getBoundingClientRect(); return {x: (cx - r.left - V.cam.x) / V.cam.z, y: (cy - r.top - V.cam.y) / V.cam.z}; };
 const toCell = (cx, cy) => { const G = geo(), w = toWorld(cx, cy); return {x: Math.floor((w.x - G.ox) / G.s), y: Math.floor((w.y - G.oy) / G.s)}; };
+const toCellF = (cx, cy) => { const G = geo(), w = toWorld(cx, cy); return {x: (w.x - G.ox) / G.s, y: (w.y - G.oy) / G.s}; };
 function drawMeas(a, b){
   const sv = $('#vtmeas'), lab = $('#vtmlab'); if (!sv) return;
   if (!a) { sv.innerHTML = ''; lab.innerHTML = ''; return; }
@@ -369,7 +370,7 @@ function bindStage(){
     const tk = e.target.closest('.vtok');
     if (V.tool === 'muovi' && tk) {
       const id = tk.dataset.tok, t = V.sc.tok[id]; V.sel = id; drawSide();
-      if (t && puoMuovere(t)) { const p0 = tokPos(id, t), c = toCell(e.clientX, e.clientY); V.drag = {id, o: {x: p0.x, y: p0.y}, p: {x: p0.x, y: p0.y}, off: {x: c.x - p0.x, y: c.y - p0.y}, moved: false}; act = 'drag'; }
+      if (t && puoMuovere(t)) { const p0 = tokPos(id, t), c = toCellF(e.clientX, e.clientY); V.drag = {id, o: {x: p0.x, y: p0.y}, p: {x: p0.x, y: p0.y}, off: {x: c.x - p0.x, y: c.y - p0.y}, moved: false}; act = 'drag'; }
       else act = 'pan';
       drawTok(); return;
     }
@@ -385,8 +386,8 @@ function bindStage(){
       V.cam = {z, x: (mx - r.left) - ((pinch.mx - r.left) - pinch.cam.x) * k, y: (my - r.top) - ((pinch.my - r.top) - pinch.cam.y) * k}; camApply(); return; }
     if (act === 'resize') { const w = toWorld(e.clientX, e.clientY), m = V.sc.map; m.k = Math.round(Math.max(0.1, Math.min(8, (w.x / m.w + w.y / m.h) / 2)) * 1000) / 1000; if (!V.rsT) V.rsT = requestAnimationFrame(() => { V.rsT = 0; drawWorld(); }); return; }
     if (act === 'pan') { V.cam.x += e.clientX - prev.x; V.cam.y += e.clientY - prev.y; camApply(); return; }
-    if (act === 'drag' && V.drag) { const G = geo(), c = toCell(e.clientX, e.clientY), n = Math.max(1, (V.sc.tok[V.drag.id] || {}).size || 1);
-      const p = {x: Math.max(0, Math.min(G.cols - n, c.x - V.drag.off.x)), y: Math.max(0, Math.min(G.rows - n, c.y - V.drag.off.y))};
+    if (act === 'drag' && V.drag) { const G = geo(), c = toCellF(e.clientX, e.clientY), n = Math.max(1, (V.sc.tok[V.drag.id] || {}).size || 1), sn = V.sc.snap ? Math.round : (v => Math.round(v * 100) / 100);
+      const p = {x: sn(Math.max(0, Math.min(G.cols - n, c.x - V.drag.off.x))), y: sn(Math.max(0, Math.min(G.rows - n, c.y - V.drag.off.y)))};
       if (p.x !== V.drag.p.x || p.y !== V.drag.p.y) { V.drag.p = p; V.drag.moved = true; drawTok(); drawMeas(V.drag.o, p); } return; }
     if (act === 'ruler') { const c = toCell(e.clientX, e.clientY); V.meas.b = c; drawMeas(V.meas.a, c); return; }
     if (act === 'fog') paintFog(e);
@@ -570,6 +571,7 @@ function paneScena(){
     <div class="vrow" style="margin-top:6px"><button class="vbtn sm" data-v="gs" data-d="-1">Quadretto −</button><button class="vbtn sm" data-v="gs" data-d="1">Quadretto +</button></div>
     <p class="muted" style="font-size:13px">Allinea la griglia al disegno della mappa: cambia la misura del quadretto e lo spostamento finché le linee combaciano. ${G ? `Ora: ${G.cols} × ${G.rows} quadretti.` : ''}</p>
     <div class="vrow"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" data-g="show" ${g.show !== false ? 'checked' : ''} style="width:auto;min-height:0"> Mostra la griglia</label><div><label for="vgo">Intensità</label><input id="vgo" type="range" min="0.05" max="1" step="0.05" data-g="op" value="${g.op ?? 0.4}"></div><div><label for="vgk">Colore</label><input id="vgk" type="color" data-g="col" value="${esc(g.col || '#000000')}" style="padding:2px;min-height:40px"></div></div>
+    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-v="snap" ${sc.snap ? 'checked' : ''} style="width:auto;min-height:0"> Aggancia i token alla griglia (se tolto si muovono liberi)</label>
     <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-v="nomi" ${sc.nomi === false ? '' : 'checked'} style="width:auto;min-height:0"> Nomi dei token visibili ai giocatori</label>
     <h3>Nebbia di guerra</h3>
     <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-v="fogon" ${sc.fog && sc.fog.on ? 'checked' : ''} style="width:auto;min-height:0"> Attiva la nebbia</label>
@@ -695,6 +697,7 @@ document.addEventListener('change', async e => {
   if (el.dataset.g && sc) { const k = el.dataset.g; let v = el.type === 'checkbox' ? el.checked : el.value; if (['s', 'ox', 'oy', 'op'].includes(k)) v = Number(v) || 0; if (k === 's') v = Math.max(10, v);
     if (k === 'cols' || k === 'rows') { sc[k] = Math.max(1, Math.min(200, Number(v) || 1)); } else sc.grid[k] = v; saveSc(); drawWorld(); return; }
   if (el.dataset.v === 'fogon' && sc) { sc.fog = sc.fog || {on: false, r: ''}; sc.fog.on = el.checked; saveSc(); drawFog(); drawTok(); drawSide(); return; }
+  if (el.dataset.v === 'snap' && sc) { sc.snap = el.checked; saveSc(); return; }
   if (el.dataset.v === 'nomi' && sc) { sc.nomi = el.checked; saveSc(); return; }
   if (el.dataset.v === 'brush') { V.brush = Number(el.value) || 1; return; }
 });
