@@ -473,7 +473,7 @@ function drawTok(){
     const hp = tokHp(t), img = tokImg(t), nm = tokNome(t);
     const showHp = hp && hp.max && (V.master || hp.pg || t.owner === V.uid);
     const pct = hp && hp.max ? Math.max(0, Math.min(100, hp.cur / hp.max * 100)) : 0;
-    out.push(`<div class="vtok${t.hid ? ' hid' : ''}${V.sel === id ? ' sel' : ''}${turno === id ? ' turn' : ''}" data-tok="${esc(id)}" tabindex="0" role="button" aria-label="${esc(nm)}${hp ? `, punti ferita ${hp.cur} su ${hp.max}` : ''}" style="--tc:${esc(t.col || '#d9b25a')};left:${G.ox + p.x * G.s + 3}px;top:${G.oy + p.y * G.s + 3}px;width:${n * G.s - 6}px;height:${n * G.s - 6}px;font-size:${Math.max(10, n * G.s * 0.32)}px;${img ? `background-image:url('${img}')` : ''}">${img ? '' : esc(nm.trim().slice(0, 2).toUpperCase())}${showHp ? `<span class="hp"><i style="width:${pct}%;background:${pct > 50 ? '#5fbf4f' : pct > 25 ? '#e0b43c' : '#e2604a'}"></i></span>` : ''}${condIcons(t, n * G.s - 6)}${V.sc.nomi === false && !V.master ? '' : `<span class="lab">${esc(nm)}${showHp ? ` · ${hp.cur}/${hp.max}` : ''}</span>`}</div>`);
+    out.push(`<div class="vtok${t.hid ? ' hid' : ''}${V.sel === id ? ' sel' : ''}${turno === id ? ' turn' : ''}" data-tok="${esc(id)}" tabindex="0" role="button" aria-label="${esc(nm)}${showHp ? `, punti ferita ${hp.cur} su ${hp.max}` : ''}" style="--tc:${esc(t.col || '#d9b25a')};left:${G.ox + p.x * G.s + 3}px;top:${G.oy + p.y * G.s + 3}px;width:${n * G.s - 6}px;height:${n * G.s - 6}px;font-size:${Math.max(10, n * G.s * 0.32)}px;${img ? `background-image:url('${img}')` : ''}">${img ? '' : esc(nm.trim().slice(0, 2).toUpperCase())}${showHp ? `<span class="hp"><i style="width:${pct}%;background:${pct > 50 ? '#5fbf4f' : pct > 25 ? '#e0b43c' : '#e2604a'}"></i></span>` : ''}${condIcons(t, n * G.s - 6)}${V.sc.nomi === false && !V.master ? '' : `<span class="lab">${esc(nm)}${showHp ? ` · ${hp.cur}/${hp.max}` : ''}</span>`}</div>`);
     if (V.master && (t.el || !t.pg) && V.sel === id && !(V.drag && V.drag.id === id)) out.push(`<button class="vtelbtn" data-v="hid" style="left:${G.ox + (p.x + n / 2) * G.s}px;top:${G.oy + p.y * G.s - 6}px">${t.hid ? '👁 Rendi visibile' : '🙈 Rendi invisibile'}</button>`);
   }
   L.innerHTML = out.join('');
@@ -981,7 +981,7 @@ function paneToken(){
   let h = '';
   const t = V.sel && V.sc.tok[V.sel];
   if (t) {
-    const hp = tokHp(t), nm = tokNome(t), canHp = V.master || (t.pg && t.pg === V.uid);
+    const hp0 = tokHp(t), hp = hp0 && (V.master || hp0.pg || t.owner === V.uid) ? hp0 : null, nm = tokNome(t), canHp = V.master || (t.pg && t.pg === V.uid);
     h += `<h3 style="margin-top:4px">${esc(nm)}</h3>`;
     if (V.master && (t.el || !t.pg)) h += `<p class="muted" style="margin:-4px 0 6px;font-size:14px">${t.hid ? '🙈 Invisibile ai giocatori' : '👁 Visibile ai giocatori'}</p><button class="vbtn ${t.hid ? 'pri' : ''}" data-v="hid" style="width:100%;justify-content:center;margin-bottom:8px">${t.hid ? '👁 Rendi visibile' : '🙈 Rendi invisibile'}</button>`;
     { const d = t.pg && V.pg[t.pg]; if (d && d.vh) { const sub = [d.specie, d.classe, d.mov ? 'Movimento ' + String(d.mov).replace('.', ',') + ' m' : ''].filter(Boolean).join(' · '); h += `<p class="muted" style="margin:-4px 0 6px;font-size:14px">${esc(sub)}${V.master ? ` <button class="vbtn sm" data-v="vhedit" data-id="${esc(t.pg)}" style="min-height:30px;margin-left:4px">✎ Modifica eroe</button>` : ''}</p>`; } }
