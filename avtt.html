@@ -73,6 +73,11 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 .vghost{position:fixed;z-index:70;pointer-events:none;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#555 center/cover;border:3px solid var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;box-shadow:0 10px 24px rgba(0,0,0,.5);opacity:.92}
 .vghost.no{border-color:var(--bad);opacity:.6}
 #vtstage.vdrop{outline:3px dashed var(--gold);outline-offset:-3px}
+#vtebar{display:flex;gap:10px;align-items:center;overflow-x:auto;padding:8px 12px 6px;background:var(--pan);border-bottom:1px solid var(--line)}#vtebar[hidden]{display:none}
+#vtebar .eltit{font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--soft);text-transform:uppercase;margin-right:4px}
+.velb{flex:0 0 auto;width:84px;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;color:var(--ink);padding:3px;border-radius:12px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-weight:700;font-size:14px}
+.velb:hover,.velb:focus-visible{background:var(--pan2)}.velb img{width:58px;height:58px;display:block;pointer-events:none}
+.vtelbtn{position:absolute;transform:translate(-50%,-100%);z-index:5;white-space:nowrap;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--gold);background:rgba(15,13,11,.94);color:var(--ink);font-weight:700;font-size:calc(14px * var(--iz,1));box-shadow:0 4px 12px rgba(0,0,0,.5)}
 #vtcbar{display:flex;gap:6px;overflow-x:auto;padding:8px 10px 6px;background:var(--pan);border-bottom:1px solid var(--line);scrollbar-width:thin}#vtcbar[hidden]{display:none}
 .vcnd{flex:0 0 auto;width:74px;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--ink);padding:2px;border-radius:10px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .vcnd:hover,.vcnd:focus-visible{background:var(--pan2)}
@@ -158,6 +163,44 @@ const CONDIZ = [
   ['Affaticato', '😓', '#7a6a5a', 'Fatigued (3.5)'], ['Esausto', '🫠', '#6a5a4a', 'Exhausted (3.5)'], ['Morente', '🩸', '#9a2a2a', 'Dying'], ['Stabile', '🩹', '#5f8a7a', 'Stable'],
   ['Inerme', '🫳', '#6a6a6a', 'Helpless (3.5)'], ['Volo', '🪽', '#4f8aa8', 'Flying'], ['Sanguinante', '🔴', '#a82a2a', 'Bleeding']
 ];
+// elementi del Master: entrano nascosti ai giocatori
+const ELEM = {
+  trappola: ['Trappola', '#4fd1a5', '<path d="M50 34 L66 62 H34 Z" fill="none" stroke="C" stroke-width="3.2" stroke-linejoin="round"/><path d="M50 43 V53" stroke="C" stroke-width="3.4" stroke-linecap="round"/><circle cx="50" cy="57.5" r="1.9" fill="C"/>'],
+  tesoro: ['Tesoro', '#e0a070', '<path d="M36 46 Q36 36 50 36 Q64 36 64 46 Z" fill="none" stroke="C" stroke-width="3" stroke-linejoin="round"/><rect x="36" y="46" width="28" height="17" rx="2.5" fill="none" stroke="C" stroke-width="3"/><path d="M36 51 H64" stroke="C" stroke-width="2.4"/><rect x="47" y="48" width="6" height="7" rx="1.2" fill="C"/>'],
+  evento: ['Evento', '#b48cff', '<path d="M50 33 L54.5 45.5 L67 46 L57 54 L60.5 66 L50 59 L39.5 66 L43 54 L33 46 L45.5 45.5 Z" fill="none" stroke="C" stroke-width="3" stroke-linejoin="round"/>'],
+  png: ['PNG', '#6fb6ff', '<circle cx="50" cy="43" r="7.5" fill="none" stroke="C" stroke-width="3"/><path d="M36 66 Q36 53 50 53 Q64 53 64 66" fill="none" stroke="C" stroke-width="3" stroke-linecap="round"/>']
+};
+const ELIMG = {};
+function elImg(k){
+  if (ELIMG[k]) return ELIMG[k]; const e = ELEM[k]; if (!e) return '';
+  const c = e[1], svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="50%" cy="42%" r="60%"><stop offset="0" stop-color="#22343f"/><stop offset="1" stop-color="#0f171d"/></radialGradient></defs>
+    <circle cx="50" cy="50" r="48" fill="url(#g)"/><circle cx="50" cy="50" r="44" fill="none" stroke="${c}" stroke-opacity=".55" stroke-width="1.2"/><circle cx="50" cy="6" r="2.2" fill="${c}"/><circle cx="50" cy="94" r="2.2" fill="${c}"/>
+    <circle cx="50" cy="50" r="25" fill="${c}" fill-opacity=".1" stroke="${c}" stroke-opacity=".7" stroke-width="1.4"/>${e[2].replace(/C/g, c)}</svg>`;
+  return (ELIMG[k] = 'data:image/svg+xml,' + encodeURIComponent(svg));
+}
+function ebarHtml(){ return '<span class="eltit">Elementi</span>' + Object.entries(ELEM).map(([k, e]) => `<button type="button" class="velb" data-elem="${k}" title="${e[0]}: trascinalo sulla mappa (entra nascosto ai giocatori)"><img src="${elImg(k)}" alt=""><span>${e[0]}</span></button>`).join(''); }
+async function addElem(k, cell){
+  const e = ELEM[k]; if (!e || !V.sc) return; const num = Object.values(V.sc.tok).filter(x => x.el === k).length;
+  await aggiungiTok({n: e[0], el: k, hid: true, size: 1, col: e[1], num}, 1, cell);
+  const f = k === 'trappola'; toast(e[0] + (f ? ' aggiunta, nascosta' : ' aggiunto, nascosto') + ' ai giocatori. ' + (f ? 'Toccala per renderla visibile.' : 'Toccalo per renderlo visibile.'));
+}
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('[data-elem]'); if (!b || !V.master || !V.sc || e.button > 0) return;
+  const k = b.dataset.elem, x0 = e.clientX, y0 = e.clientY; let g = null;
+  const sopra = (cx, cy) => { const st = $('#vtstage'), sd = $('#vtside'); if (!st) return false; const r = st.getBoundingClientRect(); if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return false; if (sd && !sd.hidden) { const q = sd.getBoundingClientRect(); if (cx >= q.left && cx <= q.right && cy >= q.top && cy <= q.bottom) return false; } return true; };
+  const mv = ev => {
+    if (!g) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return; g = document.createElement('img'); g.src = elImg(k); g.className = 'vghost'; g.style.border = '0'; g.style.background = 'none'; document.body.appendChild(g); }
+    ev.preventDefault(); g.style.left = ev.clientX + 'px'; g.style.top = ev.clientY + 'px'; const ok = sopra(ev.clientX, ev.clientY); g.style.opacity = ok ? '.95' : '.45'; const st = $('#vtstage'); if (st) st.classList.toggle('vdrop', ok);
+  };
+  const up = async ev => {
+    removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    const st = $('#vtstage'); if (st) st.classList.remove('vdrop');
+    if (!g) { if (ev.type === 'pointerup') await addElem(k); return; }
+    g.remove(); if (ev.type !== 'pointerup' || !sopra(ev.clientX, ev.clientY)) return;
+    const G = geo(), c = toCell(ev.clientX, ev.clientY); await addElem(k, {x: Math.max(0, Math.min(G.cols - 1, c.x)), y: Math.max(0, Math.min(G.rows - 1, c.y))});
+  };
+  addEventListener('pointermove', mv, {passive: false}); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+});
 const CONDMAP = Object.fromEntries(CONDIZ.map(c => [c[0].toLowerCase(), c]));
 const condList = t => String(t.cond || '').split(',').map(x => x.trim()).filter(Boolean);
 const condInfo = n => CONDMAP[n.toLowerCase()] || [n, '•', '#7a6f60', ''];
@@ -243,6 +286,7 @@ function entra(k){
       <div class="tit" id="vtit"></div>
       <div class="vttools" role="toolbar" aria-label="Strumenti">
         <button class="vbtn sm" data-tool="muovi" aria-pressed="true">✋<span class="lbl"> Muovi</span></button>
+        ${V.master ? `<button class="vbtn sm ${V.ebar ? 'on' : ''}" data-v="ebar" aria-expanded="${!!V.ebar}" aria-controls="vtebar">🧰<span class="lbl"> Elementi</span></button>` : ''}
         ${V.master ? `<button class="vbtn sm ${V.cbar ? 'on' : ''}" data-v="cbar" aria-expanded="${!!V.cbar}" aria-controls="vtcbar">🌀<span class="lbl"> Condizioni</span></button>` : ''}
         <button class="vbtn sm" data-tool="righello" aria-pressed="false">📏<span class="lbl"> Righello</span></button>
         ${V.master ? '<button class="vbtn sm" data-tool="nebbia" aria-pressed="false">🌫️<span class="lbl"> Nebbia</span></button><button class="vbtn sm" data-tool="muri" aria-pressed="false">🧱<span class="lbl"> Muri</span></button><button class="vbtn sm" data-v="invita" aria-haspopup="dialog">🔗<span class="lbl"> Invita</span></button>' : ''}
@@ -250,6 +294,7 @@ function entra(k){
         <button class="vbtn sm" data-v="side" aria-expanded="${V.side}" aria-controls="vtside">☰<span class="lbl"> Pannello</span></button>
       </div>
     </header>
+    <div id="vtebar" ${V.ebar && V.master ? '' : 'hidden'} role="toolbar" aria-label="Elementi: trascinali sulla mappa">${V.master ? ebarHtml() : ''}</div>
     <div id="vtcbar" ${V.cbar && V.master ? '' : 'hidden'} role="toolbar" aria-label="Condizioni: trascinale su un token">${V.master ? cbarHtml() : ''}</div>
     <div class="vtmain">
       <div id="vtstage" aria-label="Mappa"><div id="vtworld"></div><div id="vtban"></div>
@@ -384,7 +429,7 @@ function tokHp(t){
   return null;
 }
 const tokNome = t => (t.pg && V.pg[t.pg] && ((V.pg[t.pg].riep && V.pg[t.pg].riep.eroe) || V.pg[t.pg].eroe)) || t.n || 'Token';
-const tokImg = t => (t.pg && V.pg[t.pg] && V.pg[t.pg].foto) || (t.img && V.imgs[t.img]) || (t.mimg ? ((window.PV_MAPS && window.PV_MAPS['mimg/' + t.mimg + '.webp']) || 'mimg/' + t.mimg + '.webp') : '');
+const tokImg = t => (t.el && !t.img && elImg(t.el)) || (t.pg && V.pg[t.pg] && V.pg[t.pg].foto) || (t.img && V.imgs[t.img]) || (t.mimg ? ((window.PV_MAPS && window.PV_MAPS['mimg/' + t.mimg + '.webp']) || 'mimg/' + t.mimg + '.webp') : '');
 const puoMuovere = t => V.master || (t.owner && t.owner === V.uid);
 
 // ---------- disegno
@@ -429,6 +474,7 @@ function drawTok(){
     const showHp = hp && hp.max && (V.master || hp.pg || t.owner === V.uid);
     const pct = hp && hp.max ? Math.max(0, Math.min(100, hp.cur / hp.max * 100)) : 0;
     out.push(`<div class="vtok${t.hid ? ' hid' : ''}${V.sel === id ? ' sel' : ''}${turno === id ? ' turn' : ''}" data-tok="${esc(id)}" tabindex="0" role="button" aria-label="${esc(nm)}${hp ? `, punti ferita ${hp.cur} su ${hp.max}` : ''}" style="--tc:${esc(t.col || '#d9b25a')};left:${G.ox + p.x * G.s + 3}px;top:${G.oy + p.y * G.s + 3}px;width:${n * G.s - 6}px;height:${n * G.s - 6}px;font-size:${Math.max(10, n * G.s * 0.32)}px;${img ? `background-image:url('${img}')` : ''}">${img ? '' : esc(nm.trim().slice(0, 2).toUpperCase())}${showHp ? `<span class="hp"><i style="width:${pct}%;background:${pct > 50 ? '#5fbf4f' : pct > 25 ? '#e0b43c' : '#e2604a'}"></i></span>` : ''}${condIcons(t, n * G.s - 6)}${V.sc.nomi === false && !V.master ? '' : `<span class="lab">${esc(nm)}${showHp ? ` · ${hp.cur}/${hp.max}` : ''}</span>`}</div>`);
+    if (V.master && t.el && V.sel === id && !(V.drag && V.drag.id === id)) out.push(`<button class="vtelbtn" data-v="hid" style="left:${G.ox + (p.x + n / 2) * G.s}px;top:${G.oy + p.y * G.s - 6}px">${t.hid ? '👁 Rendi visibile' : '🙈 Rendi invisibile'}</button>`);
   }
   L.innerHTML = out.join('');
 }
@@ -484,7 +530,7 @@ function bindStage(){
   const st = $('#vtstage'), P = new Map(); let pinch = null, act = null;
   st.addEventListener('wheel', e => { e.preventDefault(); const r = st.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top); }, {passive: false});
   st.addEventListener('pointerdown', e => {
-    if (e.target.closest('.vzoom, .vbanner')) return;
+    if (e.target.closest('.vzoom, .vbanner, .vtelbtn')) return;
     if (P.size === 0 && d3hit(e.clientX, e.clientY)) { e.preventDefault(); return; }
     if (!V.sc) return;
     st.setPointerCapture(e.pointerId); P.set(e.pointerId, {x: e.clientX, y: e.clientY});
@@ -937,6 +983,7 @@ function paneToken(){
   if (t) {
     const hp = tokHp(t), nm = tokNome(t), canHp = V.master || (t.pg && t.pg === V.uid);
     h += `<h3 style="margin-top:4px">${esc(nm)}</h3>`;
+    if (V.master && t.el) h += `<p class="muted" style="margin:-4px 0 6px;font-size:14px">${t.hid ? '🙈 Invisibile ai giocatori' : '👁 Visibile ai giocatori'}</p><button class="vbtn ${t.hid ? 'pri' : ''}" data-v="hid" style="width:100%;justify-content:center;margin-bottom:8px">${t.hid ? '👁 Rendi visibile' : '🙈 Rendi invisibile'}</button>`;
     { const d = t.pg && V.pg[t.pg]; if (d && d.vh) { const sub = [d.specie, d.classe, d.mov ? 'Movimento ' + String(d.mov).replace('.', ',') + ' m' : ''].filter(Boolean).join(' · '); h += `<p class="muted" style="margin:-4px 0 6px;font-size:14px">${esc(sub)}${V.master ? ` <button class="vbtn sm" data-v="vhedit" data-id="${esc(t.pg)}" style="min-height:30px;margin-left:4px">✎ Modifica eroe</button>` : ''}</p>`; } }
     if (hp) h += `<div class="vhp"><span>PF <b style="font-size:20px">${hp.cur}</b> / ${hp.max}</span>${canHp ? `<input id="vhpv" type="number" inputmode="numeric" placeholder="valore" aria-label="Quantità di danni o cure"><button class="vbtn sm" data-v="hp" data-k="-1">− Danni</button><button class="vbtn sm" data-v="hp" data-k="1">+ Cura</button>` : ''}</div>${hp.pg ? '<p class="muted" style="font-size:13px;margin:4px 0 0">' + (t.pg && V.pg[t.pg] && V.pg[t.pg].vh ? 'I punti ferita sono quelli dell\'eroe del tavolo.' : 'I punti ferita sono quelli della scheda del personaggio.') + '</p>' : ''}`;
     if (V.master) {
@@ -1150,6 +1197,7 @@ document.addEventListener('click', async e => {
   { const ae = document.activeElement, pn = $('#vtpane'); if (ae && pn && pn.contains(ae) && ae !== b && ae.blur) ae.blur(); }
   if (v === 'menu') return vaiMenu();
   if (v === 'invita') { invita(); return; }
+  if (v === 'ebar') { V.ebar = !V.ebar; const bar = $('#vtebar'); if (bar) bar.hidden = !V.ebar; b.classList.toggle('on', V.ebar); b.setAttribute('aria-expanded', V.ebar); if (V.ebar) toast('Trascina un elemento sulla mappa: entra nascosto ai giocatori.'); return; }
   if (v === 'cbar') { V.cbar = !V.cbar; const bar = $('#vtcbar'); if (bar) { bar.hidden = !V.cbar; drawCbar(); } b.classList.toggle('on', V.cbar); b.setAttribute('aria-expanded', V.cbar); if (V.cbar) toast('Trascina una condizione su un token, oppure seleziona un token e tocca la condizione.'); return; }
   if (v === 'vhnew') { const f0 = document.querySelector('.vhform'); if (f0) f0.remove(); V.vhDraft = null; V.vhEdit = 'new'; V.vhImg = undefined; V.vhDel = false; drawSide(true); setTimeout(() => { const i = $('#vhn'); if (i) { i.scrollIntoView({block: 'center'}); i.focus(); } }, 30); return; }
   if (v === 'vhedit') { const f0 = document.querySelector('.vhform'); if (f0) f0.remove(); V.vhDraft = null; V.vhEdit = b.dataset.id; V.vhImg = undefined; V.vhDel = false; drawSide(true); setTimeout(() => { const i = $('#vhn'); if (i) i.scrollIntoView({block: 'center'}); }, 30); return; }
@@ -1209,7 +1257,7 @@ document.addEventListener('click', async e => {
   if (v === 'fogm') { V.fogMode = Number(b.dataset.m); drawSide(); return; }
   if (v === 'fogall') { const G = geo(); sc.fog.r = b.dataset.m === '1' ? '1'.repeat(G.cols * G.rows) : ''; saveSc(); drawFog(); drawTok(); return; }
   if (v === 'col' && t) { t.col = b.dataset.c; saveSc(); drawTok(); drawSide(); return; }
-  if (v === 'hid' && t) { t.hid = !t.hid; saveSc(); drawTok(); drawSide(); return; }
+  if (v === 'hid' && t) { t.hid = !t.hid; saveSc(); drawTok(); drawSide(); if (t.el) toast(tokNome(t) + (t.hid ? ' ora è invisibile ai giocatori.' : ' ora è visibile ai giocatori.')); return; }
   if (v === 'dup' && t) { const c = JSON.parse(JSON.stringify(t)); c.pg = ''; c.owner = c.owner || ''; c.n = tokNome(t) + ' (copia)'; if (t.pg) { c.pg = ''; } aggiungiTok(c, 1); return; }
   if (v === 'del' && t) { if (V.delAsk !== V.sel) { V.delAsk = V.sel; drawSide(); return; } delete sc.tok[V.sel]; V.sel = ''; V.delAsk = null; saveSc(); drawTok(); drawSide(); return; }
   if (v === 'toinit' && t) { const I = V.main.init || (V.main.init = {list: [], cur: 0, round: 1}); if (!I.list.some(x => x.tok === V.sel)) { I.list.push({tok: V.sel, n: tokNome(t), v: '', ini: t.ini || ''}); await saveMain(); } V.tab = 'init'; drawSide(); return; }
