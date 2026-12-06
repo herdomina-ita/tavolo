@@ -73,6 +73,19 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 .vghost{position:fixed;z-index:70;pointer-events:none;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#555 center/cover;border:3px solid var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;box-shadow:0 10px 24px rgba(0,0,0,.5);opacity:.92}
 .vghost.no{border-color:var(--bad);opacity:.6}
 #vtstage.vdrop{outline:3px dashed var(--gold);outline-offset:-3px}
+#vtcbar{display:flex;gap:6px;overflow-x:auto;padding:8px 10px 6px;background:var(--pan);border-bottom:1px solid var(--line);scrollbar-width:thin}#vtcbar[hidden]{display:none}
+.vcnd{flex:0 0 auto;width:74px;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--ink);padding:2px;border-radius:10px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.vcnd:hover,.vcnd:focus-visible{background:var(--pan2)}
+.vcring{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;position:relative;
+  background:radial-gradient(circle at 50% 50%,#1d1a17 52%,transparent 54%),conic-gradient(from 200deg,color-mix(in srgb,var(--cc) 55%,#000),var(--cc),color-mix(in srgb,var(--cc) 70%,#fff),var(--cc),color-mix(in srgb,var(--cc) 55%,#000));
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.5)}
+.vcnd small{font-size:11px;line-height:1.15;text-align:center;color:var(--soft);max-width:72px}
+.vcnd.on small{color:var(--acc);font-weight:700}.vcnd.on .vcring{outline:2px solid var(--acc);outline-offset:2px}
+.vcico{position:absolute;width:var(--cs);height:var(--cs);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cs) * .58);line-height:1;pointer-events:none;
+  background:radial-gradient(circle,#1d1a17 55%,var(--cc) 58%);box-shadow:0 1px 3px rgba(0,0,0,.7)}
+.vcchip{display:inline-flex;align-items:center;gap:4px;margin:3px 4px 0 0;padding:3px 8px 3px 4px;border-radius:14px;background:var(--pan2);border:1px solid var(--cc,var(--line));color:var(--ink);font-size:13px}
+.vcghost{position:fixed;z-index:70;pointer-events:none;margin:-25px 0 0 -25px}
+.vtok.cdrop{outline:3px solid var(--acc);outline-offset:3px}
 .vlist li.cur{background:rgba(240,138,75,.16);border-radius:8px}
 .vlist .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .vav{width:34px;height:34px;border-radius:50%;background:#555 center/cover;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;border:2px solid var(--tc,#d9b25a)}
@@ -132,6 +145,64 @@ const errMsg = e => (e && (e.code === 'invalid_argument' || e.code === 'permissi
   let k = null; try { k = JSON.parse(ss.get('vtt-k') || 'null'); } catch (_) {}
   if (k && k.ed && k.avv) entra(k); else scegliEd();
 })();
+// ---------- condizioni (nomi italiani, tutte le edizioni)
+const CONDIZ = [
+  ['Accecato', '👁️', '#8a4a3a', 'Blinded'], ['Affascinato', '💗', '#b0507a', 'Charmed'], ['Assordato', '🎵', '#4f7aa8', 'Deafened'], ['Spaventato', '🚩', '#9a3b3b', 'Frightened'],
+  ['Afferrato', '🧤', '#5f6f9a', 'Grappled'], ['Incapacitato', '❗', '#a8662f', 'Incapacitated'], ['Invisibile', '👻', '#7d6aa8', 'Invisible'], ['Paralizzato', '⚡', '#a87a2f', 'Paralyzed'],
+  ['Pietrificato', '🗿', '#6f7a80', 'Petrified'], ['Avvelenato', '🧪', '#7a4f8a', 'Poisoned'], ['Prono', '🛌', '#7a6f62', 'Prone'], ['Trattenuto', '⛓️', '#6f7a3f', 'Restrained'],
+  ['Stordito', '💫', '#9a7f3a', 'Stunned'], ['Privo di sensi', '💤', '#4a4570', 'Unconscious'], ['Indebolimento', '🥾', '#8a6a4a', 'Exhaustion'], ['Morto', '💀', '#8a2a2a', 'Dead'],
+  ['Accelerato', '⏩', '#b5772f', 'Hasted'], ['Rallentato', '🐌', '#5f7a6a', 'Slowed'], ['Benedetto', '✨', '#5f8a4a', 'Blessed'], ['Maledetto', '🔮', '#3f7a5a', 'Hexed / Bane'],
+  ['Concentrazione', '🌀', '#3f6f9a', 'Concentration'], ['Ira', '💢', '#a83a3a', 'Raging'], ['Marchio del cacciatore', '🎯', '#b5552f', "Hunter's Mark"], ['Nascosto', '🫥', '#4f5a62', 'Hidden'],
+  ['Frastornato', '😵', '#8a7a3a', 'Dazed (3.5)'], ['Barcollante', '🥴', '#8a6a3a', 'Staggered (3.5)'], ['Nauseato', '🤢', '#5f8a3a', 'Nauseated (3.5)'], ['Infermo', '🤒', '#7a8a4a', 'Sickened (3.5)'],
+  ['Scosso', '😨', '#7a5a8a', 'Shaken (3.5)'], ['In preda al panico', '😱', '#9a3b5a', 'Panicked (3.5)'], ['Confuso', '❓', '#6a5a9a', 'Confused (3.5)'], ['Intralciato', '🌿', '#4f7a3a', 'Entangled (3.5)'],
+  ['Affaticato', '😓', '#7a6a5a', 'Fatigued (3.5)'], ['Esausto', '🫠', '#6a5a4a', 'Exhausted (3.5)'], ['Morente', '🩸', '#9a2a2a', 'Dying'], ['Stabile', '🩹', '#5f8a7a', 'Stable'],
+  ['Inerme', '🫳', '#6a6a6a', 'Helpless (3.5)'], ['Volo', '🪽', '#4f8aa8', 'Flying'], ['Sanguinante', '🔴', '#a82a2a', 'Bleeding']
+];
+const CONDMAP = Object.fromEntries(CONDIZ.map(c => [c[0].toLowerCase(), c]));
+const condList = t => String(t.cond || '').split(',').map(x => x.trim()).filter(Boolean);
+const condInfo = n => CONDMAP[n.toLowerCase()] || [n, '•', '#7a6f60', ''];
+function condIcons(t, w){
+  const L = condList(t); if (!L.length) return '';
+  const cs = Math.max(14, Math.min(30, w * 0.36)), max = 6, out = [];
+  L.slice(0, L.length > max ? max - 1 : max).forEach((n, i) => { const c = condInfo(n), a = -Math.PI / 2 + i * Math.PI / 3.6, r = w / 2 + cs * 0.1;
+    out.push(`<span class="vcico" title="${esc(c[0])}" style="--cc:${c[2]};--cs:${cs}px;left:${w / 2 + Math.cos(a + Math.PI / 4) * r - cs / 2}px;top:${w / 2 + Math.sin(a + Math.PI / 4) * r - cs / 2}px">${c[1]}</span>`); });
+  if (L.length > max) { const a = -Math.PI / 2 + (max - 1) * Math.PI / 3.6, r = w / 2 + cs * 0.1; out.push(`<span class="vcico" style="--cc:#555;--cs:${cs}px;font-size:${cs * 0.45}px;color:#fff;font-weight:800;left:${w / 2 + Math.cos(a + Math.PI / 4) * r - cs / 2}px;top:${w / 2 + Math.sin(a + Math.PI / 4) * r - cs / 2}px">+${L.length - max + 1}</span>`); }
+  return out.join('');
+}
+function cbarHtml(){
+  const t = V.sc && V.sel && V.sc.tok[V.sel], L = t ? condList(t).map(x => x.toLowerCase()) : [];
+  return CONDIZ.map(c => `<button type="button" class="vcnd${L.includes(c[0].toLowerCase()) ? ' on' : ''}" data-cnd="${esc(c[0])}" title="${esc(c[0])} (${esc(c[3])}): trascinala su un token, oppure toccala con un token selezionato" aria-pressed="${L.includes(c[0].toLowerCase())}"><span class="vcring" style="--cc:${c[2]}">${c[1]}</span><small>${esc(c[0])}</small></button>`).join('');
+}
+function drawCbar(){ const b = $('#vtcbar'); if (!b || !V.master) return; const x = b.scrollLeft; b.innerHTML = cbarHtml(); b.scrollLeft = x; }
+function condToggle(id, n, solo){
+  const t = V.sc && V.sc.tok[id]; if (!t || !V.master) return;
+  const L = condList(t), k = L.findIndex(x => x.toLowerCase() === n.toLowerCase());
+  if (k >= 0) { if (solo === 'add') { toast(tokNome(t) + ' è già ' + n.toLowerCase() + '.'); return; } L.splice(k, 1); toast(tokNome(t) + ': tolta la condizione ' + n + '.'); }
+  else { L.push(n); toast(tokNome(t) + ': ' + n + '.'); }
+  if (L.length) t.cond = L.join(', '); else delete t.cond;
+  drawTok(); drawSide(true); drawCbar(); saveSc();
+}
+document.addEventListener('wheel', e => { const b = e.target.closest && e.target.closest('#vtcbar'); if (b && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { b.scrollLeft += e.deltaY; e.preventDefault(); } }, {passive: false});
+// trascina una condizione su un token
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('[data-cnd]'); if (!b || !V.master || !V.sc || e.button > 0) return;
+  const n = b.dataset.cnd, c = condInfo(n), x0 = e.clientX, y0 = e.clientY; let g = null, su = null;
+  const tokSotto = (cx, cy) => { const el = document.elementFromPoint(cx, cy), tk = el && el.closest('[data-tok]'); return tk && $('#vttoks') && $('#vttoks').contains(tk) ? tk : null; };
+  const mv = ev => {
+    if (!g) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return; g = document.createElement('div'); g.className = 'vcghost'; g.innerHTML = `<span class="vcring" style="--cc:${c[2]}">${c[1]}</span>`; document.body.appendChild(g); }
+    ev.preventDefault(); g.style.left = ev.clientX + 'px'; g.style.top = ev.clientY + 'px';
+    const tk = tokSotto(ev.clientX, ev.clientY); if (tk !== su) { if (su) su.classList.remove('cdrop'); su = tk; if (su) su.classList.add('cdrop'); }
+  };
+  const up = ev => {
+    removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    if (su) su.classList.remove('cdrop');
+    if (!g) { V.cTap = n; return; } g.remove(); V.cTap = null; V.cDrag = Date.now();
+    if (ev.type !== 'pointerup') return;
+    const tk = tokSotto(ev.clientX, ev.clientY); if (!tk) { toast('Lascia la condizione sopra un token.'); return; }
+    condToggle(tk.dataset.tok, n, 'add');
+  };
+  addEventListener('pointermove', mv, {passive: false}); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+});
 const TAVOLO_URL = 'https://herdomina-ita.github.io/tavolo/';
 function linkInvito(){ return TAVOLO_URL + '?vtt=' + encodeURIComponent([V.ed, V.avv, V.avvNome || ''].join('~')); }
 function invita(){
@@ -172,12 +243,14 @@ function entra(k){
       <div class="tit" id="vtit"></div>
       <div class="vttools" role="toolbar" aria-label="Strumenti">
         <button class="vbtn sm" data-tool="muovi" aria-pressed="true">✋<span class="lbl"> Muovi</span></button>
+        ${V.master ? `<button class="vbtn sm ${V.cbar ? 'on' : ''}" data-v="cbar" aria-expanded="${!!V.cbar}" aria-controls="vtcbar">🌀<span class="lbl"> Condizioni</span></button>` : ''}
         <button class="vbtn sm" data-tool="righello" aria-pressed="false">📏<span class="lbl"> Righello</span></button>
         ${V.master ? '<button class="vbtn sm" data-tool="nebbia" aria-pressed="false">🌫️<span class="lbl"> Nebbia</span></button><button class="vbtn sm" data-tool="muri" aria-pressed="false">🧱<span class="lbl"> Muri</span></button><button class="vbtn sm" data-v="invita" aria-haspopup="dialog">🔗<span class="lbl"> Invita</span></button>' : ''}
         <button class="vbtn sm" data-v="centra" aria-label="Centra la mappa">⤢<span class="lbl"> Centra</span></button>
         <button class="vbtn sm" data-v="side" aria-expanded="${V.side}" aria-controls="vtside">☰<span class="lbl"> Pannello</span></button>
       </div>
     </header>
+    <div id="vtcbar" ${V.cbar && V.master ? '' : 'hidden'} role="toolbar" aria-label="Condizioni: trascinale su un token">${V.master ? cbarHtml() : ''}</div>
     <div class="vtmain">
       <div id="vtstage" aria-label="Mappa"><div id="vtworld"></div><div id="vtban"></div>
         <div class="vzoom"><button class="vbtn" data-v="zin" aria-label="Ingrandisci">+</button><button class="vbtn" data-v="zout" aria-label="Rimpicciolisci">−</button></div></div>
@@ -322,7 +395,7 @@ function drawTok(){
     const hp = tokHp(t), img = tokImg(t), nm = tokNome(t);
     const showHp = hp && hp.max && (V.master || hp.pg || t.owner === V.uid);
     const pct = hp && hp.max ? Math.max(0, Math.min(100, hp.cur / hp.max * 100)) : 0;
-    out.push(`<div class="vtok${t.hid ? ' hid' : ''}${V.sel === id ? ' sel' : ''}${turno === id ? ' turn' : ''}" data-tok="${esc(id)}" tabindex="0" role="button" aria-label="${esc(nm)}${hp ? `, punti ferita ${hp.cur} su ${hp.max}` : ''}" style="--tc:${esc(t.col || '#d9b25a')};left:${G.ox + p.x * G.s + 3}px;top:${G.oy + p.y * G.s + 3}px;width:${n * G.s - 6}px;height:${n * G.s - 6}px;font-size:${Math.max(10, n * G.s * 0.32)}px;${img ? `background-image:url('${img}')` : ''}">${img ? '' : esc(nm.trim().slice(0, 2).toUpperCase())}${showHp ? `<span class="hp"><i style="width:${pct}%;background:${pct > 50 ? '#5fbf4f' : pct > 25 ? '#e0b43c' : '#e2604a'}"></i></span>` : ''}${t.cond ? `<span class="cond">${esc(t.cond.split(',')[0].trim().slice(0, 10))}</span>` : ''}${V.sc.nomi === false && !V.master ? '' : `<span class="lab">${esc(nm)}${showHp ? ` · ${hp.cur}/${hp.max}` : ''}</span>`}</div>`);
+    out.push(`<div class="vtok${t.hid ? ' hid' : ''}${V.sel === id ? ' sel' : ''}${turno === id ? ' turn' : ''}" data-tok="${esc(id)}" tabindex="0" role="button" aria-label="${esc(nm)}${hp ? `, punti ferita ${hp.cur} su ${hp.max}` : ''}" style="--tc:${esc(t.col || '#d9b25a')};left:${G.ox + p.x * G.s + 3}px;top:${G.oy + p.y * G.s + 3}px;width:${n * G.s - 6}px;height:${n * G.s - 6}px;font-size:${Math.max(10, n * G.s * 0.32)}px;${img ? `background-image:url('${img}')` : ''}">${img ? '' : esc(nm.trim().slice(0, 2).toUpperCase())}${showHp ? `<span class="hp"><i style="width:${pct}%;background:${pct > 50 ? '#5fbf4f' : pct > 25 ? '#e0b43c' : '#e2604a'}"></i></span>` : ''}${condIcons(t, n * G.s - 6)}${V.sc.nomi === false && !V.master ? '' : `<span class="lab">${esc(nm)}${showHp ? ` · ${hp.cur}/${hp.max}` : ''}</span>`}</div>`);
   }
   L.innerHTML = out.join('');
 }
@@ -814,6 +887,7 @@ function d3clear(){ D3.rolls = []; if (D3.cv) d3render(); }
 // ---------- pannello
 function toggleSide(v){ V.side = v == null ? !V.side : v; const s = $('#vtside'); if (s) s.hidden = !V.side; const b = document.querySelector('[data-v="side"]'); if (b) b.setAttribute('aria-expanded', V.side); }
 function drawSide(force){
+  if (V.cbar) drawCbar();
   const p = $('#vtpane'); if (!p) return;
   const ae = document.activeElement; if (!force && ae && p.contains(ae) && ((ae.tagName === 'INPUT' && !['file', 'checkbox', 'range', 'color', 'button'].includes(ae.type)) || ae.tagName === 'TEXTAREA')) return;
   document.querySelectorAll('.vtabs button').forEach(b => { const on = b.dataset.tab === V.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
@@ -835,10 +909,11 @@ function paneToken(){
         ${(() => { const vv = tokVis({...t, dv: undefined, ll: undefined}); return `<div class="vrow"><div><label for="vtdv">Scurovisione (m)</label><input id="vtdv" type="number" inputmode="decimal" step="1.5" min="0" data-f="dv" value="${esc(t.dv ?? '')}" placeholder="${vv.dv ? vv.dv + ' (razza)' : 'nessuna'}"></div><div><label for="vtll">Visione crepuscolare</label><select id="vtll" data-f="ll"><option value="">${vv.ll ? 'Sì (razza)' : 'No (razza)'}</option><option value="1" ${t.ll === true ? 'selected' : ''}>Sì</option><option value="0" ${t.ll === false ? 'selected' : ''}>No</option></select></div></div>
         <div class="vrow"><div><label for="vtlu">Luce che porta</label><select id="vtlu" data-f="luce"><option value="">Nessuna</option>${Object.entries(LUCI).map(([k, l]) => `<option value="${k}" ${t.luce === k ? 'selected' : ''}>${l[0]} (${String(l[1]).replace('.', ',')} m + ${String(l[2] - l[1]).replace('.', ',')} m fioca)</option>`).join('')}<option value="pers" ${t.luce === 'pers' ? 'selected' : ''}>Personalizzata</option></select></div></div>
         ${t.luce === 'pers' ? `<div class="vrow"><div><label for="vtlb">Luce intensa (m)</label><input id="vtlb" type="number" inputmode="decimal" step="1.5" data-f="lb" value="${esc(t.lb ?? '')}"></div><div><label for="vtld">Fino a luce fioca (m)</label><input id="vtld" type="number" inputmode="decimal" step="1.5" data-f="ld" value="${esc(t.ld ?? '')}"></div></div>` : ''}`; })()}
+        ${condList(t).length ? `<div style="margin:6px 0 2px">${condList(t).map(n => { const c = condInfo(n); return `<button type="button" class="vcchip" style="--cc:${c[2]}" data-v="cdel" data-c="${esc(n)}" aria-label="Togli ${esc(c[0])}">${c[1]} ${esc(c[0])} ✕</button>`; }).join('')}</div>` : ''}
         <label for="vtc">Condizioni (separate da virgola)</label><input id="vtc" data-f="cond" value="${esc(t.cond || '')}" placeholder="Es. prono, avvelenato">
         <label for="vto">Chi lo muove</label><select id="vto" data-f="owner"><option value="">Solo il Master</option>${Object.entries(V.pg).filter(([id]) => !id.startsWith('m')).map(([id, d]) => `<option value="${esc(id)}" ${t.owner === id ? 'selected' : ''}>${esc((d.riep && d.riep.eroe) || d.eroe || d.giocatore || 'Giocatore')}${d.giocatore ? ' (' + esc(d.giocatore) + ')' : ''}</option>`).join('')}</select>
         <div class="vrow" style="margin-top:10px"><button class="vbtn sm" data-v="hid">${t.hid ? '👁 Mostra ai giocatori' : '🙈 Nascondi ai giocatori'}</button><button class="vbtn sm" data-v="toinit">⚔ In iniziativa</button>${!t.pg ? `<label class="vbtn sm" style="margin:0;color:var(--ink)">🖼 Immagine<input type="file" accept="image/*" data-up="tok" class="vsr"></label>` : ''}<button class="vbtn sm" data-v="dup">⧉ Duplica</button><button class="vbtn sm" data-v="del" style="color:var(--bad)">${V.delAsk === V.sel ? 'Conferma: elimina' : '🗑 Elimina'}</button></div>`;
-    } else if (t.cond) h += `<p>Condizioni: ${esc(t.cond)}</p>`;
+    } else if (t.cond) h += `<p>Condizioni: ${condList(t).map(n => { const c = condInfo(n); return c[1] + ' ' + esc(c[0]); }).join(', ')}</p>`;
     h += `<p class="muted" style="font-size:13px">${puoMuovere(t) ? 'Trascinalo sulla mappa (o selezionalo e usa le frecce).' : 'Non puoi muovere questo token.'}</p><hr style="border:0;border-top:1px solid var(--line);margin:12px 0">`;
   } else if (!V.master) h += '<p class="muted">Tocca il tuo token per vederne i punti ferita. Trascinalo per muoverlo.</p>';
   if (V.master) {
@@ -975,6 +1050,8 @@ document.addEventListener('pointerdown', e => {
 });
 // ---------- eventi
 document.addEventListener('click', async e => {
+  const cb = e.target.closest('[data-cnd]');
+  if (cb) { if (V.cDrag && Date.now() - V.cDrag < 400) return; if (!V.sel || !V.sc || !V.sc.tok[V.sel]) { toast('Trascina la condizione su un token, oppure seleziona prima un token.'); return; } condToggle(V.sel, cb.dataset.cnd); return; }
   const b = e.target.closest('[data-v], [data-tool], [data-tab]'); if (!b || !document.getElementById('vroot') || !document.getElementById('vroot').contains(b)) return;
   if (b.dataset.tab) { const prima = V.tab; V.tab = b.dataset.tab; V.delAsk = V.delSc = null; drawSide(); if ((prima === 'scena') !== (V.tab === 'scena')) drawWorld(); return; }
   if (b.dataset.tool) { V.tool = b.dataset.tool; document.querySelectorAll('[data-tool]').forEach(x => { const on = x.dataset.tool === V.tool; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); const st = $('#vtstage'); st.classList.toggle('ruler', V.tool === 'righello'); st.classList.toggle('fog', V.tool === 'nebbia'); if (V.tool !== 'righello') drawMeas(null);
@@ -986,6 +1063,8 @@ document.addEventListener('click', async e => {
   { const ae = document.activeElement, pn = $('#vtpane'); if (ae && pn && pn.contains(ae) && ae !== b && ae.blur) ae.blur(); }
   if (v === 'menu') return vaiMenu();
   if (v === 'invita') { invita(); return; }
+  if (v === 'cbar') { V.cbar = !V.cbar; const bar = $('#vtcbar'); if (bar) { bar.hidden = !V.cbar; drawCbar(); } b.classList.toggle('on', V.cbar); b.setAttribute('aria-expanded', V.cbar); if (V.cbar) toast('Trascina una condizione su un token, oppure seleziona un token e tocca la condizione.'); return; }
+  if (v === 'cdel') { if (V.sel) condToggle(V.sel, b.dataset.c); return; }
   if (v === 'invchiudi') { const d = $('#vinv'); if (d) d.remove(); if (V.invBack) V.invBack.focus(); return; }
   if (v === 'invcopia') { const i = $('#vinvl'); try { await navigator.clipboard.writeText(i.value); toast('Collegamento copiato: mandalo ai giocatori.'); } catch (_) { i.select(); document.execCommand && document.execCommand('copy'); toast('Collegamento selezionato: copialo e mandalo ai giocatori.'); } return; }
   if (v === 'invshare') { try { await navigator.share({title: 'Il tavolo del Master', text: 'Entra nella sessione «' + (V.avvNome || EDN[V.ed]) + '»:', url: $('#vinvl').value}); } catch (_) {} return; }
