@@ -1023,7 +1023,7 @@ document.addEventListener('change', async e => {
   if (el.dataset.g && sc) { const k = el.dataset.g; let v = el.type === 'checkbox' ? el.checked : el.value; if (['s', 'ox', 'oy', 'op'].includes(k)) v = Number(v) || 0; if (k === 's') v = Math.max(10, v);
     if (k === 'cols' || k === 'rows') { sc[k] = Math.max(1, Math.min(200, Number(v) || 1)); } else sc.grid[k] = v; saveSc(); drawWorld(); return; }
   if (el.dataset.v === 'fogauto' && sc && sc.fog) { sc.fog.auto = el.checked; V.fogKey = ''; saveSc(); drawFog(); drawTok(); drawSide(); return; }
-  if (el.dataset.v === 'fogon' && sc) { sc.fog = sc.fog || {on: false, r: ''}; sc.fog.on = el.checked; saveSc(); drawFog(); drawTok(); drawSide(); return; }
+  if (el.dataset.v === 'fogon' && sc) { sc.fog = sc.fog || {on: false, r: ''}; sc.fog.on = el.checked; if (el.checked) { sc.luce = {...(sc.luce || {}), on: true, modo: 'buio'}; V.fogKey = ''; toast('Nebbia attiva: la luce della scena passa a Buio (dungeon).'); } saveSc(); drawWorld(); drawFog(); drawTok(); drawSide(); return; }
   if (el.dataset.v === 'snap' && sc) { sc.snap = el.checked; saveSc(); return; }
   if (el.dataset.v === 'nomi' && sc) { sc.nomi = el.checked; saveSc(); return; }
   if (el.dataset.v === 'brush') { V.brush = Number(el.value) || 1; return; }
