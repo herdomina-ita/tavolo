@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Comincia l'avventura · Il tavolo del Master</title>
+<style>
+:root{--bg:#171513;--pan:#211e1a;--pan2:#2a2621;--line:#3a342c;--ink:#ece4d6;--soft:#a99f8f;--acc:#f08a4b;--gold:#d9b25a;--ok:#7fbf6a;--bad:#e2604a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.vbtn{min-height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.vbtn:hover{border-color:var(--gold)}
+.vbtn.on{background:var(--acc);border-color:var(--acc);color:#1b130d;font-weight:700}
+.vbtn.pri{background:var(--acc);border-color:var(--acc);color:#1b130d;font-weight:700}
+.vbtn.sm{min-height:32px;padding:0 9px;font-size:14px}
+.vbtn:focus-visible,.vtok:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input[type=text],input[type=number],input:not([type]),select,textarea{min-height:40px;border-radius:9px;border:1px solid var(--line);background:#1c1916;padding:0 10px;width:100%}
+textarea{padding:8px 10px;min-height:70px}
+label{font-size:13px;color:var(--soft);display:block;margin:8px 0 3px}
+.muted{color:var(--soft)}
+h2{font-family:Georgia,serif;margin:0 0 8px}
+h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
+/* scelta iniziale */
+.vstart{max-width:760px;margin:0 auto;padding:6vh 18px}
+.vstart h1{font-family:Georgia,serif;font-size:34px;margin:0 0 6px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:14px}
+.vcard{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:left;min-height:84px;font-family:Georgia,serif;font-size:20px;font-weight:700}
+.vcard:hover{border-color:var(--acc)}
+.vcard small{display:block;font-family:system-ui,sans-serif;font-size:14px;font-weight:400;color:var(--soft);margin-top:4px}
+/* tavolo */
+#vt{position:fixed;inset:0;display:flex;flex-direction:column}
+.vtbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;background:var(--pan);border-bottom:1px solid var(--line)}
+.vtbar .tit{font-family:Georgia,serif;font-weight:700;font-size:17px;margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vtbar .tit small{font-family:system-ui;font-weight:400;color:var(--soft);font-size:13px}
+.vttools{display:flex;gap:6px;flex-wrap:wrap}
+.vtmain{flex:1;display:flex;min-height:0;position:relative}
+#vtstage{flex:1;position:relative;overflow:hidden;touch-action:none;background:#0e0d0b;cursor:grab;user-select:none;-webkit-user-select:none}
+#vtstage.ruler{cursor:crosshair}#vtstage.fog{cursor:cell}
+#vtworld{position:absolute;left:0;top:0;transform-origin:0 0}
+#vtworld img.map{position:absolute;left:0;top:0;pointer-events:none;-webkit-user-drag:none}
+#vtworld .blank{position:absolute;background:#e9e2d0}
+#vtworld svg{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+#vtfog{position:absolute;image-rendering:pixelated;image-rendering:crisp-edges;pointer-events:none}
+.vtok{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;background:#555 center/cover no-repeat;border:3px solid var(--tc,#d9b25a);box-shadow:0 2px 8px rgba(0,0,0,.6);touch-action:none}
+.vtok.hid{opacity:.45;border-style:dashed}
+.vtok.sel{box-shadow:0 0 0 3px #fff,0 0 18px 6px rgba(240,138,75,.9)}
+.vtok.turn::after{content:"";position:absolute;inset:-12px;border-radius:50%;border:3px solid var(--gold);animation:vpulse 1.4s ease-in-out infinite}
+@keyframes vpulse{50%{transform:scale(1.1);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.vtok.turn::after{animation:none}}
+.vtok .lab{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;background:rgba(0,0,0,.72);color:#fff;font-size:12px;font-weight:600;padding:1px 6px;border-radius:6px;white-space:nowrap;pointer-events:none}
+.vtok .hp{position:absolute;bottom:-7px;left:6%;right:6%;height:7px;border-radius:4px;background:#3b0f0b;overflow:hidden;pointer-events:none;border:1px solid #000}
+.vtok .hp i{display:block;height:100%;background:#5fbf4f}
+.vtok .cond{position:absolute;top:-6px;right:-6px;background:var(--acc);color:#1b130d;border-radius:10px;font-size:11px;padding:0 5px;pointer-events:none}
+.vtmeas{position:absolute;background:rgba(0,0,0,.8);color:#fff;font-weight:700;padding:3px 8px;border-radius:8px;font-size:14px;pointer-events:none;white-space:nowrap;transform:translate(-50%,-140%)}
+#vtside{width:350px;max-width:100%;background:var(--pan);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#vtside[hidden]{display:none}
+.vtabs{display:flex;border-bottom:1px solid var(--line)}
+.vtabs button{flex:1;min-height:44px;background:none;border:0;border-bottom:3px solid transparent;color:var(--soft);font-weight:600;font-size:14px}
+.vtabs button.on{color:var(--ink);border-bottom-color:var(--acc)}
+.vtpane{flex:1;overflow:auto;padding:10px 12px 40px}
+.vrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.vrow>*{flex:1}
+.vrow>.vbtn{flex:0 0 auto}
+.vlist{list-style:none;margin:6px 0;padding:0}
+.vlist li{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid var(--line)}
+.vlist li.cur{background:rgba(240,138,75,.16);border-radius:8px}
+.vlist .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.vav{width:34px;height:34px;border-radius:50%;background:#555 center/cover;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;border:2px solid var(--tc,#d9b25a)}
+.vdie{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}
+.vlog{list-style:none;padding:0;margin:8px 0}
+.vlog li{padding:7px 8px;border-radius:8px;background:var(--pan2);margin-bottom:6px}
+.vlog b.tot{font-size:22px;color:var(--gold);float:right;margin-left:8px}
+.vlog .det{color:var(--soft);font-size:13px;display:block}
+.vhp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.vhp input{width:90px;flex:0 0 90px}
+.vbanner{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(23,21,19,.92);border:1px solid var(--gold);border-radius:10px;padding:6px 12px;font-size:14px;z-index:5;max-width:90%;text-align:center}
+.vtoast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#26221d;border:1px solid var(--gold);border-radius:12px;padding:10px 16px;opacity:0;transition:.25s;z-index:100;max-width:90vw;pointer-events:none}
+.vtoast.on{opacity:1;transform:translateX(-50%)}
+.vzoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px;z-index:4}
+.vzoom .vbtn{width:44px;justify-content:center;padding:0;font-size:20px}
+.vdrop{border:2px dashed var(--line);border-radius:12px;padding:12px;text-align:center;color:var(--soft)}
+.vsr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:760px){
+  #vtside{position:absolute;left:0;right:0;bottom:0;width:auto;max-height:62%;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;z-index:6;box-shadow:0 -8px 30px rgba(0,0,0,.6)}
+  .vtbar .tit{flex-basis:100%}
+  .vtbar .lbl{display:none}
+}
+</style>
+</head>
+<body>
+<div id="vroot"><p class="vstart muted">Apro il tavolo…</p></div>
+<div class="vtoast" id="vtoast" role="status" aria-live="polite"></div>
+<script>
+{
+const MOSTRI = {"35":[["Kobold","Piccola",4,15,"+1"],["Monstrous Spider, Tiny","Minuscola",4,15,"+3"],["Monstrous Scorpion, Tiny","Minuscola",2,14,"+0"],["Dog","Piccola",6,15,"+3"],["Hawk","Minuscola",4,17,"+3"],["Goblin","Piccola",5,15,"+1"],["Dire Rat","Piccola",5,15,"+3"],["Giant Fire Beetle","Piccola",4,16,"+0"],["Human Warrior Skeleton","Media",6,15,"+5"],["Eagle","Piccola",5,14,"+2"],["Baboon","Media",5,13,"+2"],["Monstrous Centipede, Medium","Media",4,14,"+2"],["Formian Worker","Piccola",5,17,"+2"],["Hobgoblin","Media",6,15,"+1"],["Locathah","Media",9,14,"+1"],["Merfolk","Media",6,13,"+1"],["Animated Object, Tiny","Minuscola",2,14,"+2"],["Orc","Media",5,13,"+0"],["Monstrous Spider, Small","Piccola",4,14,"+3"],["Monstrous Scorpion, Small","Piccola",6,14,"+0"],["Stirge","Minuscola",5,16,"+4"],["Human Commoner Zombie","Media",16,11,"-1"],["Riding Dog","Media",13,16,"+2"],["Monstrous Centipede, Large","Grande",13,14,"+2"],["Darkmantle","Piccola",6,17,"+4"],["Drow (Dark Elf)","Media",4,16,"+1"],["Duergar","Media",8,17,"+0"],["Elemental, Small","Piccola",0,15,"variabile"],["Giant Ant, Worker","Media",9,17,"+0"],["Shrieker","Media",11,8,"-5"],["Ghoul","Media",13,14,"+2"],["Gnoll","Media",11,15,"+0"],["Grimlock","Media",11,15,"+1"],["Hyena","Media",13,14,"+2"],["Krenshar","Media",11,15,"+2"],["Lemure","Media",9,14,"+0"],["Lizardfolk","Media",11,15,"+0"],["Wolf","Media",13,14,"+2"],["Nixie","Piccola",3,14,"+3"],["Animated Object, Small","Piccola",15,14,"+1"],["Homunculus","Minuscola",11,14,"+2"],["Octopus","Piccola",9,16,"+3"],["Pseudodragon","Minuscola",15,18,"+2"],["Monstrous Spider, Medium","Media",11,14,"+3"],["Wolf Skeleton","Media",13,15,"+7"],["Spider Swarm","Minuta (sciame)",9,17,"+3"],["Monstrous Scorpion, Medium","Media",13,14,"+0"],["Viper (Medium)","Media",9,16,"+3"],["Shark, Medium","Media",16,15,"+2"],["Svirfneblin","Piccola",6,20,"+1"],["Troglodyte","Media",13,15,"-1"],["Lantern Archon","Piccola",4,15,"+4"],["Azer","Media",11,23,"+1"],["Bison","Grande",37,13,"+0"],["Bugbear","Media",16,17,"+1"],["Blink Dog","Media",22,16,"+3"],["Heavy Warhorse","Grande",30,14,"+1"],["Monstrous Centipede, Huge","Enorme",33,16,"+2"],["Choker","Piccola",16,17,"+6"],["Boar","Media",25,16,"+0"],["Crocodile","Media",22,15,"+1"],["Dire Weasel","Media",13,16,"+4"],["Dretch","Piccola",13,16,"+0"],["Giant Ant, Queen","Grande",22,17,"-1"],["Giant Ant, Soldier","Media",11,17,"+0"],["Wolverine","Media",28,14,"+2"],["Imp","Minuscola",13,20,"+3"],["Hippogriff","Grande",25,15,"+2"],["Leopard","Media",19,15,"+4"],["Shocker Lizard","Piccola",13,16,"+6"],["Wererat","Media (ibrido)",11,16,"+7"],["Animated Object, Medium","Media",31,14,"+0"],["Black Bear","Media",19,13,"+1"],["Dire Bat","Grande",30,20,"+6"],["Quasit","Minuscola",13,18,"+7"],["Monstrous Spider, Large","Grande",22,14,"+3"],["Sahuagin","Media",11,16,"+1"],["Satyr","Media",22,15,"+1"],["Giant Bombardier Beetle","Media",13,16,"+0"],["Bat Swarm","Minuta (sciame)",13,16,"+2"],["Rat Swarm","Minuscola (sciame)",13,14,"+2"],["Ape","Grande",29,14,"+2"],["Constrictor Snake","Media",19,15,"+3"],["Skum","Media",11,13,"+1"],["Shark, Large","Grande",38,15,"+6"],["Dire Badger","Media",28,16,"+3"],["Thoqqua","Media",19,18,"+1"],["Triton","Media",16,16,"+0"],["Vargouille","Piccola",5,12,"+1"],["Worg","Media",30,14,"+2"],["Allip","Media",26,15,"+5"],["Ankheg","Grande",28,18,"+0"],["Giant Eagle","Grande",26,15,"+3"],["Centaur","Grande",26,14,"+2"],["Cockatrice","Piccola",27,14,"+3"],["Gelatinous Cube","Enorme",54,3,"-5"],["Deinonychus","Grande",34,16,"+2"],["Derro","Piccola",16,19,"+6"],["Doppelganger","Media",22,15,"+1"],["Dryad","Media",14,17,"+4"],["Elemental, Medium","Media",0,15,"variabile"],["Ettercap","Media",27,14,"+3"],["Arrowhawk, Juvenile","Piccola",13,20,"+5"],["Formian Warrior","Media",26,18,"+3"],["Phantom Fungus","Media",15,14,"+0"],["Violet Fungus","Media",15,13,"-1"],["Ghast","Media",26,17,"+3"],["Grick","Media",9,16,"+2"],["Grig","Minuscola",10,18,"+4"],["Giant Owl","Grande",26,15,"+3"],["Howler","Grande",39,17,"+7"],["Ethereal Filcher","Media",22,17,"+8"],["Lion","Grande",32,15,"+3"],["Dire Wolf","Grande",45,14,"+2"],["Magmin","Piccola",11,17,"+0"],["Werewolf","Media (ibrido)",20,16,"+6"],["Giant Praying Mantis","Grande",30,14,"-1"],["Mephit (any)","Piccola",13,16,"+1/+7"],["Animated Object, Large","Grande",52,14,"+0"],["Ogre","Grande",29,16,"-1"],["Shadow","Media",19,13,"+2"],["Pegasus","Grande",34,14,"+2"],["Ethereal Marauder","Media",11,14,"+5"],["Rust Monster","Media",27,18,"+3"],["Flamebrother Salamander","Piccola",26,19,"+1"],["Locust Swarm","Minuta (sciame)",21,18,"+4"],["Dire Ape","Grande",35,15,"+2"],["Monstrous Scorpion, Large","Grande",32,16,"+0"],["Hell Hound","Media",22,16,"+5"],["Yeth Hound","Media",19,20,"+6"],["Juvenile Tojanida","Piccola",19,22,"+1"],["Unicorn","Grande",38,18,"+3"],["Giant Wasp","Grande",32,14,"+1"],["Assassin Vine","Grande",30,15,"+0"],["Wight","Media",26,15,"+1"],["Lesser Xorn","Piccola",22,22,"+0"],["Aranea","Media",19,13,"+6"],["Hound Archon","Media",33,19,"+4"],["Harpy","Media",31,13,"+2"],["Barghest","Media",33,18,"+6"],["Dire Boar","Grande",52,15,"+0"],["Giant Crocodile","Enorme",59,16,"+1"],["Gargoyle","Media",37,16,"+2"],["Sea Cat","Grande",51,18,"+1"],["Dire Wolverine","Grande",45,16,"+3"],["Griffon","Grande",59,17,"+2"],["Hydra, Five-Headed","Enorme",55,15,"+1"],["Janni","Media",33,18,"+6"],["Wereboar","Media (ibrido)",36,18,"+0"],["Sea Hag","Media",19,14,"+1"],["Gray Ooze","Media",31,5,"-5"],["Mimic","Grande",52,15,"+1"],["Minotaur","Grande",39,14,"+0"],["Brown Bear","Grande",51,15,"+1"],["Polar Bear","Grande",68,15,"+1"],["Owlbear","Grande",52,15,"+1"],["Otyugh","Grande",36,17,"+0"],["Pixie","Piccola",3,16,"+4"],["Vampire Spawn","Media",29,15,"+6"],["Rhinoceros","Grande",76,16,"+0"],["Giant Stag Beetle","Grande",52,19,"+0"],["Centipede Swarm","Minuta (sciame)",31,18,"+4"],["Shark, Huge","Enorme",65,15,"+6"],["Tiger","Grande",45,14,"+2"],["Achaierai","Grande",39,20,"+1"],["Greater Barghest","Grande",67,20,"+6"],["Basilisk","Media",45,16,"-1"],["Gibbering Mouther","Media",42,19,"+1"],["Cloaker","Grande",45,19,"+7"],["Bearded Devil","Media",45,19,"+6"],["Djinni","Grande",45,16,"+8"],["Elemental, Large","Grande",0,18,"variabile"],["Arrowhawk, Adult","Media",38,21,"+5"],["Ochre Jelly","Grande",69,4,"-5"],["Hieracosphinx","Grande",67,19,"+2"],["Nightmare","Grande",45,24,"+6"],["Dire Lion","Grande",60,15,"+2"],["Winter Wolf","Grande",51,15,"+5"],["Spider Eater","Grande",42,14,"+3"],["Weretiger","Grande (ibrido)",0,16,"+2"],["Manticore","Grande",57,17,"+2"],["Shadow Mastiff","Media",30,14,"+5"],["Green Hag","Media",49,22,"+1"],["Mummy","Media",55,20,"+0"],["Animated Object, Huge","Enorme",84,13,"-1"],["Whale, Orca","Enorme",88,16,"+2"],["Phase Spider","Grande",42,15,"+7"],["Monstrous Spider, Huge","Enorme",52,16,"+3"],["Rast","Media",26,16,"+5"],["Ravid","Media",16,25,"+4"],["Giant Constrictor Snake","Enorme",63,15,"+3"],["Adult Tojanida","Media",45,23,"+1"],["Troll","Grande",63,16,"+2"],["Wraith","Media",32,15,"+7"],["Annis","Grande",45,20,"+1"],["Babau","Media",66,19,"+1"],["Belker","Grande",38,22,"+5"],["Bralani","Media",45,20,"+8"],["Monstrous Centipede, Gargantuan","Mastodontica",66,18,"+2"],["Shambling Mound","Grande",60,20,"+0"],["Chain Devil","Media",52,20,"+6"],["Digester","Media",68,17,"+6"],["Ettin","Grande",65,18,"+3"],["Will-o'-Wisp","Piccola",40,29,"+13"],["Girallon","Grande",58,16,"+3"],["Hydra, Seven-Headed","Enorme",77,17,"+1"],["Lamia","Grande",58,18,"+2"],["Megaraptor","Grande",79,16,"+2"],["Average Salamander","Media",58,18,"+1"],["Tendriculos","Enorme",94,16,"-1"],["Wyvern","Grande",59,18,"+1"],["Xill","Media",32,20,"+8"],["Average Xorn","Media",48,24,"+0"],["Aboleth","Enorme",76,16,"+1"],["Athach","Enorme",133,20,"+1"],["Chaos Beast","Media",52,16,"+5"],["Black Pudding","Enorme",115,3,"-5"],["Bulette","Enorme",94,22,"+2"],["Invisible Stalker","Grande",52,17,"+8"],["Chimera","Grande",76,19,"+1"],["Chuul","Grande",93,22,"+7"],["Criosphinx","Grande",85,20,"+0"],["Dragonne","Grande",76,18,"+6"],["Drider","Grande",45,17,"+2"],["Elasmosaurus","Enorme",111,13,"+2"],["Elephant","Enorme",104,15,"+0"],["Elemental, Huge","Enorme",0,19,"variabile"],["Formian Taskmaster","Media",39,19,"+7"],["Hellcat","Grande",60,20,"+9"],["Hill Giant","Grande",102,20,"-1"],["Flesh Golem","Grande",79,18,"-1"],["Lillend","Grande",45,17,"+3"],["Werebear","Grande (ibrido)",0,17,"+1"],["Medusa","Media",33,15,"+2"],["Water Naga","Grande",59,15,"+1"],["Nymph","Media",27,17,"+3"],["Animated Object, Gargantuan","Mastodontica",148,12,"-2"],["Dire Bear","Grande",105,17,"+1"],["Remorhaz","Enorme",73,20,"+1"],["Monstrous Scorpion, Huge","Enorme",75,20,"+0"],["Spectre","Media",45,15,"+7"],["Succubus","Media",33,20,"+1"],["Behir","Enorme",94,20,"+1"],["Bodak","Media",58,20,"+6"],["Destrachan","Grande",60,14,"+5"],["Efreeti","Grande",65,18,"+7"],["Erinyes","Media",85,23,"+5"],["Arrowhawk, Elder","Grande",112,22,"+5"],["Stone Giant","Grande",119,25,"+2"],["Gynosphinx","Grande",52,21,"+5"],["Gorgon","Grande",85,20,"+4"],["Shield Guardian","Grande",112,24,"+0"],["Hydra, Nine-Headed","Enorme",97,19,"+1"],["Lammasu","Grande",59,20,"+1"],["Mohrg","Media",91,23,"+9"],["Dark Naga","Grande",58,14,"+2"],["Ogre Mage","Grande",37,18,"+4"],["Greater Shadow","Media",58,14,"+2"],["Giant Octopus","Grande",47,18,"+2"],["Monstrous Spider, Gargantuan","Mastodontica",104,19,"+3"],["Hellwasp Swarm","Minuta (sciame)",102,20,"+10"],["Gray Render","Grande",125,19,"+0"],["Dire Tiger","Grande",120,17,"+2"],["Tyrannosaurus","Enorme",180,14,"+1"],["Treant","Enorme",66,20,"-1"],["Elder Xorn","Grande",130,25,"+0"],["Androsphinx","Grande",114,22,"+0"],["Avoral","Media",66,24,"+6"],["Giant Squid","Enorme",72,17,"+3"],["Monstrous Centipede, Colossal","Colossale",132,20,"+1"],["Delver","Enorme",145,24,"+5"],["Bone Devil","Grande",95,25,"+9"],["Elemental, Greater","Enorme",0,21,"variabile"],["Frost Giant","Grande",133,21,"-1"],["Spirit Naga","Grande",76,16,"+1"],["Roc","Mastodontica",207,17,"+2"],["Nessian Warhound","Grande",114,24,"+6"],["Dire Shark","Enorme",147,17,"+2"],["Dragon Turtle","Enorme",138,25,"+0"],["Elder Tojanida","Grande",127,24,"+1"],["Triceratops","Enorme",196,18,"-1"],["Vrock","Grande",115,22,"+2"],["Yrthak","Enorme",102,18,"+6"],["Zelekhut","Grande",74,27,"+0"],["Bebilith","Enorme",150,22,"+1"],["Couatl","Grande",58,21,"+7"],["Formian Myrmarch","Grande",102,28,"+8"],["Fire Giant","Grande",142,23,"-1"],["Clay Golem","Grande",90,22,"-1"],["Guardian Naga","Enorme",93,18,"+2"],["Animated Object, Colossal","Colossale",256,10,"-3"],["Rakshasa","Media",52,21,"+2"],["Noble Salamander","Grande",112,18,"+1"],["Monstrous Scorpion, Gargantuan","Mastodontica",150,24,"+0"],["Barbed Devil","Media",126,29,"+6"],["Devourer","Grande",78,24,"+4"],["Elemental, Elder","Enorme",0,22,"variabile"],["Cloud Giant","Enorme",178,25,"+1"],["Stone Golem","Grande",107,26,"-1"],["Hezrou","Grande",105,23,"+0"],["Hydra, Twelve-Headed","Enorme",129,22,"+1"],["Monstrous Spider, Colossal","Colossale",208,22,"+2"],["Retriever","Enorme",135,21,"+3"],["Dread Wraith","Grande",104,25,"+13"],["Kolyarut","Media",91,27,"+1"],["Kraken","Mastodontica",290,20,"+4"],["Leonal","Media",114,27,"+3"],["Roper","Grande",85,24,"+5"],["Monstrous Scorpion, Colossal","Colossale",300,26,"-1"],["Frost Worm","Enorme",147,18,"+4"],["Purple Worm","Mastodontica",200,19,"-2"],["Ice Devil","Grande",147,32,"+5"],["Ghaele","Media",65,25,"+5"],["Storm Giant","Enorme",199,27,"+2"],["Glabrezu","Enorme",174,27,"+0"],["Iron Golem","Grande",129,30,"-1"],["Nightwing","Enorme",144,30,"+8"],["Trumpet Archon","Media",126,27,"+7"],["Astral Deva","Media",102,29,"+8"],["Nalfeshnee","Enorme",175,24,"+1"],["Marut","Grande",112,34,"+1"],["Mummy Lord","Media",0,28,"+5"],["Nightwalker","Enorme",178,32,"+6"],["Horned Devil","Grande",172,35,"+7"],["Planetar","Grande",136,32,"+8"],["Formian Queen","Grande",190,23,"-5"],["Marilith","Grande",216,29,"+4"],["Nightcrawler","Mastodontica",262,35,"+4"],["Balor","Grande",290,35,"+11"],["Pit Fiend","Grande",225,40,"+12"],["Tarrasque","Colossale",858,35,"+7"],["Solar","Grande",209,35,"+9"]],"5":[["Aboleth","Grande",135,17,"-1"],["Deva","Medio",136,17,"+4"],["Planetar","Grande",200,19,"+5"],["Solar","Grande",243,21,"+6"],["Armatura animata","Medio",33,18,"+0"],["Spada volante","Piccolo",17,17,"+2"],["Tappeto soffocante","Grande",33,12,"+2"],["Ankheg","Grande",39,14,"+0"],["Azer","Medio",39,17,"+1"],["Basilisco","Medio",52,15,"-1"],["Behir","Enorme",168,17,"+3"],["Bugbear","Medio (goblinoide)",27,16,"+2"],["Bulette","Grande",94,17,"+0"],["Centauro","Grande",45,12,"+2"],["Chimera","Grande",114,14,"+0"],["Chuul","Grande",93,16,"+0"],["Manto assassino","Grande",78,14,"+2"],["Coccatrice","Piccolo",27,11,"+1"],["Couatl","Medio",97,19,"+5"],["Mantoscuro","Piccolo",22,11,"+1"],["Balor","Enorme (demone)",262,19,"+2"],["Dretch","Piccolo (demone)",18,11,"+0"],["Glabrezu","Grande (demone)",157,17,"+2"],["Hezrou","Grande (demone)",136,16,"+3"],["Marilith","Grande (demone)",189,18,"+5"],["Nalfeshnee","Grande (demone)",184,18,"+0"],["Quasit","Minuscolo (demone, mutaforma)",7,13,"+3"],["Vrock","Grande (demone)",104,15,"+2"],["Diavolo uncinato","Medio (diavolo)",110,15,"+3"],["Diavolo barbuto","Medio (diavolo)",52,13,"+2"],["Diavolo d'ossa","Grande (diavolo)",142,19,"+3"],["Diavolo delle catene","Medio (diavolo)",85,16,"+2"],["Erinni","Medio (diavolo)",153,18,"+3"],["Diavolo cornuto","Grande (diavolo)",178,18,"+3"],["Diavolo del ghiaccio","Grande (diavolo)",180,18,"+2"],["Imp","Minuscolo (diavolo, mutaforma)",10,13,"+3"],["Lemure","Medio (diavolo)",13,7,"-3"],["Diavolo della fossa","Grande (diavolo)",300,19,"+2"],["Plesiosauro","Grande",68,13,"+2"],["Triceratopo","Enorme",95,13,"-1"],["Tirannosauro","Enorme",136,13,"+0"],["Doppelganger","Medio (mutaforma)",52,14,"+4"],["Drago nero antico","Mastodontico",367,22,"+2"],["Drago nero adulto","Enorme",195,19,"+2"],["Drago nero giovane","Grande",127,18,"+2"],["Drago nero cucciolo","Medio",33,17,"+2"],["Drago blu antico","Mastodontico",481,22,"+0"],["Drago blu adulto","Enorme",225,19,"+0"],["Drago blu giovane","Grande",152,18,"+0"],["Drago blu cucciolo","Medio",52,17,"+0"],["Drago verde antico","Mastodontico",385,21,"+1"],["Drago verde adulto","Enorme",207,19,"+1"],["Drago verde giovane","Grande",136,18,"+1"],["Drago verde cucciolo","Medio",38,17,"+1"],["Drago rosso antico","Mastodontico",546,22,"+0"],["Drago rosso adulto","Enorme",256,19,"+0"],["Drago rosso giovane","Grande",178,18,"+0"],["Drago rosso cucciolo","Medio",75,17,"+0"],["Drago bianco antico","Mastodontico",333,20,"+0"],["Drago bianco adulto","Enorme",200,18,"+0"],["Drago bianco giovane","Grande",133,17,"+0"],["Drago bianco cucciolo","Medio",32,16,"+0"],["Drago d'ottone antico","Mastodontico",297,20,"+0"],["Drago d'ottone adulto","Enorme",172,18,"+0"],["Drago d'ottone giovane","Grande",110,17,"+0"],["Drago d'ottone cucciolo","Medio",16,16,"+0"],["Drago di bronzo antico","Mastodontico",444,22,"+0"],["Drago di bronzo adulto","Enorme",212,19,"+0"],["Drago di bronzo giovane","Grande",142,18,"+0"],["Drago di bronzo cucciolo","Medio",32,17,"+0"],["Drago di rame antico","Mastodontico",350,21,"+1"],["Drago di rame adulto","Enorme",184,18,"+1"],["Drago di rame giovane","Grande",119,17,"+1"],["Drago di rame cucciolo","Medio",22,16,"+1"],["Drago d'oro antico","Mastodontico",546,22,"+2"],["Drago d'oro adulto","Enorme",256,19,"+2"],["Drago d'oro giovane","Grande",178,18,"+2"],["Drago d'oro cucciolo","Medio",60,17,"+2"],["Drago d'argento antico","Mastodontico",487,22,"+0"],["Drago d'argento adulto","Enorme",243,19,"+0"],["Drago d'argento giovane","Grande",168,18,"+0"],["Drago d'argento cucciolo","Medio",45,17,"+0"],["Testuggine dragona","Mastodontico",341,20,"+0"],["Drider","Grande",123,19,"+3"],["Driade","Medio",22,11,"+1"],["Duergar","Medio (nano)",26,16,"+0"],["Elementale dell'aria","Grande",90,15,"+5"],["Elementale della terra","Grande",126,17,"-1"],["Elementale del fuoco","Grande",102,13,"+3"],["Elementale dell'acqua","Grande",114,14,"+2"],["Drow","Medio (elfo)",13,15,"+2"],["Ettercap","Medio",44,13,"+2"],["Ettin","Grande",85,12,"-1"],["Boleto stridente","Medio",13,5,"-5"],["Fungo viola","Medio",18,5,"-5"],["Gargoyle","Medio",52,15,"+0"],["Djinni","Grande",161,17,"+2"],["Efreeti","Grande",200,17,"+1"],["Fantasma","Medio",45,11,"+1"],["Ghast","Medio",36,13,"+3"],["Ghoul","Medio",22,12,"+2"],["Gigante delle nuvole","Enorme",200,14,"+0"],["Gigante del fuoco","Enorme",162,18,"-1"],["Gigante del gelo","Enorme",138,15,"-1"],["Gigante delle colline","Enorme",105,13,"-1"],["Gigante delle pietre","Enorme",126,17,"+2"],["Gigante delle tempeste","Enorme",230,16,"+2"],["Fauce gorgogliante","Medio",67,9,"-1"],["Gnoll","Medio (gnoll)",22,15,"+1"],["Gnomo delle profondità (svirfneblin)","Piccolo (gnomo)",16,15,"+2"],["Goblin","Piccolo (goblinoide)",7,15,"+2"],["Golem di argilla","Grande",133,14,"-1"],["Golem di carne","Medio",93,9,"-1"],["Golem di ferro","Grande",210,20,"-1"],["Golem di pietra","Grande",178,17,"-1"],["Gorgone","Grande",114,19,"+0"],["Grick","Medio",27,14,"+2"],["Grifone","Grande",59,12,"+2"],["Grimlock","Medio (grimlock)",11,11,"+1"],["Megera verde","Medio",82,17,"+1"],["Megera notturna","Medio",112,17,"+2"],["Megera marina","Medio",52,14,"+1"],["Veterano mezzo drago rosso","Medio (umano)",65,18,"+1"],["Arpia","Medio",38,11,"+1"],["Segugio infernale","Medio",45,15,"+1"],["Ippogrifo","Grande",19,11,"+1"],["Hobgoblin","Medio (goblinoide)",11,18,"+1"],["Omuncolo","Minuscolo",5,13,"+2"],["Idra","Enorme",172,15,"+1"],["Cacciatore invisibile","Medio",104,14,"+4"],["Coboldo","Piccolo (coboldo)",5,12,"+2"],["Kraken","Mastodontico (titano)",472,18,"+0"],["Lamia","Grande",97,13,"+1"],["Lich","Medio",135,17,"+3"],["Lucertoloide","Medio (lucertoloide)",22,15,"+0"],["Orso mannaro","Medio (umano, mutaforma)",135,10,"+0"],["Cinghiale mannaro","Medio (umano, mutaforma)",78,10,"+0"],["Topo mannaro","Medio (umano, mutaforma)",33,12,"+2"],["Tigre mannara","Medio (umano, mutaforma)",120,12,"+2"],["Lupo mannaro","Medio (umano, mutaforma)",58,11,"+1"],["Magmin","Piccolo",9,14,"+2"],["Manticora","Grande",68,14,"+3"],["Medusa","Medio",127,15,"+2"],["Mephit della polvere","Piccolo",17,12,"+2"],["Mephit del ghiaccio","Piccolo",21,11,"+1"],["Mephit del magma","Piccolo",22,11,"+1"],["Mephit del vapore","Piccolo",21,10,"+0"],["Marinide","Medio (marinide)",11,11,"+1"],["Merrow","Grande",45,13,"+0"],["Mimic","Medio (mutaforma)",58,12,"+1"],["Minotauro","Grande",76,14,"+0"],["Mummia","Medio",58,11,"-1"],["Signore delle mummie","Medio",97,17,"+0"],["Naga guardiana","Grande",127,18,"+4"],["Naga spirituale","Grande",75,15,"+3"],["Incubo","Grande",68,13,"+2"],["Ogre","Grande",59,11,"-1"],["Oni","Grande",110,16,"+0"],["Protoplasma nero","Grande",85,7,"-3"],["Cubo gelatinoso","Grande",84,6,"-4"],["Melma grigia","Medio",22,8,"-2"],["Ameba paglierina","Grande",45,8,"-2"],["Orco","Medio (orco)",15,13,"+1"],["Otyugh","Grande",114,14,"+0"],["Orsogufo","Grande",59,13,"+1"],["Pegaso","Grande",59,12,"+2"],["Pseudodrago","Minuscolo",7,13,"+2"],["Verme purpureo","Mastodontico",247,18,"-2"],["Rakshasa","Medio",110,16,"+3"],["Remorhaz","Enorme",195,17,"+1"],["Roc","Mastodontico",248,15,"+0"],["Roper","Grande",93,20,"-1"],["Rugginofago","Medio",27,14,"+1"],["Sahuagin","Medio (sahuagin)",22,12,"+0"],["Salamandra","Grande",90,15,"+2"],["Satiro","Medio",31,14,"+3"],["Ombra","Medio",16,12,"+2"],["Cumulo strisciante","Grande",136,15,"-1"],["Guardiano protettore","Grande",142,17,"-1"],["Scheletro","Medio",13,13,"+2"],["Scheletro di minotauro","Grande",67,12,"+0"],["Scheletro di cavallo da guerra","Grande",22,13,"+1"],["Spettro","Medio",22,12,"+2"],["Androsfinge","Grande",199,17,"+0"],["Ginosfinge","Grande",136,17,"+2"],["Spiritello","Minuscolo",2,15,"+4"],["Stirge","Minuscolo",2,14,"+3"],["Succube/Incubo","Medio (mutaforma)",66,15,"+3"],["Tarrasque","Mastodontico (titano)",676,25,"+0"],["Treant","Enorme",138,16,"-1"],["Troll","Grande",84,15,"+1"],["Unicorno","Grande",67,12,"+2"],["Vampiro","Medio (mutaforma)",144,16,"+4"],["Progenie vampirica","Medio",82,15,"+3"],["Wight","Medio",45,14,"+2"],["Fuoco fatuo","Minuscolo",22,19,"+9"],["Wraith","Medio",67,13,"+3"],["Viverna","Grande",110,13,"+0"],["Xorn","Medio",73,19,"+0"],["Zombi","Medio",22,8,"-2"],["Zombi ogre","Grande",85,8,"-2"],["Scimmia","Medio",19,12,"+2"],["Cespuglio risvegliato","Piccolo",10,9,"-1"],["Albero risvegliato","Enorme",59,13,"-2"],["Beccoaguzzo","Grande",19,11,"+1"],["Babbuino","Piccolo",3,12,"+2"],["Tasso","Minuscolo",3,10,"+0"],["Pipistrello","Minuscolo",1,12,"+2"],["Orso nero","Medio",19,11,"+0"],["Cane intermittente","Medio",22,13,"+3"],["Falco di sangue","Piccolo",7,12,"+2"],["Cinghiale","Medio",11,11,"+0"],["Orso bruno","Grande",34,11,"+0"],["Cammello","Grande",15,9,"-1"],["Gatto","Minuscolo",2,12,"+2"],["Serpente stritolatore","Grande",13,12,"+2"],["Granchio","Minuscolo",2,11,"+0"],["Coccodrillo","Grande",19,12,"+0"],["Cane della morte","Medio",39,12,"+2"],["Daino","Medio",4,13,"+3"],["Lupo feroce","Grande",37,14,"+2"],["Cavallo da tiro","Grande",19,10,"+0"],["Aquila","Piccolo",3,12,"+2"],["Elefante","Enorme",76,12,"-1"],["Alce","Grande",13,10,"+0"],["Serpente volante","Minuscolo",5,14,"+4"],["Rana","Minuscolo",1,11,"+1"],["Scimmia gigante","Enorme",157,12,"+2"],["Tasso gigante","Medio",13,10,"+0"],["Pipistrello gigante","Grande",22,13,"+3"],["Cinghiale gigante","Grande",42,12,"+0"],["Millepiedi gigante","Piccolo",4,13,"+2"],["Serpente stritolatore gigante","Enorme",60,12,"+2"],["Granchio gigante","Medio",13,15,"+2"],["Coccodrillo gigante","Enorme",85,14,"-1"],["Aquila gigante","Grande",26,13,"+3"],["Alce gigante","Enorme",42,14,"+3"],["Scarabeo di fuoco gigante","Piccolo",4,13,"+0"],["Rana gigante","Medio",18,11,"+1"],["Capra gigante","Grande",19,11,"+0"],["Iena gigante","Grande",45,12,"+2"],["Lucertola gigante","Grande",19,12,"+1"],["Piovra gigante","Grande",52,11,"+1"],["Gufo gigante","Grande",19,12,"+2"],["Serpente velenoso gigante","Medio",11,14,"+4"],["Topo gigante","Piccolo",7,12,"+2"],["Scorpione gigante","Grande",52,15,"+1"],["Cavalluccio marino gigante","Grande",16,13,"+2"],["Squalo gigante","Enorme",126,13,"+0"],["Ragno gigante","Grande",26,14,"+3"],["Rospo gigante","Grande",39,11,"+1"],["Avvoltoio gigante","Grande",22,10,"+0"],["Vespa gigante","Medio",13,12,"+2"],["Faina gigante","Medio",9,13,"+3"],["Ragno lupo gigante","Medio",11,13,"+3"],["Capra","Medio",4,10,"+0"],["Falco","Minuscolo",1,13,"+3"],["Squalo cacciatore","Grande",45,12,"+1"],["Iena","Medio",5,11,"+1"],["Sciacallo","Piccolo",3,12,"+2"],["Orca assassina","Enorme",90,12,"+0"],["Leone","Grande",26,12,"+2"],["Lucertola","Minuscolo",2,10,"+0"],["Mammut","Enorme",126,13,"-1"],["Mastino","Medio",5,12,"+2"],["Mulo","Medio",11,10,"+0"],["Piovra","Piccolo",3,12,"+2"],["Gufo","Minuscolo",1,11,"+1"],["Pantera","Medio",13,12,"+2"],["Ragno-fase","Grande",32,13,"+2"],["Serpente velenoso","Minuscolo",2,13,"+3"],["Orso polare","Grande",42,12,"+0"],["Pony","Medio",11,10,"+0"],["Piranha","Minuscolo",1,13,"+3"],["Topo","Minuscolo",1,10,"+0"],["Corvo","Minuscolo",1,12,"+2"],["Squalo tropicale","Medio",22,12,"+1"],["Rinoceronte","Grande",45,11,"-1"],["Cavallo da galoppo","Grande",13,10,"+0"],["Tigre dai denti a sciabola","Grande",52,12,"+2"],["Scorpione","Minuscolo",1,11,"+0"],["Cavalluccio marino","Minuscolo",1,11,"+1"],["Ragno","Minuscolo",1,12,"+2"],["Sciame di pipistrelli","Medio di bestie Minuscole",22,12,"+2"],["Sciame di insetti","Medio di bestie Minuscole",22,12,"+1"],["Sciame di serpenti velenosi","Medio di bestie Minuscole",36,14,"+4"],["Banco di piranha","Medio di bestie Minuscole",28,13,"+3"],["Sciame di topi","Medio di bestie Minuscole",24,10,"+0"],["Stormo di corvi","Medio di bestie Minuscole",24,12,"+2"],["Tigre","Grande",37,12,"+2"],["Avvoltoio","Medio",5,10,"+0"],["Cavallo da guerra","Grande",19,11,"+1"],["Faina","Minuscolo",1,13,"+3"],["Lupo invernale","Grande",75,13,"+1"],["Lupo","Medio",11,13,"+2"],["Worg","Grande",26,13,"+1"],["Accolito","Medio (qualsiasi razza)",9,10,"+0"],["Arcimago","Medio (qualsiasi razza)",99,12,"+2"],["Assassino","Medio (qualsiasi razza)",78,15,"+3"],["Bandito","Medio (qualsiasi razza)",11,12,"+1"],["Capitano dei banditi","Medio (qualsiasi razza)",65,15,"+3"],["Berserker","Medio (qualsiasi razza)",67,13,"+1"],["Popolano","Medio (qualsiasi razza)",4,10,"+0"],["Cultista","Medio (qualsiasi razza)",9,12,"+1"],["Cultista fanatico","Medio (qualsiasi razza)",33,13,"+2"],["Druido","Medio (qualsiasi razza)",27,11,"+1"],["Gladiatore","Medio (qualsiasi razza)",112,16,"+2"],["Guardia","Medio (qualsiasi razza)",11,16,"+1"],["Cavaliere","Medio (qualsiasi razza)",52,18,"+0"],["Mago","Medio (qualsiasi razza)",40,12,"+2"],["Nobile","Medio (qualsiasi razza)",9,15,"+1"],["Sacerdote","Medio (qualsiasi razza)",27,13,"+0"],["Esploratore","Medio (qualsiasi razza)",16,13,"+2"],["Spia","Medio (qualsiasi razza)",27,12,"+2"],["Bruto","Medio (qualsiasi razza)",32,11,"+0"],["Guerriero tribale","Medio (qualsiasi razza)",11,12,"+0"],["Veterano","Medio (qualsiasi razza)",58,17,"+1"]],"55":[["Aboleth","Grande",150,17,"+7"],["Ameba paglierina","Grande",52,8,"+0"],["Ankheg","Grande",45,14,"+0"],["Arpia","Media",38,11,"+1"],["Orda di artigli striscianti","Medio di non morti Minuscoli",49,12,"+2"],["Assassino","Medio o Piccolo",97,16,"+10"],["Azer sentinella","Medio",39,17,"+1"],["Balor","Enorme (demone)",287,19,"+14"],["Bandito","Medio o Piccolo",11,12,"+1"],["Capo dei banditi","Medio o Piccolo",52,15,"+3"],["Basilisco","Media",52,15,"+0"],["Beccoaguzzo","Grande",19,11,"+1"],["Behir","Enorme",168,17,"+3"],["Berserker","Medio o Piccolo",67,13,"+1"],["Bruto","Medio o Piccolo",32,12,"+1"],["Capo dei bruti","Medio o Piccolo",82,16,"+2"],["Bugbear cacciatore","Medio (goblinoide)",65,15,"+2"],["Bugbear guerriero","Medio (goblinoide)",33,14,"+2"],["Bulette","Grande",94,17,"+0"],["Cacciatore invisibile","Grande",97,14,"+7"],["Cane della morte","Media",39,12,"+2"],["Cane intermittente","Medio",22,13,"+3"],["Cavaliere","Medio o Piccolo",52,18,"+0"],["Cavallo degli incubi","Grande",68,13,"+2"],["Centauro combattente","Grande",45,16,"+2"],["Chimera","Grande",114,14,"+0"],["Chuul","Grande",76,16,"+0"],["Cinghiale mannaro","Media o Piccola (licantropo)",97,15,"+2"],["Coboldo guerriero","Piccolo",7,14,"+2"],["Coccatrice","Piccola",22,11,"+1"],["Couatl","Medio",60,19,"+5"],["Cubo gelatinoso","Grande",63,6,"+0"],["Cultista","Medio o Piccolo",9,12,"+1"],["Cultista fanatico","Medio o Piccolo",44,13,"+2"],["Cumulo strisciante","Grande",110,15,"+0"],["Deva","Medio (angelo)",229,17,"+4"],["Diavolo barbuto","Medio (diavolo)",58,13,"+2"],["Diavolo cornuto","Grande (diavolo)",199,18,"+7"],["Diavolo del ghiaccio","Grande (diavolo)",228,18,"+7"],["Diavolo della fossa","Grande (diavolo)",337,21,"+14"],["Diavolo delle catene","Medio (diavolo)",85,15,"+5"],["Diavolo d'ossa","Grande (diavolo)",161,16,"+7"],["Diavolo uncinato","Medio (diavolo)",110,15,"+3"],["Djinni","Grande (genio)",218,17,"+2"],["Doppelganger","Media",52,14,"+4"],["Drago bianco cucciolo","Medio (cromatico)",32,16,"+2"],["Drago bianco giovane","Grande (cromatico)",123,17,"+3"],["Drago bianco adulto","Enorme (cromatico)",200,18,"+10"],["Drago bianco antico","Mastodontico (Cromatico)",333,20,"+12"],["Drago blu cucciolo","Medio (cromatico)",65,17,"+2"],["Drago blu giovane","Grande (cromatico)",152,18,"+4"],["Drago blu adulto","Enorme (cromatico)",212,19,"+10"],["Drago blu antico","Mastodontico (cromatico)",481,22,"+14"],["Drago d'argento cucciolo","Medio (metallico)",45,17,"+2"],["Drago d'argento giovane","Grande (metallico)",168,18,"+4"],["Drago d'argento adulto","Enorme (metallico)",216,19,"+10"],["Drago d'argento antico","Mastodontico (Metallico)",468,22,"+14"],["Drago di bronzo cucciolo","Medio (metallico)",39,15,"+2"],["Drago di bronzo giovane","Grande (metallico)",142,17,"+3"],["Drago di bronzo adulto","Enorme (metallico)",212,18,"+10"],["Drago di bronzo antico","Mastodontico (Metallico)",444,22,"+14"],["Drago di rame cucciolo","Medio (metallico)",22,16,"+3"],["Drago di rame giovane","Grande (metallico)",119,17,"+4"],["Drago di rame adulto","Enorme (metallico)",184,18,"+11"],["Drago di rame antico","Mastodontico (metallico)",367,21,"+15"],["Drago d'oro cucciolo","Medio (metallico)",60,17,"+4"],["Drago d'oro giovane","Grande (metallico)",178,18,"+6"],["Drago d'oro adulto","Enorme (metallico)",243,19,"+14"],["Drago d'oro antico","Mastodontico (Metallico)",546,22,"+16"],["Drago d'ottone cucciolo","Medio (metallico)",22,15,"+2"],["Drago d'ottone giovane","Grande (metallico)",110,17,"+3"],["Drago d'ottone adulto","Enorme (metallico)",172,18,"+10"],["Drago d'ottone antico","Mastodontico (metallico)",332,20,"+12"],["Drago nero cucciolo","Medio (cromatico)",33,17,"+4"],["Drago nero giovane","Grande (cromatico)",127,18,"+5"],["Drago nero adulto","Enorme (cromatico)",195,19,"+12"],["Drago nero antico","Mastodontico (Cromatico)",367,22,"+16"],["Drago rosso cucciolo","Medio (cromatico)",75,17,"+2"],["Drago rosso giovane","Grande (cromatico)",178,18,"+4"],["Drago rosso adulto","Enorme (cromatico)",256,19,"+12"],["Drago rosso antico","Mastodontico (Cromatico)",507,22,"+14"],["Drago verde cucciolo","Medio (cromatico)",38,17,"+3"],["Drago verde giovane","Grande (cromatico)",136,18,"+4"],["Drago verde adulto","Enorme (cromatico)",207,19,"+11"],["Drago verde antico","Mastodontico (cromatico)",402,21,"+15"],["Dretch","Piccolo (demone)",18,11,"+0"],["Driade","Medio",22,16,"+1"],["Drider","Grande",123,19,"+4"],["Druido","Medio o Piccolo (druido)",44,13,"+1"],["Efreeti","Grande (genio)",212,17,"+1"],["Elementale del fuoco","Grande",93,13,"+3"],["Elementale dell'acqua","Grande",114,14,"+2"],["Elementale dell'aria","Grande",90,15,"+5"],["Elementale della terra","Grande",147,17,"+0"],["Erinni","Medio (diavolo)",178,18,"+7"],["Esploratore","Medio o Piccolo",16,13,"+2"],["Ettercap","Media",44,13,"+2"],["Ettin","Grande",85,12,"+0"],["Fantasma","Medio",45,11,"+1"],["Fauce gorgogliante","Media",52,9,"+0"],["Boleto stridente","Medio",13,5,"+0"],["Fungo viola","Medio",18,5,"+0"],["Fuoco fatuo","Minuscolo",27,19,"+9"],["Fustigatore","Grande",93,20,"+5"],["Gargoyle","Medio",67,15,"+2"],["Ghast","Medio",36,13,"+3"],["Ghoul","Medio",22,12,"+2"],["Gigante del fuoco","Enorme",162,18,"+3"],["Gigante del gelo","Enorme",149,15,"+2"],["Gigante delle colline","Enorme",105,13,"+2"],["Gigante delle nuvole","Enorme",200,14,"+4"],["Gigante delle pietre","Enorme",126,17,"+5"],["Gigante delle tempeste","Enorme",230,16,"+7"],["Glabrezu","Grande (demone)",189,17,"+6"],["Gladiatore","Medio o Piccolo",112,16,"+5"],["Gnoll guerriero","Medio",27,15,"+1"],["Goblin tirapiedi","Piccolo (goblinoide)",7,12,"+2"],["Goblin guerriero","Piccolo (goblinoide)",10,15,"+2"],["Goblin capo","Piccolo (goblinoide)",21,17,"+2"],["Golem di argilla","Grande",123,14,"+3"],["Golem di carne","Medio",127,9,"+0"],["Golem di ferro","Grande",252,20,"+9"],["Golem di pietra","Grande",220,18,"+3"],["Gorgone","Grande",114,19,"+0"],["Grick","Media",54,14,"+2"],["Grifone","Grande",59,12,"+2"],["Grimlock","Media",11,11,"+1"],["Guardiano protettore","Grande",142,17,"+0"],["Guardia","Medio o Piccolo",11,16,"+1"],["Capitano delle guardie","Medio o Piccolo",75,18,"+4"],["Guerriero di fanteria","Medio o Piccolo",9,13,"+0"],["Guerriero veterano","Medio o Piccolo",65,17,"+3"],["Hezrou","Grande (demone)",157,18,"+6"],["Hobgoblin guerriero","Medio (goblinoide)",11,18,"+3"],["Hobgoblin capitano","Medio (goblinoide)",58,17,"+4"],["Idra","Enorme",184,15,"+4"],["Imp","Minuscolo (diavolo)",21,13,"+3"],["Incubo","Medio",66,15,"+3"],["Ippogrifo","Grande",26,11,"+1"],["Kraken","Mastodontica (titano)",481,18,"+14"],["Lamia","Grande",97,13,"+1"],["Lemure","Medio (diavolo)",9,9,"+0"],["Lich","Medio (mago)",315,20,"+17"],["Lupo invernale","Grande",75,13,"+1"],["Lupo mannaro","Media o Piccola (licantropo)",71,15,"+4"],["Mago","Medio o Piccolo (mago)",81,15,"+2"],["Arcimago","Medio o Piccolo (mago)",170,17,"+7"],["Magmin","Piccolo",13,14,"+2"],["Manticora","Grande",68,14,"+3"],["Manto assassino","Grande",91,14,"+5"],["Mantoscuro","Piccola",22,11,"+3"],["Marilith","Grande (demone)",220,16,"+10"],["Marinide schermagliatore","Medio",11,11,"+1"],["Medusa","Media",127,15,"+6"],["Megera marina","Medio",52,14,"+1"],["Megera notturna","Medio",112,17,"+5"],["Megera verde","Medio",82,17,"+1"],["Melma grigia","Media",22,9,"+0"],["Mephit del ghiaccio","Piccolo",21,11,"+1"],["Mephit del magma","Piccolo",18,11,"+1"],["Mephit del vapore","Piccolo",17,10,"+0"],["Mephit della polvere","Piccolo",17,12,"+2"],["Merrow","Grande",45,13,"+2"],["Mezzodrago","Medio",105,18,"+5"],["Mimic","Media",58,12,"+3"],["Minotauro di Baphomet","Grande",85,14,"+0"],["Mummia","Medio o Piccolo",58,11,"+0"],["Signore delle mummie","Medio o Piccolo (chierico)",187,17,"+10"],["Naga guardiana","Grande",136,18,"+4"],["Naga spirituale","Grande",135,17,"+3"],["Nalfeshnee","Grande (demone)",184,18,"+5"],["Nobile","Medio o Piccolo",9,15,"+1"],["Armatura animata","Medio",33,18,"+2"],["Spada volante animata","Piccolo",14,17,"+4"],["Tappeto soffocante animato","Grande",27,12,"+4"],["Ogre","Grande",68,11,"+0"],["Ombra","Medio",27,12,"+2"],["Omuncolo","Minuscolo",4,13,"+2"],["Oni","Grande",119,17,"+0"],["Orsogufo","Grande",59,13,"+1"],["Orso mannaro","Media o Piccola (licantropo)",135,15,"+3"],["Otyugh","Grande",104,14,"+0"],["Pegaso","Grande",59,12,"+2"],["Pirata","Medio o Piccolo",33,14,"+5"],["Capitano dei pirati","Medio o Piccolo",84,17,"+7"],["Planetar","Grande (angelo)",262,19,"+10"],["Popolano","Medio o Piccolo",4,10,"+0"],["Protoplasma nero","Grande",68,7,"+0"],["Pseudodrago","Minuscolo",10,14,"+2"],["Quasit","Minuscolo (demone)",25,13,"+3"],["Ragno-fase","Grande",45,14,"+3"],["Rakshasa","Medio",221,17,"+8"],["Remorhaz","Enorme",195,17,"+5"],["Roc","Mastodontica",248,15,"+8"],["Rugginofago","Media",33,14,"+1"],["Sacerdote accolito","Medio o Piccolo (chierico)",11,13,"+0"],["Sacerdote","Medio o Piccolo (chierico)",38,13,"+0"],["Sahuagin guerriero","Medio",22,12,"+0"],["Salamandra","Grande",90,15,"+2"],["Satiro","Medio",31,13,"+3"],["Scheletro","Medio",13,14,"+3"],["Scheletro di cavallo da guerra","Grande",22,13,"+1"],["Scheletro di minotauro","Grande",45,12,"+0"],["Segugio infernale","Medio",58,15,"+1"],["Sfinge della meraviglia","Minuscolo",24,13,"+3"],["Sfinge della conoscenza","Grande",170,17,"+10"],["Sfinge del valore","Grande",199,17,"+12"],["Solar","Grande (angelo)",297,21,"+20"],["Spettro","Medio",22,12,"+2"],["Spia","Medio o Piccolo",27,12,"+4"],["Spiritello","Minuscolo",10,15,"+4"],["Succube","Medio",71,15,"+3"],["Tarrasque","Mastodontica (titano)",697,25,"+18"],["Testuggine dragona","Mastodontico",356,20,"+6"],["Tigre mannara","Media o Piccola (licantropo)",120,12,"+2"],["Topo mannaro","Media o Piccola (licantropo)",60,13,"+3"],["Treant","Enorme",138,16,"+3"],["Troll","Grande",94,15,"+1"],["Arto di troll","Piccolo",14,13,"+1"],["Uccello stigeo","Minuscola",5,13,"+3"],["Unicorno","Grande",97,12,"+8"],["Famiglio del vampiro","Medio o Piccolo",65,15,"+5"],["Progenie vampirica","Medio o Piccolo",90,16,"+3"],["Vampiro","Medio o Piccolo",195,16,"+14"],["Albero risvegliato","Enorme",59,13,"+0"],["Cespuglio risvegliato","Piccolo",10,9,"+0"],["Verme purpureo","Mastodontica",247,18,"+3"],["Viverna","Grande",127,14,"+0"],["Vrock","Grande (demone)",152,15,"+2"],["Wight","Medio",82,14,"+4"],["Worg","Grande",26,13,"+1"],["Wraith","Medio o Piccolo",67,13,"+3"],["Xorn","Medio",84,19,"+0"],["Zombi","Medio",15,8,"+0"],["Zombi ogre","Grande",85,8,"+0"],["Alce","Grande",11,10,"+0"],["Alce gigante","Enorme",42,14,"+6"],["Allosauro","Grande (dinosauro)",51,13,"+1"],["Anchilosauro","Enorme (dinosauro)",68,15,"+0"],["Aquila","Piccola",4,12,"+2"],["Aquila gigante","Grande",26,13,"+3"],["Archelon","Enorme (dinosauro)",90,17,"+3"],["Avvoltoio","Media",5,10,"+0"],["Avvoltoio gigante","Grande",25,10,"+0"],["Babbuino","Piccola",3,12,"+2"],["Banco di piranha","Medio di bestie Minuscole",28,13,"+3"],["Cammello","Grande",17,10,"+0"],["Capra","Media",4,10,"+0"],["Capra gigante","Grande",19,11,"+1"],["Cavallo da galoppo","Grande",13,11,"+1"],["Cavallo da guerra","Grande",19,11,"+1"],["Cavallo da tiro","Grande",15,10,"+0"],["Cavalluccio marino","Minuscola",1,12,"+1"],["Cavalluccio marino gigante","Grande",16,14,"+1"],["Cinghiale","Media",13,11,"+0"],["Cinghiale gigante","Grande",42,13,"+0"],["Coccodrillo","Grande",13,12,"+0"],["Coccodrillo gigante","Enorme",85,14,"+0"],["Colonia di serpenti velenosi","Medio di bestie Minuscole",36,14,"+4"],["Colonia di topi","Medio di bestie Minuscole",14,10,"+0"],["Corvo","Minuscola",2,12,"+2"],["Daino","Media",4,13,"+3"],["Elefante","Enorme",76,12,"+0"],["Faina","Minuscola",1,13,"+3"],["Faina gigante","Media",9,13,"+3"],["Falco","Minuscola",1,13,"+3"],["Falco di sangue","Piccola",7,12,"+2"],["Gatto","Minuscola",2,12,"+2"],["Gorilla","Media",19,12,"+2"],["Gorilla gigante","Enorme",168,12,"+5"],["Granchio","Minuscola",3,11,"+0"],["Granchio gigante","Media",13,15,"+1"],["Gufo","Minuscola",1,11,"+1"],["Gufo gigante","Grande",19,12,"+2"],["Iena","Media",5,11,"+1"],["Iena gigante","Grande",45,12,"+2"],["Ippopotamo","Grande",82,14,"+0"],["Leone","Grande",22,12,"+2"],["Lucertola","Minuscola",2,10,"+0"],["Lucertola gigante","Grande",19,12,"+1"],["Lupo","Media",11,12,"+2"],["Lupo feroce","Grande",22,14,"+2"],["Mammut","Enorme",126,13,"+2"],["Mastino","Media",5,12,"+2"],["Millepiedi gigante","Piccola",9,14,"+2"],["Mulo","Media",11,10,"+0"],["Orca assassina","Enorme",90,12,"+2"],["Orso bruno","Grande",22,11,"+1"],["Orso nero","Media",19,11,"+1"],["Orso polare","Grande",42,12,"+2"],["Pantera","Media",13,13,"+3"],["Piovra","Piccola",3,12,"+2"],["Piovra gigante","Grande",45,11,"+1"],["Pipistrello","Minuscola",1,12,"+2"],["Pipistrello gigante","Grande",22,13,"+3"],["Piranha","Minuscola",1,13,"+3"],["Plesiosauro","Grande (dinosauro)",68,13,"+2"],["Pony","Media",11,10,"+0"],["Pteranodonte","Media (dinosauro)",13,13,"+2"],["Ragno","Minuscola",1,12,"+2"],["Ragno gigante","Grande",26,14,"+3"],["Ragno lupo gigante","Media",11,13,"+3"],["Rana","Minuscola",1,11,"+1"],["Rana gigante","Media",18,11,"+1"],["Rinoceronte","Grande",45,13,"+0"],["Rospo gigante","Grande",39,11,"+1"],["Scarabeo di fuoco gigante","Piccola",4,13,"+0"],["Sciacallo","Piccola",3,12,"+2"],["Sciame di insetti","Medio di bestie Minuscole",19,11,"+1"],["Sciame di pipistrelli","Grande di bestie Minuscole",11,12,"+2"],["Scorpione","Minuscola",1,11,"+0"],["Scorpione gigante","Grande",52,15,"+1"],["Serpente stritolatore","Grande",13,13,"+2"],["Serpente stritolatore gigante","Enorme",60,12,"+2"],["Serpente velenoso","Minuscola",5,12,"+2"],["Serpente velenoso gigante","Media",11,14,"+4"],["Serpente volante","Minuscola",5,14,"+2"],["Squalo cacciatore","Grande",45,12,"+2"],["Squalo gigante","Enorme",92,13,"+3"],["Squalo tropicale","Media",22,12,"+2"],["Stormo di corvi","Medio di bestie Minuscole",11,12,"+2"],["Tasso","Minuscola",5,11,"+0"],["Tasso gigante","Media",15,13,"+0"],["Tigre","Grande",30,13,"+3"],["Tigre dai denti a sciabola","Grande",52,13,"+3"],["Tirannosauro","Enorme (dinosauro)",136,13,"+3"],["Topo","Minuscola",1,10,"+0"],["Topo gigante","Piccola",7,13,"+3"],["Triceratopo","Enorme (dinosauro)",114,14,"+0"],["Vespa gigante","Media",22,13,"+2"]]};
+const $ = s => document.querySelector(s);
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const ss = {get(k){ try { return sessionStorage.getItem(k); } catch (_) { return null; } }, set(k, v){ try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (_) {} }};
+const EDN = {'35': 'D&D 3.5', '5': 'D&D 5 (2014)', '55': 'D&D 5.5 (2024)'};
+const COLORI = ['#d9b25a', '#e2604a', '#5f9fe0', '#7fbf6a', '#b67ae0', '#e08a3c', '#e0e0e0', '#3cc0b0'];
+const rid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const V = {db: null, master: false, uid: '', nomeU: '', ed: '', avv: '', avvNome: '', K: '', main: null, sid: '', view: '', sc: null, pv: {}, pg: {}, imgs: {}, cam: {x: 0, y: 0, z: 1}, tool: 'muovi', sel: '', fogMode: 1, brush: 1, tab: 'token', side: innerWidth > 760, unsub: [], scUnsub: null, fitted: '', meas: null, drag: null, seenRoll: Date.now(), monQ: ''};
+function toast(m){ const t = $('#vtoast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.k); toast.k = setTimeout(() => t.classList.remove('on'), 2600); }
+const errMsg = e => (e && (e.code === 'invalid_argument' || e.code === 'permission-denied')) ? 'Non hai i permessi per salvare questa modifica.' : 'Non sono riuscito a salvare: riprova.';
+
+// ---------- avvio
+(async () => {
+  try {
+    const [db, u] = await Promise.all([claude.use('db'), claude.use('user')]);
+    V.db = db; V.master = !!(u && (u.isOwner() || u.canEdit()));
+    try { V.uid = u && u.id ? await u.id() : 'master'; } catch (_) { V.uid = 'master'; }
+    try { const me = u && u.me ? await u.me() : null; V.nomeU = (me && me.name) || ''; } catch (_) {}
+  } catch (e) { console.error(e); }
+  if (!V.db) { $('#vroot').innerHTML = '<div class="vstart"><h1>Comincia l\'avventura</h1><p>Il tavolo non riesce a collegarsi ai dati. Ricarica la pagina.</p><button class="vbtn" data-v="menu">← Menu</button></div>'; return; }
+  let k = null; try { k = JSON.parse(ss.get('vtt-k') || 'null'); } catch (_) {}
+  if (k && k.ed && k.avv) entra(k); else scegliEd();
+})();
+function vaiMenu(){ ss.set('vtt-k', null); ss.set('tavolo-ed', null); location.hash = ''; location.reload(); }
+function scegliEd(){
+  $('#vroot').innerHTML = `<div class="vstart"><div class="vrow" style="justify-content:space-between"><h1 style="flex:1">Comincia l'avventura</h1><button class="vbtn" data-v="menu" style="flex:0 0 auto">← Menu</button></div>
+    <p class="muted">Il tavolo virtuale con mappe, griglia e token. Scegli l'edizione: gli eroi e le schede sono quelli delle sue Sale d'Armi.</p>
+    <div class="vgrid">${Object.entries(EDN).map(([k, n]) => `<button class="vcard" data-v="ed" data-ed="${k}">${esc(n)}<small>Sala d'Armi ${k === '35' ? '3.5' : k === '5' ? '5' : '5.5'}</small></button>`).join('')}</div></div>`;
+}
+async function scegliAvv(ed){
+  $('#vroot').innerHTML = `<div class="vstart"><p class="muted">Carico le avventure…</p></div>`;
+  let l = [];
+  try { const s = await V.db.doc('avventure/' + ed).get(); l = (s.exists && Array.isArray(s.data().lista)) ? s.data().lista : []; } catch (e) { console.error(e); }
+  if (!l.some(x => x.id === 'base')) l.unshift({id: 'base', nome: 'Avventura principale'});
+  $('#vroot').innerHTML = `<div class="vstart"><div class="vrow" style="justify-content:space-between"><h1 style="flex:1">${esc(EDN[ed])}</h1><button class="vbtn" data-v="edback" style="flex:0 0 auto">← Edizioni</button></div>
+    <p class="muted">Scegli l'avventura: ogni avventura ha le sue scene, i suoi token e le schede dei suoi eroi. Le avventure si creano nella Sala d'Armi.</p>
+    <div class="vgrid">${l.map(x => `<button class="vcard" data-v="avv" data-ed="${ed}" data-id="${esc(x.id)}" data-nome="${esc(x.nome)}">${esc(x.nome)}</button>`).join('')}</div></div>`;
+}
+function entra(k){
+  V.ed = k.ed; V.avv = k.avv; V.avvNome = k.nome || ''; V.K = k.ed + '_' + k.avv;
+  ss.set('vtt-k', JSON.stringify(k));
+  $('#vroot').innerHTML = `<div id="vt">
+    <header class="vtbar">
+      <button class="vbtn sm" data-v="menu" aria-label="Torna al menu">←<span class="lbl"> Menu</span></button>
+      <div class="tit" id="vtit"></div>
+      <div class="vttools" role="toolbar" aria-label="Strumenti">
+        <button class="vbtn sm" data-tool="muovi" aria-pressed="true">✋<span class="lbl"> Muovi</span></button>
+        <button class="vbtn sm" data-tool="righello" aria-pressed="false">📏<span class="lbl"> Righello</span></button>
+        ${V.master ? '<button class="vbtn sm" data-tool="nebbia" aria-pressed="false">🌫️<span class="lbl"> Nebbia</span></button>' : ''}
+        <button class="vbtn sm" data-v="centra" aria-label="Centra la mappa">⤢<span class="lbl"> Centra</span></button>
+        <button class="vbtn sm" data-v="side" aria-expanded="${V.side}" aria-controls="vtside">☰<span class="lbl"> Pannello</span></button>
+      </div>
+    </header>
+    <div class="vtmain">
+      <div id="vtstage" aria-label="Mappa"><div id="vtworld"></div><div id="vtban"></div>
+        <div class="vzoom"><button class="vbtn" data-v="zin" aria-label="Ingrandisci">+</button><button class="vbtn" data-v="zout" aria-label="Rimpicciolisci">−</button></div></div>
+      <aside id="vtside" ${V.side ? '' : 'hidden'} aria-label="Pannello">
+        <div class="vtabs" role="tablist">${[['token', 'Token'], ['init', 'Iniziativa'], ['dadi', 'Dadi']].concat(V.master ? [['scena', 'Scena']] : []).map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${V.tab === k}" class="${V.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+        <div class="vtpane" id="vtpane"></div></aside>
+    </div></div>`;
+  ascolta(); bindStage(); drawSide();
+}
+function ascolta(){
+  V.unsub.forEach(f => { try { f && f(); } catch (_) {} }); V.unsub = [];
+  V.unsub.push(V.db.doc('vtt/' + V.K).onSnapshot(s => {
+    V.main = s.exists ? s.data() : null;
+    if (!V.main && V.master) { creaTavolo(); return; }
+    if (V.main) {
+      // nuovi tiri del Master
+      notifRoll((V.main.dadi || []), 'Master');
+    }
+    scegliScena(); drawTit(); drawSide(); drawTok();
+  }, e => { console.error(e); toast('Non riesco a leggere il tavolo.'); }));
+  V.unsub.push(V.db.collection('vttp').onSnapshot(s => {
+    const o = {}; for (const x of s.docs) { const d = x.data(); if (d && d.K === V.K) o[x.id] = d; }
+    for (const [id, d] of Object.entries(o)) if (id !== V.uid) notifRoll(d.dadi || [], d.nome || 'Giocatore');
+    V.pv = o; drawTok(); if (V.tab === 'dadi') drawSide();
+  }, e => console.error(e)));
+  const pgc = (V.ed === '35' ? 'pg35' : 'e' + V.ed + 'pg') + (V.avv !== 'base' ? '_' + V.avv : '');
+  V.unsub.push(V.db.collection(pgc).onSnapshot(s => { const o = {}; for (const x of s.docs) o[x.id] = x.data(); V.pg = o; drawTok(); if (V.tab === 'token') drawSide(); }, e => console.error(e)));
+}
+function notifRoll(l, chi){
+  for (const r of l) if (r && r.t > V.seenRoll && !(r.h && !V.master)) { toast(`🎲 ${r.n || chi}: ${r.e} = ${r.tot}`); V.seenRoll = Math.max(V.seenRoll, r.t); }
+}
+const nuovaScena = nome => ({nome, map: {img: '', w: 0, h: 0}, grid: {s: 70, ox: 0, oy: 0, show: true, col: '#000000', op: 0.4}, cols: 24, rows: 18, tok: {}, fog: {on: false, r: ''}, t: Date.now()});
+async function creaTavolo(){
+  const sid = 's1';
+  try {
+    await V.db.doc('vttsc/' + V.K + '_' + sid).set(nuovaScena('Scena 1'));
+    await V.db.doc('vtt/' + V.K).set({scenes: [{id: sid, nome: 'Scena 1'}], scene: sid, init: {list: [], cur: 0, round: 1}, dadi: [], t: Date.now()});
+  } catch (e) { console.error(e); toast(errMsg(e)); }
+}
+function scegliScena(){
+  if (!V.main) return;
+  const ids = (V.main.scenes || []).map(x => x.id);
+  let sid = V.master && V.view && ids.includes(V.view) ? V.view : V.main.scene;
+  if (!ids.includes(sid)) sid = ids[0] || '';
+  if (sid === V.sid) return;
+  V.sid = sid; V.sc = null; V.sel = '';
+  if (V.scUnsub) { try { V.scUnsub(); } catch (_) {} }
+  if (!sid) return;
+  V.scUnsub = V.db.doc('vttsc/' + V.K + '_' + sid).onSnapshot(s => {
+    if (V.scSaveT) return; // modifica locale in corso: non sovrascrivere
+    V.sc = s.exists ? s.data() : (V.master ? nuovaScena('Scena') : null);
+    if (V.sc && !V.sc.tok) V.sc.tok = {};
+    caricaImg(V.sc && V.sc.map && V.sc.map.img);
+    for (const t of Object.values((V.sc && V.sc.tok) || {})) caricaImg(t.img);
+    drawWorld(); if (V.fitted !== V.sid) { V.fitted = V.sid; centra(); } drawSide(); drawTit();
+  }, e => { console.error(e); toast('Non riesco a leggere la scena.'); });
+}
+const scIdx = () => (V.main && V.main.scenes || []).find(x => x.id === V.sid);
+function drawTit(){
+  const t = $('#vtit'); if (!t) return; const sc = scIdx();
+  t.innerHTML = `${esc(sc ? sc.nome : 'Comincia l\'avventura')} <small>· ${esc(V.avvNome)} · ${esc(EDN[V.ed])}</small>`;
+  const b = $('#vtban'); if (!b) return;
+  b.innerHTML = V.master && V.main && V.sid !== V.main.scene ? `<div class="vbanner">Stai preparando questa scena: i giocatori vedono «${esc(((V.main.scenes || []).find(x => x.id === V.main.scene) || {}).nome || '')}». <button class="vbtn sm" data-v="mostra">Mostrala ai giocatori</button></div>` : '';
+}
+async function caricaImg(id){
+  if (!id || V.imgs[id] !== undefined) return;
+  V.imgs[id] = '';
+  try { const s = await V.db.doc('vttimg/' + id).get(); V.imgs[id] = s.exists ? s.data().d || '' : ''; } catch (e) { console.error(e); }
+  drawWorld();
+}
+
+// ---------- geometria
+function geo(){
+  const sc = V.sc; if (!sc) return null;
+  const g = sc.grid || {}, s = Math.max(10, Number(g.s) || 70), ox = Number(g.ox) || 0, oy = Number(g.oy) || 0;
+  let W, H;
+  if (sc.map && sc.map.img && sc.map.w) { W = sc.map.w; H = sc.map.h; } else { W = ox + (sc.cols || 24) * s; H = oy + (sc.rows || 18) * s; }
+  const cols = Math.max(1, Math.ceil((W - ox) / s)), rows = Math.max(1, Math.ceil((H - oy) / s));
+  return {s, ox, oy, W, H, cols, rows};
+}
+const tokPos = (id, t) => {
+  let p = {x: t.x, y: t.y, ts: t.ts || 0};
+  if (t.owner) { const d = V.pv[t.owner]; const m = d && d.mv && d.mv[id]; if (m && m.sc === V.sid && m.ts > p.ts) p = m; }
+  return p;
+};
+const fogArr = () => { const G = geo(), r = (V.sc.fog && V.sc.fog.r) || ''; const a = new Uint8Array(G.cols * G.rows); for (let i = 0; i < a.length && i < r.length; i++) a[i] = r.charCodeAt(i) === 49 ? 1 : 0; return a; };
+const fogStr = a => { let s = ''; for (let i = 0; i < a.length; i++) s += a[i] ? '1' : '0'; return s.replace(/0+$/, ''); };
+function tokSize(sz){ sz = String(sz || '').toLowerCase(); return /colossal/.test(sz) ? 4 : /mastodont|gargantu|enorm.*\+|gigant/.test(sz) ? 4 : /enorm|huge/.test(sz) ? 3 : /grand|large/.test(sz) ? 2 : 1; }
+function dist(a, b){
+  const dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y), mx = Math.max(dx, dy), mn = Math.min(dx, dy);
+  const q = V.ed === '35' ? mx + Math.floor(mn / 2) : mx;
+  return {q, m: (q * 1.5).toLocaleString('it-IT', {maximumFractionDigits: 1})};
+}
+function tokHp(t){
+  if (t.pg && V.pg[t.pg]) { const d = V.pg[t.pg], r = d.riep || {}; const max = Number(r.pf) || 0; const cur = d.pfAtt === '' || d.pfAtt == null ? (r.pfAtt != null ? Number(r.pfAtt) : max) : Number(d.pfAtt); return {cur, max, pg: true}; }
+  if (t.hpMax) return {cur: Number(t.hp ?? t.hpMax), max: Number(t.hpMax), pg: false};
+  return null;
+}
+const tokNome = t => (t.pg && V.pg[t.pg] && ((V.pg[t.pg].riep && V.pg[t.pg].riep.eroe) || V.pg[t.pg].eroe)) || t.n || 'Token';
+const tokImg = t => (t.pg && V.pg[t.pg] && V.pg[t.pg].foto) || (t.img && V.imgs[t.img]) || '';
+const puoMuovere = t => V.master || (t.owner && t.owner === V.uid);
+
+// ---------- disegno
+function drawWorld(){
+  const w = $('#vtworld'); if (!w) return;
+  const G = geo(); if (!G) { w.innerHTML = ''; return; }
+  const sc = V.sc, g = sc.grid || {}, img = sc.map && sc.map.img ? V.imgs[sc.map.img] : '';
+  const lines = [];
+  if (g.show !== false) {
+    for (let c = 0; c <= G.cols; c++) lines.push(`M${G.ox + c * G.s} ${G.oy}V${G.oy + G.rows * G.s}`);
+    for (let r = 0; r <= G.rows; r++) lines.push(`M${G.ox} ${G.oy + r * G.s}H${G.ox + G.cols * G.s}`);
+  }
+  w.style.width = G.W + 'px'; w.style.height = G.H + 'px';
+  w.innerHTML = `${img ? `<img class="map" src="${img}" width="${G.W}" height="${G.H}" alt="">` : sc.map && sc.map.img ? `<div class="blank" style="left:0;top:0;width:${G.W}px;height:${G.H}px"></div>` : `<div class="blank" style="left:${G.ox}px;top:${G.oy}px;width:${G.cols * G.s}px;height:${G.rows * G.s}px"></div>`}
+    <svg width="${G.W}" height="${G.H}" aria-hidden="true"><path d="${lines.join('')}" stroke="${esc(g.col || '#000')}" stroke-opacity="${Number(g.op ?? 0.4)}" stroke-width="${Math.max(1, G.s / 50)}" fill="none"/></svg>
+    <div id="vttoks"></div><canvas id="vtfog"></canvas><svg id="vtmeas" width="${G.W}" height="${G.H}" aria-hidden="true"></svg><div id="vtmlab"></div>`;
+  drawFog(); drawTok(); camApply();
+}
+function drawFog(){
+  const c = $('#vtfog'); if (!c || !V.sc) return; const G = geo();
+  if (!(V.sc.fog && V.sc.fog.on)) { c.style.display = 'none'; return; }
+  c.style.display = ''; c.width = G.cols; c.height = G.rows;
+  c.style.left = G.ox + 'px'; c.style.top = G.oy + 'px'; c.style.width = G.cols * G.s + 'px'; c.style.height = G.rows * G.s + 'px';
+  c.style.opacity = V.master ? '0.55' : '1';
+  const x = c.getContext('2d'), a = fogArr(); const im = x.createImageData(G.cols, G.rows);
+  for (let i = 0; i < a.length; i++) { const k = i * 4; im.data[k] = 8; im.data[k + 1] = 8; im.data[k + 2] = 10; im.data[k + 3] = a[i] ? 0 : 255; }
+  x.putImageData(im, 0, 0);
+}
+function drawTok(){
+  const L = $('#vttoks'); if (!L || !V.sc) return; const G = geo();
+  const fog = V.sc.fog && V.sc.fog.on ? fogArr() : null;
+  const turno = curTurnTok();
+  const out = [];
+  for (const [id, t] of Object.entries(V.sc.tok || {})) {
+    if (t.hid && !V.master) continue;
+    const p = V.drag && V.drag.id === id ? V.drag.p : tokPos(id, t), n = Math.max(1, t.size || 1);
+    if (fog && !V.master && t.owner !== V.uid) { let vis = false; for (let dx = 0; dx < n && !vis; dx++) for (let dy = 0; dy < n; dy++) if (fog[(p.y + dy) * G.cols + (p.x + dx)]) { vis = true; break; } if (!vis) continue; }
+    const hp = tokHp(t), img = tokImg(t), nm = tokNome(t);
+    const showHp = hp && hp.max && (V.master || hp.pg || t.owner === V.uid);
+    const pct = hp && hp.max ? Math.max(0, Math.min(100, hp.cur / hp.max * 100)) : 0;
+    out.push(`<div class="vtok${t.hid ? ' hid' : ''}${V.sel === id ? ' sel' : ''}${turno === id ? ' turn' : ''}" data-tok="${esc(id)}" tabindex="0" role="button" aria-label="${esc(nm)}${hp ? `, punti ferita ${hp.cur} su ${hp.max}` : ''}" style="--tc:${esc(t.col || '#d9b25a')};left:${G.ox + p.x * G.s + 3}px;top:${G.oy + p.y * G.s + 3}px;width:${n * G.s - 6}px;height:${n * G.s - 6}px;font-size:${Math.max(10, n * G.s * 0.32)}px;${img ? `background-image:url('${img}')` : ''}">${img ? '' : esc(nm.trim().slice(0, 2).toUpperCase())}${showHp ? `<span class="hp"><i style="width:${pct}%;background:${pct > 50 ? '#5fbf4f' : pct > 25 ? '#e0b43c' : '#e2604a'}"></i></span>` : ''}${t.cond ? `<span class="cond">${esc(t.cond.split(',')[0].trim().slice(0, 10))}</span>` : ''}${V.sc.nomi === false && !V.master ? '' : `<span class="lab">${esc(nm)}${showHp ? ` · ${hp.cur}/${hp.max}` : ''}</span>`}</div>`);
+  }
+  L.innerHTML = out.join('');
+}
+function camApply(){ const w = $('#vtworld'); if (w) w.style.transform = `translate(${V.cam.x}px,${V.cam.y}px) scale(${V.cam.z})`; }
+function centra(){
+  const st = $('#vtstage'), G = geo(); if (!st || !G) return;
+  const r = st.getBoundingClientRect(); const z = Math.min(r.width / G.W, r.height / G.H) * 0.95 || 1;
+  V.cam = {z, x: (r.width - G.W * z) / 2, y: (r.height - G.H * z) / 2}; camApply();
+}
+function zoomAt(f, sx, sy){
+  const st = $('#vtstage'); const r = st.getBoundingClientRect(); if (sx == null) { sx = r.width / 2; sy = r.height / 2; }
+  const z = Math.max(0.08, Math.min(6, V.cam.z * f)), k = z / V.cam.z;
+  V.cam = {z, x: sx - (sx - V.cam.x) * k, y: sy - (sy - V.cam.y) * k}; camApply();
+}
+const toWorld = (cx, cy) => { const r = $('#vtstage').getBoundingClientRect(); return {x: (cx - r.left - V.cam.x) / V.cam.z, y: (cy - r.top - V.cam.y) / V.cam.z}; };
+const toCell = (cx, cy) => { const G = geo(), w = toWorld(cx, cy); return {x: Math.floor((w.x - G.ox) / G.s), y: Math.floor((w.y - G.oy) / G.s)}; };
+function drawMeas(a, b){
+  const sv = $('#vtmeas'), lab = $('#vtmlab'); if (!sv) return;
+  if (!a) { sv.innerHTML = ''; lab.innerHTML = ''; return; }
+  const G = geo(), cx = p => G.ox + (p.x + 0.5) * G.s, cy = p => G.oy + (p.y + 0.5) * G.s, d = dist(a, b);
+  sv.innerHTML = `<line x1="${cx(a)}" y1="${cy(a)}" x2="${cx(b)}" y2="${cy(b)}" stroke="#f08a4b" stroke-width="${G.s / 10}" stroke-linecap="round" stroke-dasharray="${G.s / 4} ${G.s / 6}"/><circle cx="${cx(a)}" cy="${cy(a)}" r="${G.s / 6}" fill="#f08a4b"/>`;
+  lab.innerHTML = `<div class="vtmeas" style="left:${cx(b)}px;top:${cy(b) - G.s * 0.3}px;font-size:${Math.max(12, 14 / V.cam.z)}px">${d.m} m · ${d.q} quad.</div>`;
+}
+
+// ---------- salvataggi
+function saveSc(){
+  if (!V.master || !V.sc) return;
+  V.sc.t = Date.now(); clearTimeout(V.scSaveT);
+  const sid = V.sid, data = JSON.parse(JSON.stringify(V.sc));
+  V.scSaveT = setTimeout(async () => { V.scSaveT = null; try { await V.db.doc('vttsc/' + V.K + '_' + sid).set(data); } catch (e) { console.error(e); toast(errMsg(e)); } }, 250);
+}
+async function saveMain(){ if (!V.master || !V.main) return; try { await V.db.doc('vtt/' + V.K).set(JSON.parse(JSON.stringify(V.main))); } catch (e) { console.error(e); toast(errMsg(e)); } }
+function myPv(){ const d = V.pv[V.uid]; return d && d.K === V.K ? JSON.parse(JSON.stringify(d)) : {K: V.K, nome: '', mv: {}, dadi: []}; }
+async function savePv(d){ d.nome = myName(); V.pv[V.uid] = d; try { await V.db.doc('vttp/' + V.uid).set(JSON.parse(JSON.stringify(d))); } catch (e) { console.error(e); toast('Non riesco a salvare: chiedi al Master di aggiornare le regole di Firebase per il tavolo.'); } }
+function myName(){ if (V.master) return 'Master'; const d = V.pg[V.uid]; return (d && ((d.riep && d.riep.eroe) || d.eroe)) || V.nomeU || 'Giocatore'; }
+async function setHp(id, val){
+  const t = V.sc.tok[id]; if (!t) return; val = Math.round(Number(val)); if (!isFinite(val)) return;
+  if (t.pg && V.pg[t.pg]) {
+    if (!(V.master || t.pg === V.uid)) return;
+    const d = JSON.parse(JSON.stringify(V.pg[t.pg])); d.pfAtt = val; d.riep = {...(d.riep || {}), pfAtt: val, t: Date.now()};
+    const pgc = (V.ed === '35' ? 'pg35' : 'e' + V.ed + 'pg') + (V.avv !== 'base' ? '_' + V.avv : '');
+    V.pg[t.pg] = d; drawTok(); drawSide();
+    try { await V.db.doc(pgc + '/' + t.pg).set(d); } catch (e) { console.error(e); toast(errMsg(e)); }
+    return;
+  }
+  if (!V.master) return; t.hp = val; saveSc(); drawTok(); drawSide();
+}
+
+// ---------- input sulla mappa
+function bindStage(){
+  const st = $('#vtstage'), P = new Map(); let pinch = null, act = null;
+  st.addEventListener('wheel', e => { e.preventDefault(); const r = st.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top); }, {passive: false});
+  st.addEventListener('pointerdown', e => {
+    if (e.target.closest('.vzoom, .vbanner')) return;
+    if (!V.sc) return;
+    st.setPointerCapture(e.pointerId); P.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    if (P.size === 2) { const [a, b] = [...P.values()]; pinch = {d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, cam: {...V.cam}}; act = null; if (V.drag) { V.drag = null; drawTok(); drawMeas(null); } return; }
+    const tk = e.target.closest('.vtok');
+    if (V.tool === 'muovi' && tk) {
+      const id = tk.dataset.tok, t = V.sc.tok[id]; V.sel = id; drawSide();
+      if (t && puoMuovere(t)) { const p0 = tokPos(id, t), c = toCell(e.clientX, e.clientY); V.drag = {id, o: {x: p0.x, y: p0.y}, p: {x: p0.x, y: p0.y}, off: {x: c.x - p0.x, y: c.y - p0.y}, moved: false}; act = 'drag'; }
+      else act = 'pan';
+      drawTok(); return;
+    }
+    if (V.tool === 'righello') { const c = toCell(e.clientX, e.clientY); act = 'ruler'; V.meas = {a: c, b: c}; drawMeas(c, c); return; }
+    if (V.tool === 'nebbia' && V.master && V.sc.fog && V.sc.fog.on) { act = 'fog'; V.fogA = fogArr(); paintFog(e); return; }
+    act = 'pan'; if (V.sel && !tk) { V.sel = ''; drawTok(); drawSide(); }
+    st.dataset.px = e.clientX; st.dataset.py = e.clientY;
+  });
+  st.addEventListener('pointermove', e => {
+    if (!P.has(e.pointerId)) return; const prev = P.get(e.pointerId); P.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    if (pinch && P.size >= 2) { const [a, b] = [...P.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, r = st.getBoundingClientRect();
+      const z = Math.max(0.08, Math.min(6, pinch.cam.z * d / pinch.d)), k = z / pinch.cam.z;
+      V.cam = {z, x: (mx - r.left) - ((pinch.mx - r.left) - pinch.cam.x) * k, y: (my - r.top) - ((pinch.my - r.top) - pinch.cam.y) * k}; camApply(); return; }
+    if (act === 'pan') { V.cam.x += e.clientX - prev.x; V.cam.y += e.clientY - prev.y; camApply(); return; }
+    if (act === 'drag' && V.drag) { const G = geo(), c = toCell(e.clientX, e.clientY), n = Math.max(1, (V.sc.tok[V.drag.id] || {}).size || 1);
+      const p = {x: Math.max(0, Math.min(G.cols - n, c.x - V.drag.off.x)), y: Math.max(0, Math.min(G.rows - n, c.y - V.drag.off.y))};
+      if (p.x !== V.drag.p.x || p.y !== V.drag.p.y) { V.drag.p = p; V.drag.moved = true; drawTok(); drawMeas(V.drag.o, p); } return; }
+    if (act === 'ruler') { const c = toCell(e.clientX, e.clientY); V.meas.b = c; drawMeas(V.meas.a, c); return; }
+    if (act === 'fog') paintFog(e);
+  });
+  const up = e => {
+    if (!P.has(e.pointerId)) return; P.delete(e.pointerId);
+    if (pinch) { if (P.size < 2) pinch = null; return; }
+    if (act === 'drag' && V.drag) { const {id, p, moved} = V.drag; V.drag = null; drawMeas(null); if (moved) muoviTok(id, p); else { drawTok(); if (!V.side) { V.tab = 'token'; toggleSide(true); drawSide(); } } }
+    else if (act === 'pan' && e.target.closest && e.target.closest('.vtok') && !V.side) { V.tab = 'token'; toggleSide(true); drawSide(); }
+    if (act === 'fog' && V.fogA) { V.sc.fog.r = fogStr(V.fogA); V.fogA = null; saveSc(); }
+    act = null;
+  };
+  st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+  st.addEventListener('keydown', e => {
+    const tk = e.target.closest && e.target.closest('.vtok'); if (!tk) return;
+    const id = tk.dataset.tok, t = V.sc.tok[id]; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); V.sel = id; drawTok(); drawSide(); if (!V.side) toggleSide(true); return; }
+    const d = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key]; if (!d || !t || !puoMuovere(t)) return;
+    e.preventDefault(); const G = geo(), n = t.size || 1, p0 = tokPos(id, t); muoviTok(id, {x: Math.max(0, Math.min(G.cols - n, p0.x + d[0])), y: Math.max(0, Math.min(G.rows - n, p0.y + d[1]))});
+    setTimeout(() => { const el = document.querySelector(`.vtok[data-tok="${CSS.escape(id)}"]`); if (el) el.focus(); }, 0);
+  });
+}
+function paintFog(e){
+  const G = geo(), c = toCell(e.clientX, e.clientY), r = (V.brush - 1) / 2;
+  for (let dy = -Math.floor(r); dy <= Math.ceil(r); dy++) for (let dx = -Math.floor(r); dx <= Math.ceil(r); dx++) {
+    const x = c.x + dx, y = c.y + dy; if (x < 0 || y < 0 || x >= G.cols || y >= G.rows) continue; V.fogA[y * G.cols + x] = V.fogMode; }
+  V.sc.fog.r = fogStr(V.fogA); drawFog(); drawTok();
+}
+async function muoviTok(id, p){
+  const t = V.sc.tok[id]; if (!t) return;
+  if (V.master) { t.x = p.x; t.y = p.y; t.ts = Date.now(); drawTok(); saveSc(); return; }
+  if (t.owner !== V.uid) return;
+  const d = myPv(); d.mv = d.mv || {}; d.mv[id] = {x: p.x, y: p.y, ts: Date.now(), sc: V.sid}; V.pv[V.uid] = d; drawTok(); await savePv(d);
+}
+
+// ---------- iniziativa e dadi
+function curTurnTok(){ const I = V.main && V.main.init; if (!I || !I.list || !I.list.length) return ''; const x = I.list[Math.min(I.cur || 0, I.list.length - 1)]; return x ? x.tok || '' : ''; }
+function tira(expr){
+  const s = String(expr || '').replace(/\s+/g, '').toLowerCase().replace(/^d/, '1d'); if (!s) return null;
+  const re = /([+-]?)(\d*)d(\d+)(kh1|kl1)?|([+-]?)(\d+)/g; let m, tot = 0, det = [], ok = false, pos = 0;
+  const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return 1 + (a[0] % n); };
+  while ((m = re.exec(s))) {
+    if (m.index !== pos) return null; pos = re.lastIndex; ok = true;
+    if (m[3]) { const sg = m[1] === '-' ? -1 : 1, n = Math.min(100, Number(m[2] || 1)), f = Math.min(1000, Number(m[3])); if (!f) return null;
+      let r = Array.from({length: n}, () => rnd(f)), v;
+      if (m[4] === 'kh1') v = Math.max(...r); else if (m[4] === 'kl1') v = Math.min(...r); else v = r.reduce((a, b) => a + b, 0);
+      tot += sg * v; det.push(`${sg < 0 ? '−' : ''}${n}d${f}${m[4] ? (m[4] === 'kh1' ? ' (vantaggio)' : ' (svantaggio)') : ''}: [${r.join(', ')}]`); }
+    else { const sg = m[5] === '-' ? -1 : 1; tot += sg * Number(m[6]); det.push(`${sg < 0 ? '−' : '+'}${m[6]}`); }
+  }
+  if (!ok || pos !== s.length) return null;
+  return {tot, det: det.join(' '), e: s.replace(/kh1/g, ' vant.').replace(/kl1/g, ' svant.')};
+}
+async function lancia(expr, nascosto){
+  const r = tira(expr); if (!r) { toast('Scrivi un tiro come 1d20+5 o 2d6.'); return; }
+  const x = {t: Date.now(), n: myName(), e: r.e, r: r.det, tot: r.tot, h: !!(nascosto && V.master)};
+  V.seenRoll = Math.max(V.seenRoll, x.t);
+  if (V.master) { V.main.dadi = [x, ...(V.main.dadi || [])].slice(0, 30); drawSide(); await saveMain(); }
+  else { const d = myPv(); d.dadi = [x, ...(d.dadi || [])].slice(0, 15); V.pv[V.uid] = d; drawSide(); await savePv(d); }
+  toast(`🎲 ${r.e} = ${r.tot}`);
+}
+
+// ---------- pannello
+function toggleSide(v){ V.side = v == null ? !V.side : v; const s = $('#vtside'); if (s) s.hidden = !V.side; const b = document.querySelector('[data-v="side"]'); if (b) b.setAttribute('aria-expanded', V.side); }
+function drawSide(force){
+  const p = $('#vtpane'); if (!p) return;
+  const ae = document.activeElement; if (!force && ae && p.contains(ae) && ((ae.tagName === 'INPUT' && !['file', 'checkbox', 'range', 'color', 'button'].includes(ae.type)) || ae.tagName === 'TEXTAREA')) return;
+  document.querySelectorAll('.vtabs button').forEach(b => { const on = b.dataset.tab === V.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  p.innerHTML = V.tab === 'init' ? paneInit() : V.tab === 'dadi' ? paneDadi() : V.tab === 'scena' && V.master ? paneScena() : paneToken();
+}
+function paneToken(){
+  if (!V.sc) return '<p class="muted">' + (V.main ? 'Carico la scena…' : V.master ? 'Preparo il tavolo…' : 'Il Master non ha ancora preparato il tavolo.') + '</p>';
+  let h = '';
+  const t = V.sel && V.sc.tok[V.sel];
+  if (t) {
+    const hp = tokHp(t), nm = tokNome(t), canHp = V.master || (t.pg && t.pg === V.uid);
+    h += `<h3 style="margin-top:4px">${esc(nm)}</h3>`;
+    if (hp) h += `<div class="vhp"><span>PF <b style="font-size:20px">${hp.cur}</b> / ${hp.max}</span>${canHp ? `<input id="vhpv" type="number" inputmode="numeric" placeholder="valore" aria-label="Quantità di danni o cure"><button class="vbtn sm" data-v="hp" data-k="-1">− Danni</button><button class="vbtn sm" data-v="hp" data-k="1">+ Cura</button>` : ''}</div>${hp.pg ? '<p class="muted" style="font-size:13px;margin:4px 0 0">I punti ferita sono quelli della scheda del personaggio.</p>' : ''}`;
+    if (V.master) {
+      h += `<label for="vtn">Nome</label><input id="vtn" data-f="n" value="${esc(t.n || '')}" ${t.pg ? 'placeholder="' + esc(nm) + ' (dalla scheda)"' : ''}>
+        <div class="vrow"><div><label for="vts">Taglia</label><select id="vts" data-f="size">${[[1, '1 quadretto'], [2, '2×2 (Grande)'], [3, '3×3 (Enorme)'], [4, '4×4 (Mastodontica)']].map(([v, n]) => `<option value="${v}" ${Number(t.size || 1) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+        ${t.pg ? '' : `<div><label for="vthm">PF massimi</label><input id="vthm" type="number" inputmode="numeric" data-f="hpMax" value="${esc(t.hpMax ?? '')}"></div>`}</div>
+        <label>Colore del bordo</label><div class="vrow" style="gap:6px">${COLORI.map(c => `<button class="vbtn sm" data-v="col" data-c="${c}" aria-label="Colore ${c}" aria-pressed="${t.col === c}" style="flex:0 0 36px;padding:0;background:${c};${t.col === c ? 'outline:3px solid #fff' : ''}"></button>`).join('')}</div>
+        <label for="vtc">Condizioni (separate da virgola)</label><input id="vtc" data-f="cond" value="${esc(t.cond || '')}" placeholder="Es. prono, avvelenato">
+        <label for="vto">Chi lo muove</label><select id="vto" data-f="owner"><option value="">Solo il Master</option>${Object.entries(V.pg).filter(([id]) => !id.startsWith('m')).map(([id, d]) => `<option value="${esc(id)}" ${t.owner === id ? 'selected' : ''}>${esc((d.riep && d.riep.eroe) || d.eroe || d.giocatore || 'Giocatore')}${d.giocatore ? ' (' + esc(d.giocatore) + ')' : ''}</option>`).join('')}</select>
+        <div class="vrow" style="margin-top:10px"><button class="vbtn sm" data-v="hid">${t.hid ? '👁 Mostra ai giocatori' : '🙈 Nascondi ai giocatori'}</button><button class="vbtn sm" data-v="toinit">⚔ In iniziativa</button>${!t.pg ? `<label class="vbtn sm" style="margin:0;color:var(--ink)">🖼 Immagine<input type="file" accept="image/*" data-up="tok" class="vsr"></label>` : ''}<button class="vbtn sm" data-v="dup">⧉ Duplica</button><button class="vbtn sm" data-v="del" style="color:var(--bad)">${V.delAsk === V.sel ? 'Conferma: elimina' : '🗑 Elimina'}</button></div>`;
+    } else if (t.cond) h += `<p>Condizioni: ${esc(t.cond)}</p>`;
+    h += `<p class="muted" style="font-size:13px">${puoMuovere(t) ? 'Trascinalo sulla mappa (o selezionalo e usa le frecce).' : 'Non puoi muovere questo token.'}</p><hr style="border:0;border-top:1px solid var(--line);margin:12px 0">`;
+  } else if (!V.master) h += '<p class="muted">Tocca il tuo token per vederne i punti ferita. Trascinalo per muoverlo.</p>';
+  if (V.master) {
+    const sulTav = new Set(Object.values(V.sc.tok).map(x => x.pg).filter(Boolean));
+    const eroi = Object.entries(V.pg).filter(([id, d]) => d && (d.eroe || (d.riep && d.riep.eroe)));
+    h += `<h3>Eroi del gruppo</h3>${eroi.length ? `<ul class="vlist">${eroi.map(([id, d]) => `<li><span class="vav" style="${d.foto ? `background-image:url('${esc(d.foto)}')` : ''}">${d.foto ? '' : esc(((d.riep && d.riep.eroe) || d.eroe || '?').slice(0, 1))}</span><span class="nm">${esc((d.riep && d.riep.eroe) || d.eroe)}</span>${sulTav.has(id) ? '<span class="muted" style="font-size:13px">sulla mappa</span>' : `<button class="vbtn sm" data-v="addpg" data-id="${esc(id)}">＋ Metti</button>`}</li>`).join('')}</ul>${eroi.some(([id]) => !sulTav.has(id)) ? '<button class="vbtn sm" data-v="addallpg">＋ Metti tutti gli eroi</button>' : ''}` : '<p class="muted">Nessuna scheda personaggio in questa avventura.</p>'}
+      <h3>Mostri dal Bestiario</h3>
+      <div class="vrow"><div style="flex:3"><label for="vmq">Cerca</label><input id="vmq" list="vmlist" autocomplete="off" placeholder="Es. goblin" value="${esc(V.monQ)}"><datalist id="vmlist">${(MOSTRI[V.ed] || []).map(m => `<option value="${esc(m[0])}">`).join('')}</datalist></div><div style="flex:1"><label for="vmn">Quanti</label><input id="vmn" type="number" min="1" max="20" value="1" inputmode="numeric"></div></div>
+      <div class="vrow" style="margin-top:6px"><button class="vbtn sm pri" data-v="addmon">＋ Aggiungi</button><label class="vbtn sm" style="margin:0;color:var(--ink);flex:0 0 auto"><input type="checkbox" id="vmh" style="width:auto;min-height:0"> nascosti</label></div>
+      <h3>Token personalizzato</h3>
+      <div class="vrow"><div style="flex:2"><label for="vcn">Nome</label><input id="vcn" placeholder="Es. Capitano delle guardie"></div><div><label for="vcp">PF</label><input id="vcp" type="number" inputmode="numeric"></div></div>
+      <div class="vrow" style="margin-top:6px"><button class="vbtn sm" data-v="addcus">＋ Crea</button><label class="vbtn sm" style="margin:0;color:var(--ink);flex:0 0 auto">🖼 Con immagine<input type="file" accept="image/*" data-up="newtok" class="vsr"></label></div>`;
+  }
+  return h;
+}
+function paneInit(){
+  const I = (V.main && V.main.init) || {list: [], cur: 0, round: 1};
+  let h = `<div class="vrow"><h3 style="margin:4px 0">Round ${I.round || 1}</h3>${V.master ? '<button class="vbtn sm pri" data-v="next">Turno successivo ▸</button>' : ''}</div>`;
+  if (!I.list.length) h += '<p class="muted">Nessuno in iniziativa.</p>';
+  else h += `<ol class="vlist">${I.list.map((x, i) => { const t = V.sc && V.sc.tok[x.tok]; if (t && t.hid && !V.master) return ''; return `<li class="${i === (I.cur || 0) ? 'cur' : ''}"><b style="width:34px;text-align:center;font-size:18px">${V.master ? `<input type="number" inputmode="numeric" data-iv="${i}" value="${esc(x.v)}" aria-label="Iniziativa di ${esc(x.n)}" style="width:54px;min-height:34px;padding:0 4px;text-align:center">` : esc(x.v)}</b><span class="nm">${i === (I.cur || 0) ? '▶ ' : ''}${esc(t ? tokNome(t) : x.n)}</span>${V.master ? `<button class="vbtn sm" data-v="irm" data-i="${i}" aria-label="Togli ${esc(x.n)}">✕</button>` : ''}</li>`; }).join('')}</ol>`;
+  if (V.master) h += `<div class="vrow" style="margin-top:8px"><button class="vbtn sm" data-v="iall">＋ Tutti i token della scena</button><button class="vbtn sm" data-v="iroll">🎲 Tira per i mostri</button><button class="vbtn sm" data-v="isort">↕ Ordina</button><button class="vbtn sm" data-v="iclear">Fine combattimento</button></div>
+    <p class="muted" style="font-size:13px">I mostri tirano 1d20 + iniziativa del Bestiario. Per gli eroi scrivi il valore che ti dicono i giocatori.</p>`;
+  return h;
+}
+function paneDadi(){
+  const all = [...((V.main && V.main.dadi) || [])];
+  for (const d of Object.values(V.pv)) for (const r of d.dadi || []) all.push(r);
+  all.sort((a, b) => b.t - a.t);
+  return `<div class="vdie">${[4, 6, 8, 10, 12, 20, 100].map(f => `<button class="vbtn" data-v="die" data-e="1d${f}">d${f}</button>`).join('')}<button class="vbtn" data-v="die" data-e="2d20kh1" title="Vantaggio">d20 ▲</button></div>
+    <div class="vrow"><button class="vbtn sm" data-v="die" data-e="2d20kl1" style="flex:0 0 auto">d20 ▼ svantaggio</button></div>
+    <form class="vrow" data-f="dice" style="margin-top:8px"><div style="flex:3"><label for="vde">Tiro</label><input id="vde" placeholder="Es. 1d20+5 o 2d6+3" autocomplete="off"></div><button class="vbtn pri" type="submit" style="align-self:flex-end">Tira</button></form>
+    ${V.master ? '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="vdh" style="width:auto;min-height:0"> Tiro nascosto (solo tu lo vedi)</label>' : ''}
+    <ul class="vlog" aria-live="polite">${all.filter(r => !(r.h && !V.master)).slice(0, 40).map(r => `<li><b class="tot">${esc(r.tot)}</b><b>${esc(r.n)}</b>${r.h ? ' <span class="muted">(nascosto)</span>' : ''} · ${esc(r.e)}<span class="det">${esc(r.r)} · ${new Date(r.t).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'})}</span></li>`).join('') || '<li class="muted">Nessun tiro ancora.</li>'}</ul>`;
+}
+function paneScena(){
+  if (!V.main) return '';
+  const sc = V.sc, G = geo(), g = (sc && sc.grid) || {};
+  let h = `<h3 style="margin-top:4px">Scene</h3><ul class="vlist">${(V.main.scenes || []).map(x => `<li><span class="nm">${x.id === V.main.scene ? '▶ ' : ''}${esc(x.nome)}${x.id === V.main.scene ? ' <span class="muted" style="font-size:13px">(la vedono i giocatori)</span>' : ''}</span>${x.id !== V.sid ? `<button class="vbtn sm" data-v="apri" data-id="${esc(x.id)}">Apri</button>` : '<span class="muted" style="font-size:13px">aperta</span>'}</li>`).join('')}</ul>
+    <div class="vrow"><button class="vbtn sm" data-v="newsc">＋ Nuova scena</button>${V.sid !== V.main.scene ? '<button class="vbtn sm pri" data-v="mostra">Mostra ai giocatori</button>' : ''}</div>`;
+  if (!sc) return h;
+  h += `<label for="vscn">Nome della scena</label><div class="vrow"><input id="vscn" value="${esc(scIdx() ? scIdx().nome : '')}"><button class="vbtn sm" data-v="rensc">Rinomina</button></div>
+    ${(V.main.scenes || []).length > 1 ? `<button class="vbtn sm" data-v="delsc" style="margin-top:8px;color:var(--bad)">${V.delSc ? 'Conferma: elimina la scena' : '🗑 Elimina la scena'}</button>` : ''}
+    <h3>Mappa</h3>
+    <label class="vdrop" style="display:block;cursor:pointer;color:var(--ink)">🖼 ${sc.map && sc.map.img ? 'Cambia l\'immagine della mappa' : 'Carica l\'immagine della mappa'}<input type="file" accept="image/*" data-up="map" class="vsr"><span class="muted" style="display:block;font-size:13px">JPG, PNG o WebP: la riduco da sola per il salvataggio.</span></label>
+    ${sc.map && sc.map.img ? '<button class="vbtn sm" data-v="nomap" style="margin-top:6px">Togli l\'immagine</button>' : `<div class="vrow"><div><label for="vgc">Colonne</label><input id="vgc" type="number" inputmode="numeric" data-g="cols" value="${sc.cols || 24}"></div><div><label for="vgr">Righe</label><input id="vgr" type="number" inputmode="numeric" data-g="rows" value="${sc.rows || 18}"></div></div>`}
+    <h3>Griglia</h3>
+    <div class="vrow"><div><label for="vgs">Quadretto (px)</label><input id="vgs" type="number" inputmode="decimal" step="0.5" data-g="s" value="${g.s ?? 70}"></div><div><label for="vgx">Spost. X</label><input id="vgx" type="number" inputmode="decimal" step="0.5" data-g="ox" value="${g.ox ?? 0}"></div><div><label for="vgy">Spost. Y</label><input id="vgy" type="number" inputmode="decimal" step="0.5" data-g="oy" value="${g.oy ?? 0}"></div></div>
+    <div class="vrow" style="margin-top:6px"><button class="vbtn sm" data-v="gs" data-d="-1">Quadretto −</button><button class="vbtn sm" data-v="gs" data-d="1">Quadretto +</button></div>
+    <p class="muted" style="font-size:13px">Allinea la griglia al disegno della mappa: cambia la misura del quadretto e lo spostamento finché le linee combaciano. ${G ? `Ora: ${G.cols} × ${G.rows} quadretti.` : ''}</p>
+    <div class="vrow"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" data-g="show" ${g.show !== false ? 'checked' : ''} style="width:auto;min-height:0"> Mostra la griglia</label><div><label for="vgo">Intensità</label><input id="vgo" type="range" min="0.05" max="1" step="0.05" data-g="op" value="${g.op ?? 0.4}"></div><div><label for="vgk">Colore</label><input id="vgk" type="color" data-g="col" value="${esc(g.col || '#000000')}" style="padding:2px;min-height:40px"></div></div>
+    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-v="nomi" ${sc.nomi === false ? '' : 'checked'} style="width:auto;min-height:0"> Nomi dei token visibili ai giocatori</label>
+    <h3>Nebbia di guerra</h3>
+    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-v="fogon" ${sc.fog && sc.fog.on ? 'checked' : ''} style="width:auto;min-height:0"> Attiva la nebbia</label>
+    ${sc.fog && sc.fog.on ? `<p class="muted" style="font-size:13px">Scegli lo strumento 🌫️ Nebbia in alto e passa sulla mappa: tu vedi la nebbia trasparente, i giocatori nera.</p>
+      <div class="vrow"><button class="vbtn sm ${V.fogMode === 1 ? 'on' : ''}" data-v="fogm" data-m="1">Rivela</button><button class="vbtn sm ${V.fogMode === 0 ? 'on' : ''}" data-v="fogm" data-m="0">Nascondi</button>
+      <select data-v="brush" aria-label="Pennello" style="flex:0 0 110px">${[1, 3, 5, 9].map(b => `<option value="${b}" ${V.brush === b ? 'selected' : ''}>Pennello ${b}</option>`).join('')}</select></div>
+      <div class="vrow" style="margin-top:6px"><button class="vbtn sm" data-v="fogall" data-m="1">Rivela tutto</button><button class="vbtn sm" data-v="fogall" data-m="0">Copri tutto</button></div>` : ''}`;
+  return h;
+}
+
+// ---------- immagini
+function riduci(file, max, peso, quad){
+  return new Promise((res, rej) => {
+    const fr = new FileReader(); fr.onerror = rej;
+    fr.onload = () => { const im = new Image(); im.onerror = rej; im.onload = () => {
+      let w = im.naturalWidth, h = im.naturalHeight, sx = 0, sy = 0, sw = w, sh = h;
+      if (quad) { const m = Math.min(w, h); sx = (w - m) / 2; sy = (h - m) / 2; sw = sh = m; w = h = m; }
+      let k = Math.min(1, max / Math.max(w, h)), q = 0.82, url = '', cw, ch;
+      for (let i = 0; i < 8; i++) {
+        cw = Math.round(w * k); ch = Math.round(h * k);
+        const c = document.createElement('canvas'); c.width = cw; c.height = ch; const x = c.getContext('2d');
+        x.drawImage(im, sx, sy, sw, sh, 0, 0, cw, ch);
+        url = c.toDataURL(quad ? 'image/webp' : 'image/jpeg', q);
+        if (url.length < peso) break;
+        if (q > 0.6) q -= 0.1; else k *= 0.82;
+      }
+      res({url, w: cw, h: ch}); }; im.src = fr.result; };
+    fr.readAsDataURL(file);
+  });
+}
+async function salvaImg(url){ const id = rid('i'); await V.db.doc('vttimg/' + id).set({d: url, t: Date.now()}); V.imgs[id] = url; return id; }
+async function aggiungiTok(t, n){
+  const G = geo(), r = $('#vtstage').getBoundingClientRect(), c = toCell(r.left + r.width / 2, r.top + r.height / 2);
+  const ids = []; n = Math.max(1, Math.min(20, n || 1));
+  const occ = new Set(); for (const [k, x] of Object.entries(V.sc.tok)) { const q = tokPos(k, x), m = x.size || 1; for (let a = 0; a < m; a++) for (let b = 0; b < m; b++) occ.add((q.x + a) + ',' + (q.y + b)); }
+  const libero = (sz) => { for (let r = 0; r < 40; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = c.x + dx, y = c.y + dy; if (x < 0 || y < 0 || x > G.cols - sz || y > G.rows - sz) continue; let ok = true; for (let a = 0; a < sz && ok; a++) for (let b = 0; b < sz; b++) if (occ.has((x + a) + ',' + (y + b))) { ok = false; break; } if (ok) return {x, y}; } return {x: Math.max(0, Math.min(G.cols - sz, c.x)), y: Math.max(0, Math.min(G.rows - sz, c.y))}; };
+  for (let i = 0; i < n; i++) {
+    const id = rid('t'), sz = t.size || 1;
+    const {x, y} = libero(sz); for (let a = 0; a < sz; a++) for (let b = 0; b < sz; b++) occ.add((x + a) + ',' + (y + b));
+    V.sc.tok[id] = {...t, n: n > 1 || t.num ? `${t.n} ${(t.num || 0) + i + 1}` : t.n, x, y, ts: Date.now()}; delete V.sc.tok[id].num; ids.push(id);
+  }
+  V.sel = ids[ids.length - 1]; drawTok(); drawSide(true); saveSc(); return ids;
+}
+
+// ---------- eventi
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-v], [data-tool], [data-tab]'); if (!b || !document.getElementById('vroot') || !document.getElementById('vroot').contains(b)) return;
+  if (b.dataset.tab) { V.tab = b.dataset.tab; V.delAsk = V.delSc = null; drawSide(); return; }
+  if (b.dataset.tool) { V.tool = b.dataset.tool; document.querySelectorAll('[data-tool]').forEach(x => { const on = x.dataset.tool === V.tool; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); const st = $('#vtstage'); st.classList.toggle('ruler', V.tool === 'righello'); st.classList.toggle('fog', V.tool === 'nebbia'); if (V.tool !== 'righello') drawMeas(null);
+    if (V.tool === 'nebbia' && !(V.sc && V.sc.fog && V.sc.fog.on)) { toast('Attiva prima la nebbia nella scheda Scena.'); V.tab = 'scena'; toggleSide(true); drawSide(); } return; }
+  const v = b.dataset.v, sc = V.sc, t = V.sel && sc && sc.tok[V.sel];
+  const hpIn = v === 'hp' ? Number(($('#vhpv') || {}).value) : 0;
+  { const ae = document.activeElement, pn = $('#vtpane'); if (ae && pn && pn.contains(ae) && ae !== b && ae.blur) ae.blur(); }
+  if (v === 'menu') return vaiMenu();
+  if (v === 'ed') return scegliAvv(b.dataset.ed);
+  if (v === 'edback') return scegliEd();
+  if (v === 'avv') return entra({ed: b.dataset.ed, avv: b.dataset.id, nome: b.dataset.nome});
+  if (v === 'centra') return centra();
+  if (v === 'zin') return zoomAt(1.25);
+  if (v === 'zout') return zoomAt(0.8);
+  if (v === 'side') return toggleSide();
+  if (v === 'die') return lancia(b.dataset.e, $('#vdh') && $('#vdh').checked);
+  if (v === 'hp' && t) { const n = hpIn; if (!n) { toast('Scrivi prima quanti punti.'); return; } const hp = tokHp(t); if (!hp) return; return setHp(V.sel, Math.min(hp.max || Infinity, hp.cur + Number(b.dataset.k) * Math.abs(n))); }
+  if (!V.master) return;
+  // --- solo Master
+  if (v === 'mostra') { V.main.scene = V.sid; V.view = V.sid; drawTit(); drawSide(); await saveMain(); toast('I giocatori ora vedono questa scena.'); return; }
+  if (v === 'apri') { V.view = b.dataset.id; scegliScena(); drawTit(); drawSide(); return; }
+  if (v === 'newsc') { const id = rid('s'), nome = 'Scena ' + ((V.main.scenes || []).length + 1); try { await V.db.doc('vttsc/' + V.K + '_' + id).set(nuovaScena(nome)); } catch (er) { toast(errMsg(er)); return; } V.main.scenes = [...(V.main.scenes || []), {id, nome}]; V.view = id; await saveMain(); scegliScena(); V.tab = 'scena'; drawSide(); return; }
+  if (v === 'rensc') { const n = ($('#vscn').value || '').trim(); const x = scIdx(); if (!n || !x) return; x.nome = n; sc.nome = n; await saveMain(); saveSc(); drawTit(); toast('Scena rinominata.'); return; }
+  if (v === 'delsc') { if (!V.delSc) { V.delSc = true; drawSide(); return; } V.delSc = null; const id = V.sid; V.main.scenes = (V.main.scenes || []).filter(x => x.id !== id); if (V.main.scene === id) V.main.scene = V.main.scenes[0].id; V.view = V.main.scene; try { await V.db.doc('vttsc/' + V.K + '_' + id).delete(); } catch (_) {} await saveMain(); scegliScena(); return; }
+  if (v === 'nomap') { sc.map = {img: '', w: 0, h: 0}; saveSc(); drawWorld(); drawSide(); return; }
+  if (v === 'gs') { sc.grid.s = Math.max(10, Number(sc.grid.s || 70) + Number(b.dataset.d)); saveSc(); drawWorld(); drawSide(); return; }
+  if (v === 'fogm') { V.fogMode = Number(b.dataset.m); drawSide(); return; }
+  if (v === 'fogall') { const G = geo(); sc.fog.r = b.dataset.m === '1' ? '1'.repeat(G.cols * G.rows) : ''; saveSc(); drawFog(); drawTok(); return; }
+  if (v === 'col' && t) { t.col = b.dataset.c; saveSc(); drawTok(); drawSide(); return; }
+  if (v === 'hid' && t) { t.hid = !t.hid; saveSc(); drawTok(); drawSide(); return; }
+  if (v === 'dup' && t) { const c = JSON.parse(JSON.stringify(t)); c.pg = ''; c.owner = c.owner || ''; c.n = tokNome(t) + ' (copia)'; if (t.pg) { c.pg = ''; } aggiungiTok(c, 1); return; }
+  if (v === 'del' && t) { if (V.delAsk !== V.sel) { V.delAsk = V.sel; drawSide(); return; } delete sc.tok[V.sel]; V.sel = ''; V.delAsk = null; saveSc(); drawTok(); drawSide(); return; }
+  if (v === 'toinit' && t) { const I = V.main.init || (V.main.init = {list: [], cur: 0, round: 1}); if (!I.list.some(x => x.tok === V.sel)) { I.list.push({tok: V.sel, n: tokNome(t), v: '', ini: t.ini || ''}); await saveMain(); } V.tab = 'init'; drawSide(); return; }
+  if (v === 'addpg' || v === 'addallpg') {
+    const ids = v === 'addpg' ? [b.dataset.id] : Object.keys(V.pg).filter(id => { const d = V.pg[id]; return d && (d.eroe || (d.riep && d.riep.eroe)) && !Object.values(sc.tok).some(x => x.pg === id); });
+    for (let i = 0; i < ids.length; i++) await aggiungiTok({pg: ids[i], owner: ids[i].startsWith('m') ? '' : ids[i], size: 1, col: COLORI[(i + 2) % COLORI.length]}, 1);
+    return;
+  }
+  if (v === 'addmon') {
+    const q = ($('#vmq').value || '').trim(), n = Number($('#vmn').value) || 1; V.monQ = q;
+    const m = (MOSTRI[V.ed] || []).find(x => x[0].toLowerCase() === q.toLowerCase()) || (MOSTRI[V.ed] || []).find(x => x[0].toLowerCase().startsWith(q.toLowerCase()));
+    if (!q) { toast('Scrivi il nome del mostro.'); return; }
+    const gia = Object.values(sc.tok).filter(x => x.base === (m ? m[0] : q)).length;
+    await aggiungiTok(m ? {n: m[0], base: m[0], size: tokSize(m[1]), hpMax: m[2], hp: m[2], ca: m[3], ini: m[4], col: '#e2604a', hid: $('#vmh').checked, num: gia} : {n: q, base: q, size: 1, col: '#e2604a', hid: $('#vmh').checked, num: gia}, n);
+    if (!m) toast('Non trovato nel Bestiario: ho creato un token senza statistiche.');
+    return;
+  }
+  if (v === 'addcus') { const n = ($('#vcn').value || '').trim() || 'Token', hp = Number($('#vcp').value) || 0; await aggiungiTok({n, size: 1, hpMax: hp || undefined, hp: hp || undefined, col: '#5f9fe0'}, 1); return; }
+  if (v === 'next') { const I = V.main.init; if (!I || !I.list.length) return; I.cur = (I.cur || 0) + 1; if (I.cur >= I.list.length) { I.cur = 0; I.round = (I.round || 1) + 1; } await saveMain(); drawSide(); drawTok(); const x = I.list[I.cur]; toast(`Tocca a ${x ? x.n : ''}`); return; }
+  if (v === 'irm') { V.main.init.list.splice(Number(b.dataset.i), 1); V.main.init.cur = Math.min(V.main.init.cur || 0, Math.max(0, V.main.init.list.length - 1)); await saveMain(); drawSide(); drawTok(); return; }
+  if (v === 'iall') { const I = V.main.init || (V.main.init = {list: [], cur: 0, round: 1}); for (const [id, x] of Object.entries(sc.tok)) if (!I.list.some(y => y.tok === id)) I.list.push({tok: id, n: tokNome(x), v: '', ini: x.ini || ''}); await saveMain(); drawSide(); return; }
+  if (v === 'iroll') { const I = V.main.init; if (!I) return; for (const x of I.list) { const tk = sc.tok[x.tok]; if (tk && !tk.pg && (x.v === '' || x.v == null)) { const mm = String(x.ini || tk.ini || '+0').match(/^[+-]?\d+/), mod = mm ? (/^[+-]/.test(mm[0]) ? mm[0] : '+' + mm[0]) : ''; const r = tira('1d20' + mod); if (r) x.v = r.tot; } } ordinaInit(); await saveMain(); drawSide(); return; }
+  if (v === 'isort') { ordinaInit(); await saveMain(); drawSide(); return; }
+  if (v === 'iclear') { V.main.init = {list: [], cur: 0, round: 1}; await saveMain(); drawSide(); drawTok(); return; }
+});
+function ordinaInit(){ const I = V.main.init; const cur = I.list[I.cur || 0]; I.list.sort((a, b) => (Number(b.v) || -99) - (Number(a.v) || -99)); I.cur = Math.max(0, I.list.indexOf(cur)); }
+document.addEventListener('submit', async e => { const f = e.target.closest('[data-f="dice"]'); if (!f) return; e.preventDefault(); const i = $('#vde'), v = i.value; i.value = ''; i.blur(); await lancia(v, $('#vdh') && $('#vdh').checked); const j = $('#vde'); if (j) j.focus(); });
+document.addEventListener('change', async e => {
+  const el = e.target; if (!document.getElementById('vtpane') || !document.getElementById('vtpane').contains(el)) return;
+  const sc = V.sc, t = V.sel && sc && sc.tok[V.sel];
+  if (el.dataset.up) {
+    const f = el.files && el.files[0]; el.value = ''; if (!f) return;
+    try {
+      if (el.dataset.up === 'map') { toast('Riduco e salvo la mappa…'); const r = await riduci(f, 2600, 900000, false); const id = await salvaImg(r.url); sc.map = {img: id, w: r.w, h: r.h}; saveSc(); drawWorld(); centra(); drawSide(); toast('Mappa caricata: ora allinea la griglia.'); }
+      else { const r = await riduci(f, 256, 120000, true); const id = await salvaImg(r.url);
+        if (el.dataset.up === 'tok' && t) { t.img = id; saveSc(); drawTok(); }
+        else await aggiungiTok({n: ($('#vcn').value || '').trim() || f.name.replace(/\.[^.]+$/, ''), img: id, size: 1, hpMax: Number($('#vcp').value) || undefined, hp: Number($('#vcp').value) || undefined, col: '#5f9fe0'}, 1); }
+    } catch (er) { console.error(er); toast('Non sono riuscito a caricare l\'immagine (forse è troppo grande).'); }
+    return;
+  }
+  if (!V.master) return;
+  if (el.dataset.f && t) { const k = el.dataset.f; let v = el.value; if (k === 'size') v = Number(v); if (k === 'hpMax') { v = Number(v) || undefined; if (t.hp == null || t.hp > v) t.hp = v; } if (k === 'owner' && v && !Object.keys(V.pg).includes(v)) v = ''; t[k] = v; saveSc(); drawTok(); return; }
+  if (el.dataset.iv != null) { V.main.init.list[Number(el.dataset.iv)].v = el.value === '' ? '' : Number(el.value); await saveMain(); return; }
+  if (el.dataset.g && sc) { const k = el.dataset.g; let v = el.type === 'checkbox' ? el.checked : el.value; if (['s', 'ox', 'oy', 'op'].includes(k)) v = Number(v) || 0; if (k === 's') v = Math.max(10, v);
+    if (k === 'cols' || k === 'rows') { sc[k] = Math.max(1, Math.min(200, Number(v) || 1)); } else sc.grid[k] = v; saveSc(); drawWorld(); return; }
+  if (el.dataset.v === 'fogon' && sc) { sc.fog = sc.fog || {on: false, r: ''}; sc.fog.on = el.checked; saveSc(); drawFog(); drawTok(); drawSide(); return; }
+  if (el.dataset.v === 'nomi' && sc) { sc.nomi = el.checked; saveSc(); return; }
+  if (el.dataset.v === 'brush') { V.brush = Number(el.value) || 1; return; }
+});
+document.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.g === 'op' && V.sc) { V.sc.grid.op = Number(el.value); drawWorld(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && V.sel && !(e.target.closest && e.target.closest('input,select,textarea'))) { V.sel = ''; drawTok(); drawSide(); } });
+}
+</script>
+</body>
+</html>
