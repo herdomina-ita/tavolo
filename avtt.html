@@ -1049,6 +1049,54 @@ function riduci(file, max, peso, quad){
     fr.readAsDataURL(file);
   });
 }
+// ritaglio manuale dell'immagine del token: sposta e ingrandisci per centrare la parte che vuoi
+function ritaglia(file){
+  return new Promise(res => {
+    const fr = new FileReader(); fr.onerror = () => res(null);
+    fr.onload = () => { const im = new Image(); im.onerror = () => res(null); im.onload = () => apri(im); im.src = fr.result; };
+    fr.readAsDataURL(file);
+    function apri(im){
+      const back = document.activeElement, S = 280, d = document.createElement('div'); d.className = 'vinv'; d.id = 'vcrop';
+      d.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="vcropt" style="width:min(360px,100%)"><h2 id="vcropt">Centra l'immagine</h2>
+        <p class="muted" style="margin:0 0 10px;font-size:14px">Trascina per spostarla, usa il cursore (o la rotella, o due dita) per ingrandire. Quello che è nel cerchio diventa il token.</p>
+        <canvas width="${S * 2}" height="${S * 2}" style="width:${S}px;height:${S}px;max-width:100%;display:block;margin:0 auto;border-radius:12px;background:#0e0d0b;touch-action:none;cursor:grab" aria-label="Anteprima del ritaglio: trascina per spostare"></canvas>
+        <label for="vcz" style="display:block;margin-top:10px">Ingrandimento</label><input id="vcz" type="range" min="1" max="4" step="0.01" value="1" style="width:100%">
+        <div class="vrow" style="margin-top:10px"><button class="vbtn pri" data-c="ok">✔ Usa questa</button><button class="vbtn" data-c="no">Annulla</button></div></div>`;
+      ($('#vroot') || document.body).appendChild(d);
+      const cv = d.querySelector('canvas'), x = cv.getContext('2d'), z = d.querySelector('#vcz');
+      const W = im.naturalWidth, H = im.naturalHeight, base = S / Math.min(W, H), R = S * 0.46;
+      let k = 1, cx = W / 2, cy = H / 2; // centro dell'immagine che sta al centro del cerchio
+      const clamp = () => { const sc = base * k, hw = S / 2 / sc, hh = S / 2 / sc; cx = Math.max(Math.min(hw, W / 2), Math.min(W - Math.min(hw, W / 2), cx)); cy = Math.max(Math.min(hh, H / 2), Math.min(H - Math.min(hh, H / 2), cy)); };
+      const draw = () => { clamp(); const sc = base * k; x.setTransform(2, 0, 0, 2, 0, 0); x.clearRect(0, 0, S, S); x.drawImage(im, S / 2 - cx * sc, S / 2 - cy * sc, W * sc, H * sc);
+        x.fillStyle = 'rgba(0,0,0,.6)'; x.beginPath(); x.rect(0, 0, S, S); x.arc(S / 2, S / 2, R, 0, Math.PI * 2, true); x.fill('evenodd');
+        x.strokeStyle = '#d9b25a'; x.lineWidth = 3; x.beginPath(); x.arc(S / 2, S / 2, R, 0, Math.PI * 2); x.stroke(); };
+      const zoom = (nk, px, py) => { nk = Math.max(1, Math.min(4, nk)); const r = cv.getBoundingClientRect(), f = S / r.width, ox = px == null ? 0 : (px - r.left) * f - S / 2, oy = py == null ? 0 : (py - r.top) * f - S / 2;
+        const a = base * k, b = base * nk; cx += ox / a - ox / b; cy += oy / a - oy / b; k = nk; z.value = k; draw(); };
+      const pts = new Map(); let pinch = 0;
+      cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+      cv.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; const o = pts.get(e.pointerId), r = cv.getBoundingClientRect(), f = S / r.width; pts.set(e.pointerId, [e.clientX, e.clientY]);
+        if (pts.size === 1) { cx -= (e.clientX - o[0]) * f / (base * k); cy -= (e.clientY - o[1]) * f / (base * k); draw(); }
+        else if (pts.size === 2) { const [a, b] = [...pts.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(k * dd / pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch = dd; } });
+      const fine = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; };
+      cv.addEventListener('pointerup', fine); cv.addEventListener('pointercancel', fine);
+      cv.addEventListener('wheel', e => { e.preventDefault(); zoom(k * (e.deltaY < 0 ? 1.1 : 1 / 1.1), e.clientX, e.clientY); }, {passive: false});
+      z.addEventListener('input', () => zoom(Number(z.value)));
+      cv.addEventListener('keydown', e => { const st = 12 / (base * k); if (e.key === 'ArrowLeft') cx -= st; else if (e.key === 'ArrowRight') cx += st; else if (e.key === 'ArrowUp') cy -= st; else if (e.key === 'ArrowDown') cy += st; else return; e.preventDefault(); draw(); });
+      cv.tabIndex = 0;
+      const chiudi = v => { d.remove(); if (back && back.focus) back.focus(); res(v); };
+      d.addEventListener('click', e => { const c = e.target.closest('[data-c]'); if (c) { e.stopPropagation(); if (c.dataset.c === 'no') return chiudi(null);
+          // esporta il quadrato che contiene il cerchio
+          const sc = base * k, side = 2 * R / sc, O = 256, oc = document.createElement('canvas'); oc.width = oc.height = O; const ox = oc.getContext('2d');
+          ox.drawImage(im, cx - side / 2, cy - side / 2, side, side, 0, 0, O, O);
+          let q = 0.86, url = oc.toDataURL('image/webp', q); while (url.length > 120000 && q > 0.4) { q -= 0.1; url = oc.toDataURL('image/webp', q); }
+          if (!url.startsWith('data:image/webp')) url = oc.toDataURL('image/jpeg', 0.82);
+          return chiudi(url); }
+        if (e.target === d) chiudi(null); });
+      d.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); chiudi(null); } });
+      draw(); d.querySelector('[data-c="ok"]').focus();
+    }
+  });
+}
 async function salvaImg(url){ const id = rid('i'); await V.db.doc('vttimg/' + id).set({d: url, t: Date.now()}); V.imgs[id] = url; return id; }
 async function aggiungiTok(t, n, at){
   const G = geo(), r = $('#vtstage').getBoundingClientRect(), c = at || toCell(r.left + r.width / 2, r.top + r.height / 2);
@@ -1196,7 +1244,7 @@ document.addEventListener('change', async e => {
     const f = el.files && el.files[0]; el.value = ''; if (!f) return;
     try {
       if (el.dataset.up === 'map') { toast('Riduco e salvo la mappa…'); const r = await riduci(f, 2600, 900000, false); const id = await salvaImg(r.url); sc.map = {img: id, w: r.w, h: r.h}; saveSc(); drawWorld(); centra(); drawSide(); toast('Mappa caricata: ora allinea la griglia.'); }
-      else { const r = await riduci(f, 256, 120000, true); const id = await salvaImg(r.url);
+      else { const url = await ritaglia(f); if (!url) return; const id = await salvaImg(url);
         if (el.dataset.up === 'vh') { vhKeep(); V.vhImg = id; drawSide(true); toast('Immagine pronta: ricordati di salvare l\'eroe.'); }
         else if (el.dataset.up === 'tok' && t) { t.img = id; saveSc(); drawTok(); }
         else await aggiungiTok({n: ($('#vcn').value || '').trim() || f.name.replace(/\.[^.]+$/, ''), img: id, size: 1, hpMax: Number($('#vcp').value) || undefined, hp: Number($('#vcp').value) || undefined, col: '#5f9fe0'}, 1); }
