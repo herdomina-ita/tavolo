@@ -89,6 +89,7 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 .vcico{position:absolute;width:var(--cs);height:var(--cs);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cs) * .58);line-height:1;pointer-events:none;
   background:radial-gradient(circle,#1d1a17 55%,var(--cc) 58%);box-shadow:0 1px 3px rgba(0,0,0,.7)}
 .vcchip{display:inline-flex;align-items:center;gap:4px;margin:3px 4px 0 0;padding:3px 8px 3px 4px;border-radius:14px;background:var(--pan2);border:1px solid var(--cc,var(--line));color:var(--ink);font-size:13px}
+.vcico.cl{pointer-events:auto;cursor:pointer}.vcico.cl:hover{transform:scale(1.15)}
 .vcghost{position:fixed;z-index:70;pointer-events:none;margin:-25px 0 0 -25px}
 .vtok.cdrop{outline:3px solid var(--acc);outline-offset:3px}
 .vlist li.cur{background:rgba(240,138,75,.16);border-radius:8px}
@@ -208,7 +209,7 @@ function condIcons(t, w){
   const L = condList(t); if (!L.length) return '';
   const cs = Math.max(14, Math.min(30, w * 0.36)), max = 6, out = [];
   L.slice(0, L.length > max ? max - 1 : max).forEach((n, i) => { const c = condInfo(n), a = -Math.PI / 2 + i * Math.PI / 3.6, r = w / 2 + cs * 0.1;
-    out.push(`<span class="vcico" title="${esc(c[0])}" style="--cc:${c[2]};--cs:${cs}px;left:${w / 2 + Math.cos(a + Math.PI / 4) * r - cs / 2}px;top:${w / 2 + Math.sin(a + Math.PI / 4) * r - cs / 2}px">${c[1]}</span>`); });
+    out.push(`<span class="vcico${V.master ? ' cl' : ''}" ${V.master ? `data-v="cpop" data-id="${esc(t.__id || '')}" data-c="${esc(n)}" role="button" aria-label="Condizione ${esc(c[0])}: tocca per rimuoverla"` : ''} title="${esc(c[0])}" style="--cc:${c[2]};--cs:${cs}px;left:${w / 2 + Math.cos(a + Math.PI / 4) * r - cs / 2}px;top:${w / 2 + Math.sin(a + Math.PI / 4) * r - cs / 2}px">${c[1]}</span>`); });
   if (L.length > max) { const a = -Math.PI / 2 + (max - 1) * Math.PI / 3.6, r = w / 2 + cs * 0.1; out.push(`<span class="vcico" style="--cc:#555;--cs:${cs}px;font-size:${cs * 0.45}px;color:#fff;font-weight:800;left:${w / 2 + Math.cos(a + Math.PI / 4) * r - cs / 2}px;top:${w / 2 + Math.sin(a + Math.PI / 4) * r - cs / 2}px">+${L.length - max + 1}</span>`); }
   return out.join('');
 }
@@ -473,8 +474,9 @@ function drawTok(){
     const hp = tokHp(t), img = tokImg(t), nm = tokNome(t);
     const showHp = hp && hp.max && (V.master || hp.pg || t.owner === V.uid);
     const pct = hp && hp.max ? Math.max(0, Math.min(100, hp.cur / hp.max * 100)) : 0;
-    out.push(`<div class="vtok${t.hid ? ' hid' : ''}${V.sel === id ? ' sel' : ''}${turno === id ? ' turn' : ''}" data-tok="${esc(id)}" tabindex="0" role="button" aria-label="${esc(nm)}${showHp ? `, punti ferita ${hp.cur} su ${hp.max}` : ''}" style="--tc:${esc(t.col || '#d9b25a')};left:${G.ox + p.x * G.s + 3}px;top:${G.oy + p.y * G.s + 3}px;width:${n * G.s - 6}px;height:${n * G.s - 6}px;font-size:${Math.max(10, n * G.s * 0.32)}px;${img ? `background-image:url('${img}')` : ''}">${img ? '' : esc(nm.trim().slice(0, 2).toUpperCase())}${showHp ? `<span class="hp"><i style="width:${pct}%;background:${pct > 50 ? '#5fbf4f' : pct > 25 ? '#e0b43c' : '#e2604a'}"></i></span>` : ''}${condIcons(t, n * G.s - 6)}${V.sc.nomi === false && !V.master ? '' : `<span class="lab">${esc(nm)}${showHp ? ` · ${hp.cur}/${hp.max}` : ''}</span>`}</div>`);
-    if (V.master && (t.el || !t.pg) && V.sel === id && !(V.drag && V.drag.id === id)) out.push(`<button class="vtelbtn" data-v="hid" style="left:${G.ox + (p.x + n / 2) * G.s}px;top:${G.oy + p.y * G.s - 6}px">${t.hid ? '👁 Rendi visibile' : '🙈 Rendi invisibile'}</button>`);
+    out.push(`<div class="vtok${t.hid ? ' hid' : ''}${V.sel === id ? ' sel' : ''}${turno === id ? ' turn' : ''}" data-tok="${esc(id)}" tabindex="0" role="button" aria-label="${esc(nm)}${showHp ? `, punti ferita ${hp.cur} su ${hp.max}` : ''}" style="--tc:${esc(t.col || '#d9b25a')};left:${G.ox + p.x * G.s + 3}px;top:${G.oy + p.y * G.s + 3}px;width:${n * G.s - 6}px;height:${n * G.s - 6}px;font-size:${Math.max(10, n * G.s * 0.32)}px;${img ? `background-image:url('${img}')` : ''}">${img ? '' : esc(nm.trim().slice(0, 2).toUpperCase())}${showHp ? `<span class="hp"><i style="width:${pct}%;background:${pct > 50 ? '#5fbf4f' : pct > 25 ? '#e0b43c' : '#e2604a'}"></i></span>` : ''}${condIcons({...t, __id: id}, n * G.s - 6)}${V.sc.nomi === false && !V.master ? '' : `<span class="lab">${esc(nm)}${showHp ? ` · ${hp.cur}/${hp.max}` : ''}</span>`}</div>`);
+    if (V.master && V.cpop && V.cpop.id === id) { const c = condInfo(V.cpop.c); out.push(`<button class="vtelbtn vcpop" data-v="crem" style="left:${G.ox + (p.x + n / 2) * G.s}px;top:${G.oy + p.y * G.s - 6}px;border-color:${c[2]}">${c[1]} ✕ Rimuovi condizione «${esc(c[0])}»</button>`); }
+    else if (V.master && (t.el || !t.pg) && V.sel === id && !(V.drag && V.drag.id === id)) out.push(`<button class="vtelbtn" data-v="hid" style="left:${G.ox + (p.x + n / 2) * G.s}px;top:${G.oy + p.y * G.s - 6}px">${t.hid ? '👁 Rendi visibile' : '🙈 Rendi invisibile'}</button>`);
   }
   L.innerHTML = out.join('');
 }
@@ -530,7 +532,8 @@ function bindStage(){
   const st = $('#vtstage'), P = new Map(); let pinch = null, act = null;
   st.addEventListener('wheel', e => { e.preventDefault(); const r = st.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top); }, {passive: false});
   st.addEventListener('pointerdown', e => {
-    if (e.target.closest('.vzoom, .vbanner, .vtelbtn')) return;
+    if (e.target.closest('.vzoom, .vbanner, .vtelbtn, .vcico.cl, .vcpop')) return;
+    if (V.cpop) { V.cpop = null; drawTok(); }
     if (P.size === 0 && d3hit(e.clientX, e.clientY)) { e.preventDefault(); return; }
     if (!V.sc) return;
     st.setPointerCapture(e.pointerId); P.set(e.pointerId, {x: e.clientX, y: e.clientY});
@@ -1218,6 +1221,8 @@ document.addEventListener('click', async e => {
     for (const x of Object.values(sc ? sc.tok : {})) if (x.pg === id && x.size !== h.size) { x.size = h.size; saveSc(); }
     mergePg(); drawTok(); drawSide(true); await saveVh(); toast(nome + ' salvato: trascinalo sulla mappa o usa ＋ Metti.'); return;
   }
+  if (v === 'cpop') { V.cpop = {id: b.dataset.id, c: b.dataset.c}; drawTok(); return; }
+  if (v === 'crem') { const c = V.cpop; V.cpop = null; if (c) condToggle(c.id, c.c); else drawTok(); return; }
   if (v === 'cdel') { if (V.sel) condToggle(V.sel, b.dataset.c); return; }
   if (v === 'invchiudi') { const d = $('#vinv'); if (d) d.remove(); if (V.invBack) V.invBack.focus(); return; }
   if (v === 'invcopia') { const i = $('#vinvl'); try { await navigator.clipboard.writeText(i.value); toast('Collegamento copiato: mandalo ai giocatori.'); } catch (_) { i.select(); document.execCommand && document.execCommand('copy'); toast('Collegamento selezionato: copialo e mandalo ai giocatori.'); } return; }
