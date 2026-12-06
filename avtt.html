@@ -277,7 +277,40 @@ function ascolta(){
     V.pv = o; drawTok(); if (V.tab === 'dadi') drawSide();
   }, e => console.error(e)));
   const pgc = (V.ed === '35' ? 'pg35' : 'e' + V.ed + 'pg') + (V.avv !== 'base' ? '_' + V.avv : '');
-  V.unsub.push(V.db.collection(pgc).onSnapshot(s => { const o = {}; for (const x of s.docs) o[x.id] = x.data(); V.pg = o; drawTok(); if (V.tab === 'token') drawSide(); }, e => console.error(e)));
+  V.unsub.push(V.db.collection(pgc).onSnapshot(s => { const o = {}; for (const x of s.docs) o[x.id] = x.data(); V.pgS = o; mergePg(); drawTok(); if (V.tab === 'token') drawSide(); }, e => console.error(e)));
+  V.unsub.push(V.db.doc('vtteroi/' + V.K).onSnapshot(s => {
+    V.vh = (s.exists && s.data().eroi) || {}; mergePg(); drawTok(); if (V.tab === 'token') drawSide();
+    const imgs = Object.values(V.vh).map(h => h.img).filter(i => i && !V.imgs[i]);
+    if (imgs.length) Promise.all(imgs.map(caricaImg)).then(() => { mergePg(); drawTok(); if (V.tab === 'token') drawSide(); });
+  }, e => console.error(e)));
+}
+// eroi creati nel tavolo: esistono solo in questa avventura, non nella Sala d'Armi
+function vhAsPg(h){ return {eroe: h.nome || 'Eroe', specie: h.razza || '', classe: h.classe || '', foto: h.img ? V.imgs[h.img] || '' : '', riep: {eroe: h.nome || 'Eroe', pf: Number(h.pf) || 0, pfAtt: h.pfAtt}, pfAtt: h.pfAtt ?? '', vh: true, mov: h.mov || '', dv: h.dv ?? '', ll: h.ll, luce: h.luce || '', lb: h.lb, ld: h.ld}; }
+function mergePg(){ const o = {...(V.pgS || {})}; for (const [id, h] of Object.entries(V.vh || {})) o[id] = vhAsPg(h); V.pg = o; }
+async function saveVh(){ try { await V.db.doc('vtteroi/' + V.K).set({eroi: JSON.parse(JSON.stringify(V.vh || {})), t: Date.now()}); } catch (e) { console.error(e); toast(errMsg(e)); } }
+const ownerDi = id => id.startsWith('m') || id.startsWith('vh') ? '' : id;
+function vhKeep(){ const id = V.vhEdit; if (!id || !$('#vhn')) return; const g = k => ($('#' + k) || {}).value ?? ''; const o = id === 'new' ? (V.vhNew = V.vhNew || {}) : null;
+  const h = {nome: g('vhn'), razza: g('vhr'), classe: g('vhc'), pf: g('vhp'), mov: g('vhm'), size: g('vhs'), dv: g('vhdv'), luce: g('vhl'), lb: g('vhlb'), ld: g('vhld')}; const ll = g('vhll'); if (ll !== '') h.ll = ll === '1';
+  V.vhDraft = h; }
+function vhForm(){
+  const id = V.vhEdit, h = V.vhDraft || (id === 'new' ? {} : (V.vh[id] || {})), img = V.vhImg !== undefined ? V.vhImg : h.img, im = img ? V.imgs[img] : '';
+  const razze = Object.keys(SPVIS[V.ed] || {}).sort((a, b) => a.localeCompare(b, 'it'));
+  return `<div class="vhform" style="border:1px solid var(--line);border-radius:12px;padding:10px;margin:6px 0 10px;background:var(--pan2)">
+    <h4 style="margin:0 0 6px;font-size:16px">${id === 'new' ? 'Nuovo eroe' : 'Modifica eroe'} <span class="muted" style="font-size:12px;font-weight:400">(solo in questa avventura)</span></h4>
+    <div class="vrow" style="align-items:center"><span class="vav" style="width:56px;height:56px;font-size:20px;${im ? `background-image:url('${esc(im)}')` : ''}">${im ? '' : '🧙'}</span>
+      <label class="vbtn sm" style="margin:0;color:var(--ink);flex:0 0 auto">🖼 ${im ? 'Cambia immagine' : 'Scegli immagine'}<input type="file" accept="image/*" data-up="vh" class="vsr" style="position:absolute;width:1px;height:1px;opacity:0"></label>
+      ${im ? '<button class="vbtn sm" data-v="vhnoimg">Togli</button>' : ''}</div>
+    <label for="vhn">Nome</label><input id="vhn" value="${esc(h.nome || '')}" placeholder="Es. Aldric">
+    <div class="vrow"><div><label for="vhr">Razza</label><input id="vhr" list="vhrl" autocomplete="off" value="${esc(h.razza || '')}" placeholder="Es. Nano"><datalist id="vhrl">${razze.map(r => `<option value="${esc(r)}">`).join('')}</datalist></div>
+      <div><label for="vhc">Classe</label><input id="vhc" value="${esc(h.classe || '')}" placeholder="Es. Guerriero 3"></div></div>
+    <div class="vrow"><div><label for="vhp">Punti ferita</label><input id="vhp" type="number" inputmode="numeric" min="0" value="${esc(h.pf ?? '')}"></div>
+      <div><label for="vhm">Movimento (m)</label><input id="vhm" type="number" inputmode="decimal" step="1.5" min="0" value="${esc(h.mov ?? '')}" placeholder="9"></div>
+      <div><label for="vhs">Taglia</label><select id="vhs">${[[1, 'Media/Piccola'], [2, 'Grande'], [3, 'Enorme']].map(([v, n]) => `<option value="${v}" ${Number(h.size || 1) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
+    <div class="vrow"><div><label for="vhdv">Scurovisione (m)</label><input id="vhdv" type="number" inputmode="decimal" step="1.5" min="0" value="${esc(h.dv ?? '')}" placeholder="dalla razza"></div>
+      <div><label for="vhll">Visione crepuscolare</label><select id="vhll"><option value="">Dalla razza</option><option value="1" ${h.ll === true ? 'selected' : ''}>Sì</option><option value="0" ${h.ll === false ? 'selected' : ''}>No</option></select></div></div>
+    <div class="vrow"><div><label for="vhl">Luce che porta</label><select id="vhl"><option value="">Nessuna</option>${Object.entries(LUCI).map(([k, l]) => `<option value="${k}" ${h.luce === k ? 'selected' : ''}>${l[0]} (${String(l[1]).replace('.', ',')} + ${String(l[2] - l[1]).replace('.', ',')} m)</option>`).join('')}<option value="pers" ${h.luce === 'pers' ? 'selected' : ''}>Personalizzata</option></select></div></div>
+    <div class="vrow"><div><label for="vhlb">Luce intensa (m)</label><input id="vhlb" type="number" inputmode="decimal" step="1.5" min="0" value="${esc(h.lb ?? '')}" placeholder="solo se personalizzata"></div><div><label for="vhld">Fino a luce fioca (m)</label><input id="vhld" type="number" inputmode="decimal" step="1.5" min="0" value="${esc(h.ld ?? '')}" placeholder="solo se personalizzata"></div></div>
+    <div class="vrow" style="margin-top:8px"><button class="vbtn sm pri" data-v="vhsave">💾 Salva</button><button class="vbtn sm" data-v="vhcancel">Annulla</button>${id !== 'new' ? `<button class="vbtn sm" data-v="vhdel" style="color:var(--bad)">${V.vhDel ? 'Conferma eliminazione' : '🗑 Elimina'}</button>` : ''}</div></div>`;
 }
 function notifRoll(l, chi){
   for (const r of [...l].reverse()) if (r && r.t > V.seenRoll && !(r.h && !V.master)) { toast(`🎲 ${r.n || chi}: ${r.e} = ${r.tot}`); V.seenRoll = Math.max(V.seenRoll, r.t); dadi3d(r); }
@@ -434,6 +467,7 @@ async function savePv(d){ d.nome = myName(); V.pv[V.uid] = d; try { await V.db.d
 function myName(){ if (V.master) return 'Master'; const d = V.pg[V.uid]; return (d && ((d.riep && d.riep.eroe) || d.eroe)) || V.nomeU || 'Giocatore'; }
 async function setHp(id, val){
   const t = V.sc.tok[id]; if (!t) return; val = Math.round(Number(val)); if (!isFinite(val)) return;
+  if (t.pg && V.vh && V.vh[t.pg]) { if (!V.master) return; V.vh[t.pg].pfAtt = val; mergePg(); drawTok(); drawSide(); await saveVh(); return; }
   if (t.pg && V.pg[t.pg]) {
     if (!(V.master || t.pg === V.uid)) return;
     const d = JSON.parse(JSON.stringify(V.pg[t.pg])); d.pfAtt = val; d.riep = {...(d.riep || {}), pfAtt: val, t: Date.now()};
@@ -554,7 +588,9 @@ const lightOn = () => !!(V.sc && V.sc.luce && V.sc.luce.on);
 const m2px = m => { const G = geo(); return m / 1.5 * G.s; };
 function tokVis(t){ // [scurovisione m, crepuscolare, luce intensa m, luce fioca m]
   let dv = 0, ll = false;
-  if (t.pg && V.pg[t.pg]) { const sp = (SPVIS[V.ed] || {})[V.pg[t.pg].specie || '']; if (sp) { dv = sp[0]; ll = !!sp[1]; } }
+  const pd = t.pg && V.pg[t.pg];
+  if (pd) { const sp = (SPVIS[V.ed] || {})[pd.specie || ''] || Object.entries(SPVIS[V.ed] || {}).find(([k]) => pd.vh && pd.specie && k.toLowerCase() === String(pd.specie).toLowerCase())?.[1]; if (sp) { dv = sp[0]; ll = !!sp[1]; } }
+  if (pd && pd.vh) { if (pd.dv !== '' && pd.dv != null) dv = Number(pd.dv) || 0; if (pd.ll === true || pd.ll === false) ll = pd.ll; if ((t.luce === undefined || t.luce === '') && pd.luce) t = {...t, luce: pd.luce, lb: pd.lb, ld: pd.ld}; }
   if (t.dv !== undefined && t.dv !== '' && t.dv !== null) dv = Number(t.dv) || 0;
   if (t.ll !== undefined && t.ll !== null && t.ll !== '') ll = !!t.ll;
   let lb = 0, ld = 0; if (t.luce && LUCI[t.luce]) { lb = LUCI[t.luce][1]; ld = LUCI[t.luce][2]; } else if (t.luce === 'pers') { lb = Number(t.lb) || 0; ld = Math.max(lb, Number(t.ld) || 0); }
@@ -887,6 +923,7 @@ function d3clear(){ D3.rolls = []; if (D3.cv) d3render(); }
 // ---------- pannello
 function toggleSide(v){ V.side = v == null ? !V.side : v; const s = $('#vtside'); if (s) s.hidden = !V.side; const b = document.querySelector('[data-v="side"]'); if (b) b.setAttribute('aria-expanded', V.side); }
 function drawSide(force){
+  if (V.vhEdit) vhKeep();
   if (V.cbar) drawCbar();
   const p = $('#vtpane'); if (!p) return;
   const ae = document.activeElement; if (!force && ae && p.contains(ae) && ((ae.tagName === 'INPUT' && !['file', 'checkbox', 'range', 'color', 'button'].includes(ae.type)) || ae.tagName === 'TEXTAREA')) return;
@@ -900,18 +937,19 @@ function paneToken(){
   if (t) {
     const hp = tokHp(t), nm = tokNome(t), canHp = V.master || (t.pg && t.pg === V.uid);
     h += `<h3 style="margin-top:4px">${esc(nm)}</h3>`;
-    if (hp) h += `<div class="vhp"><span>PF <b style="font-size:20px">${hp.cur}</b> / ${hp.max}</span>${canHp ? `<input id="vhpv" type="number" inputmode="numeric" placeholder="valore" aria-label="Quantità di danni o cure"><button class="vbtn sm" data-v="hp" data-k="-1">− Danni</button><button class="vbtn sm" data-v="hp" data-k="1">+ Cura</button>` : ''}</div>${hp.pg ? '<p class="muted" style="font-size:13px;margin:4px 0 0">I punti ferita sono quelli della scheda del personaggio.</p>' : ''}`;
+    { const d = t.pg && V.pg[t.pg]; if (d && d.vh) { const sub = [d.specie, d.classe, d.mov ? 'Movimento ' + String(d.mov).replace('.', ',') + ' m' : ''].filter(Boolean).join(' · '); h += `<p class="muted" style="margin:-4px 0 6px;font-size:14px">${esc(sub)}${V.master ? ` <button class="vbtn sm" data-v="vhedit" data-id="${esc(t.pg)}" style="min-height:30px;margin-left:4px">✎ Modifica eroe</button>` : ''}</p>`; } }
+    if (hp) h += `<div class="vhp"><span>PF <b style="font-size:20px">${hp.cur}</b> / ${hp.max}</span>${canHp ? `<input id="vhpv" type="number" inputmode="numeric" placeholder="valore" aria-label="Quantità di danni o cure"><button class="vbtn sm" data-v="hp" data-k="-1">− Danni</button><button class="vbtn sm" data-v="hp" data-k="1">+ Cura</button>` : ''}</div>${hp.pg ? '<p class="muted" style="font-size:13px;margin:4px 0 0">' + (t.pg && V.pg[t.pg] && V.pg[t.pg].vh ? 'I punti ferita sono quelli dell\'eroe del tavolo.' : 'I punti ferita sono quelli della scheda del personaggio.') + '</p>' : ''}`;
     if (V.master) {
-      h += `<label for="vtn">Nome</label><input id="vtn" data-f="n" value="${esc(t.n || '')}" ${t.pg ? 'placeholder="' + esc(nm) + ' (dalla scheda)"' : ''}>
+      h += `<label for="vtn">Nome</label><input id="vtn" data-f="n" value="${esc(t.n || '')}" ${t.pg ? 'placeholder="' + esc(nm) + (V.pg[t.pg] && V.pg[t.pg].vh ? ' (dall\'eroe)' : ' (dalla scheda)') + '"' : ''}>
         <div class="vrow"><div><label for="vts">Taglia</label><select id="vts" data-f="size">${[[1, '1 quadretto'], [2, '2×2 (Grande)'], [3, '3×3 (Enorme)'], [4, '4×4 (Mastodontica)']].map(([v, n]) => `<option value="${v}" ${Number(t.size || 1) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
         ${t.pg ? '' : `<div><label for="vthm">PF massimi</label><input id="vthm" type="number" inputmode="numeric" data-f="hpMax" value="${esc(t.hpMax ?? '')}"></div>`}</div>
         <label>Colore del bordo</label><div class="vrow" style="gap:6px">${COLORI.map(c => `<button class="vbtn sm" data-v="col" data-c="${c}" aria-label="Colore ${c}" aria-pressed="${t.col === c}" style="flex:0 0 36px;padding:0;background:${c};${t.col === c ? 'outline:3px solid #fff' : ''}"></button>`).join('')}</div>
         ${(() => { const vv = tokVis({...t, dv: undefined, ll: undefined}); return `<div class="vrow"><div><label for="vtdv">Scurovisione (m)</label><input id="vtdv" type="number" inputmode="decimal" step="1.5" min="0" data-f="dv" value="${esc(t.dv ?? '')}" placeholder="${vv.dv ? vv.dv + ' (razza)' : 'nessuna'}"></div><div><label for="vtll">Visione crepuscolare</label><select id="vtll" data-f="ll"><option value="">${vv.ll ? 'Sì (razza)' : 'No (razza)'}</option><option value="1" ${t.ll === true ? 'selected' : ''}>Sì</option><option value="0" ${t.ll === false ? 'selected' : ''}>No</option></select></div></div>
-        <div class="vrow"><div><label for="vtlu">Luce che porta</label><select id="vtlu" data-f="luce"><option value="">Nessuna</option>${Object.entries(LUCI).map(([k, l]) => `<option value="${k}" ${t.luce === k ? 'selected' : ''}>${l[0]} (${String(l[1]).replace('.', ',')} m + ${String(l[2] - l[1]).replace('.', ',')} m fioca)</option>`).join('')}<option value="pers" ${t.luce === 'pers' ? 'selected' : ''}>Personalizzata</option></select></div></div>
+        <div class="vrow"><div><label for="vtlu">Luce che porta</label><select id="vtlu" data-f="luce"><option value="">${(() => { const d = t.pg && V.pg[t.pg]; return d && d.vh && d.luce ? 'Dall\'eroe: ' + esc(d.luce === 'pers' ? 'personalizzata' : (LUCI[d.luce] || [d.luce])[0]) : 'Nessuna'; })()}</option>${Object.entries(LUCI).map(([k, l]) => `<option value="${k}" ${t.luce === k ? 'selected' : ''}>${l[0]} (${String(l[1]).replace('.', ',')} m + ${String(l[2] - l[1]).replace('.', ',')} m fioca)</option>`).join('')}<option value="pers" ${t.luce === 'pers' ? 'selected' : ''}>Personalizzata</option></select></div></div>
         ${t.luce === 'pers' ? `<div class="vrow"><div><label for="vtlb">Luce intensa (m)</label><input id="vtlb" type="number" inputmode="decimal" step="1.5" data-f="lb" value="${esc(t.lb ?? '')}"></div><div><label for="vtld">Fino a luce fioca (m)</label><input id="vtld" type="number" inputmode="decimal" step="1.5" data-f="ld" value="${esc(t.ld ?? '')}"></div></div>` : ''}`; })()}
         ${condList(t).length ? `<div style="margin:6px 0 2px">${condList(t).map(n => { const c = condInfo(n); return `<button type="button" class="vcchip" style="--cc:${c[2]}" data-v="cdel" data-c="${esc(n)}" aria-label="Togli ${esc(c[0])}">${c[1]} ${esc(c[0])} ✕</button>`; }).join('')}</div>` : ''}
         <label for="vtc">Condizioni (separate da virgola)</label><input id="vtc" data-f="cond" value="${esc(t.cond || '')}" placeholder="Es. prono, avvelenato">
-        <label for="vto">Chi lo muove</label><select id="vto" data-f="owner"><option value="">Solo il Master</option>${Object.entries(V.pg).filter(([id]) => !id.startsWith('m')).map(([id, d]) => `<option value="${esc(id)}" ${t.owner === id ? 'selected' : ''}>${esc((d.riep && d.riep.eroe) || d.eroe || d.giocatore || 'Giocatore')}${d.giocatore ? ' (' + esc(d.giocatore) + ')' : ''}</option>`).join('')}</select>
+        <label for="vto">Chi lo muove</label><select id="vto" data-f="owner"><option value="">Solo il Master</option>${Object.entries(V.pg).filter(([id]) => !id.startsWith('m') && !id.startsWith('vh')).map(([id, d]) => `<option value="${esc(id)}" ${t.owner === id ? 'selected' : ''}>${esc((d.riep && d.riep.eroe) || d.eroe || d.giocatore || 'Giocatore')}${d.giocatore ? ' (' + esc(d.giocatore) + ')' : ''}</option>`).join('')}</select>
         <div class="vrow" style="margin-top:10px"><button class="vbtn sm" data-v="hid">${t.hid ? '👁 Mostra ai giocatori' : '🙈 Nascondi ai giocatori'}</button><button class="vbtn sm" data-v="toinit">⚔ In iniziativa</button>${!t.pg ? `<label class="vbtn sm" style="margin:0;color:var(--ink)">🖼 Immagine<input type="file" accept="image/*" data-up="tok" class="vsr"></label>` : ''}<button class="vbtn sm" data-v="dup">⧉ Duplica</button><button class="vbtn sm" data-v="del" style="color:var(--bad)">${V.delAsk === V.sel ? 'Conferma: elimina' : '🗑 Elimina'}</button></div>`;
     } else if (t.cond) h += `<p>Condizioni: ${condList(t).map(n => { const c = condInfo(n); return c[1] + ' ' + esc(c[0]); }).join(', ')}</p>`;
     h += `<p class="muted" style="font-size:13px">${puoMuovere(t) ? 'Trascinalo sulla mappa (o selezionalo e usa le frecce).' : 'Non puoi muovere questo token.'}</p><hr style="border:0;border-top:1px solid var(--line);margin:12px 0">`;
@@ -919,7 +957,8 @@ function paneToken(){
   if (V.master) {
     const sulTav = new Set(Object.values(V.sc.tok).map(x => x.pg).filter(Boolean));
     const eroi = Object.entries(V.pg).filter(([id, d]) => d && (d.eroe || (d.riep && d.riep.eroe)));
-    h += `<h3>Eroi del gruppo</h3>${eroi.length ? `${V.master && eroi.some(([id]) => !sulTav.has(id)) ? '<p class="muted" style="font-size:13px;margin:0 0 4px">Trascina un eroe sulla mappa per metterlo dove vuoi.</p>' : ''}<ul class="vlist">${eroi.map(([id, d]) => `<li${V.master && !sulTav.has(id) ? ` class="vpgdrag" data-pgdrag="${esc(id)}" title="Trascina l'eroe sulla mappa"` : ''}><span class="vav" style="${d.foto ? `background-image:url('${esc(d.foto)}')` : ''}">${d.foto ? '' : esc(((d.riep && d.riep.eroe) || d.eroe || '?').slice(0, 1))}</span><span class="nm">${esc((d.riep && d.riep.eroe) || d.eroe)}</span>${sulTav.has(id) ? '<span class="muted" style="font-size:13px">sulla mappa</span>' : `<button class="vbtn sm" data-v="addpg" data-id="${esc(id)}">＋ Metti</button>`}</li>`).join('')}</ul>${eroi.some(([id]) => !sulTav.has(id)) ? '<button class="vbtn sm" data-v="addallpg">＋ Metti tutti gli eroi</button>' : ''}` : '<p class="muted">Nessuna scheda personaggio in questa avventura.</p>'}
+    h += `<h3>Eroi del gruppo</h3>${eroi.length ? `${V.master && eroi.some(([id]) => !sulTav.has(id)) ? '<p class="muted" style="font-size:13px;margin:0 0 4px">Trascina un eroe sulla mappa per metterlo dove vuoi.</p>' : ''}<ul class="vlist">${eroi.map(([id, d]) => `<li${V.master && !sulTav.has(id) ? ` class="vpgdrag" data-pgdrag="${esc(id)}" title="Trascina l'eroe sulla mappa"` : ''}><span class="vav" style="${d.foto ? `background-image:url('${esc(d.foto)}')` : ''}">${d.foto ? '' : esc(((d.riep && d.riep.eroe) || d.eroe || '?').slice(0, 1))}</span><span class="nm">${esc((d.riep && d.riep.eroe) || d.eroe)}${d.vh ? `<small class="muted" style="display:block;font-size:12px">${esc([d.specie, d.classe, d.mov ? String(d.mov).replace('.', ',') + ' m' : ''].filter(Boolean).join(' · ') || 'Eroe del tavolo')}</small>` : ''}</span>${d.vh ? `<button class="vbtn sm" data-v="vhedit" data-id="${esc(id)}" aria-label="Modifica ${esc(d.eroe)}">✎</button>` : ''}${sulTav.has(id) ? '<span class="muted" style="font-size:13px">sulla mappa</span>' : `<button class="vbtn sm" data-v="addpg" data-id="${esc(id)}">＋ Metti</button>`}</li>`).join('')}</ul>${eroi.some(([id]) => !sulTav.has(id)) ? '<button class="vbtn sm" data-v="addallpg">＋ Metti tutti gli eroi</button>' : ''}` : '<p class="muted">Nessuna scheda personaggio in questa avventura.</p>'}
+      ${V.vhEdit ? vhForm() : '<button class="vbtn sm" data-v="vhnew" style="margin-top:6px">🧙 Crea un eroe</button>'}
       <h3>Mostri dal Bestiario</h3>
       <div class="vrow"><div style="flex:3"><label for="vmq">Cerca</label><input id="vmq" list="vmlist" autocomplete="off" placeholder="Es. goblin" value="${esc(V.monQ)}"><datalist id="vmlist">${(MOSTRI[V.ed] || []).map(m => `<option value="${esc(m[0])}">`).join('')}</datalist></div><div style="flex:1"><label for="vmn">Quanti</label><input id="vmn" type="number" min="1" max="20" value="1" inputmode="numeric"></div></div>
       <div class="vrow" style="margin-top:6px"><button class="vbtn sm pri" data-v="addmon">＋ Aggiungi</button><label class="vbtn sm" style="margin:0;color:var(--ink);flex:0 0 auto"><input type="checkbox" id="vmh" style="width:auto;min-height:0"> nascosti</label></div>
@@ -1043,7 +1082,7 @@ document.addEventListener('pointerdown', e => {
     if (Object.values(V.sc.tok).some(x => x.pg === id)) { toast('Questo eroe è già sulla mappa.'); return; }
     const G = geo(), c = toCell(ev.clientX, ev.clientY), cell = {x: Math.max(0, Math.min(G.cols - 1, c.x)), y: Math.max(0, Math.min(G.rows - 1, c.y))};
     const n = Object.values(V.sc.tok).filter(x => x.pg).length;
-    await aggiungiTok({pg: id, owner: id.startsWith('m') ? '' : id, size: 1, col: COLORI[(n + 2) % COLORI.length]}, 1, cell);
+    await aggiungiTok({pg: id, owner: ownerDi(id), size: 1, col: COLORI[(n + 2) % COLORI.length]}, 1, cell);
     toast(((d.riep && d.riep.eroe) || d.eroe || 'Eroe') + ' è sulla mappa.');
   };
   addEventListener('pointermove', mv, {passive: false}); addEventListener('pointerup', up); addEventListener('pointercancel', up);
@@ -1064,6 +1103,25 @@ document.addEventListener('click', async e => {
   if (v === 'menu') return vaiMenu();
   if (v === 'invita') { invita(); return; }
   if (v === 'cbar') { V.cbar = !V.cbar; const bar = $('#vtcbar'); if (bar) { bar.hidden = !V.cbar; drawCbar(); } b.classList.toggle('on', V.cbar); b.setAttribute('aria-expanded', V.cbar); if (V.cbar) toast('Trascina una condizione su un token, oppure seleziona un token e tocca la condizione.'); return; }
+  if (v === 'vhnew') { const f0 = document.querySelector('.vhform'); if (f0) f0.remove(); V.vhDraft = null; V.vhEdit = 'new'; V.vhImg = undefined; V.vhDel = false; drawSide(true); setTimeout(() => { const i = $('#vhn'); if (i) { i.scrollIntoView({block: 'center'}); i.focus(); } }, 30); return; }
+  if (v === 'vhedit') { const f0 = document.querySelector('.vhform'); if (f0) f0.remove(); V.vhDraft = null; V.vhEdit = b.dataset.id; V.vhImg = undefined; V.vhDel = false; drawSide(true); setTimeout(() => { const i = $('#vhn'); if (i) i.scrollIntoView({block: 'center'}); }, 30); return; }
+  if (v === 'vhcancel') { V.vhEdit = null; V.vhDraft = null; V.vhImg = undefined; drawSide(true); return; }
+  if (v === 'vhnoimg') { V.vhImg = ''; vhKeep(); drawSide(true); return; }
+  if (v === 'vhdel') { if (!V.vhDel) { V.vhDel = true; vhKeep(); drawSide(true); return; } const id = V.vhEdit; V.vhDel = false; V.vhEdit = null; V.vhDraft = null; delete V.vh[id];
+    let tolto = false; for (const [k, x] of Object.entries(sc ? sc.tok : {})) if (x.pg === id) { delete sc.tok[k]; tolto = true; } if (tolto) saveSc();
+    mergePg(); drawTok(); drawSide(true); await saveVh(); toast('Eroe eliminato.'); return; }
+  if (v === 'vhsave') {
+    const g = k => ($('#' + k) || {}).value ?? '', num = k => g(k) === '' ? undefined : Math.max(0, Number(String(g(k)).replace(',', '.')) || 0);
+    const nome = g('vhn').trim(); if (!nome) { toast('Scrivi il nome dell\'eroe.'); $('#vhn').focus(); return; }
+    const id = V.vhEdit === 'new' ? 'vh' + rid('') : V.vhEdit, old = V.vh[id] || {};
+    const h = {nome, razza: g('vhr').trim(), classe: g('vhc').trim(), pf: num('vhp'), mov: num('vhm'), size: Number(g('vhs')) || 1, dv: num('vhdv'), luce: g('vhl'), lb: num('vhlb'), ld: num('vhld'), img: V.vhImg !== undefined ? V.vhImg : (old.img || ''), t: Date.now()};
+    if (g('vhll') !== '') h.ll = g('vhll') === '1';
+    h.pfAtt = old.pfAtt != null && h.pf != null ? Math.min(old.pfAtt, h.pf) : h.pf;
+    for (const k of Object.keys(h)) if (h[k] === undefined || h[k] === '') delete h[k];
+    V.vh = {...(V.vh || {}), [id]: h}; V.vhEdit = null; V.vhDraft = null; V.vhImg = undefined;
+    for (const x of Object.values(sc ? sc.tok : {})) if (x.pg === id && x.size !== h.size) { x.size = h.size; saveSc(); }
+    mergePg(); drawTok(); drawSide(true); await saveVh(); toast(nome + ' salvato: trascinalo sulla mappa o usa ＋ Metti.'); return;
+  }
   if (v === 'cdel') { if (V.sel) condToggle(V.sel, b.dataset.c); return; }
   if (v === 'invchiudi') { const d = $('#vinv'); if (d) d.remove(); if (V.invBack) V.invBack.focus(); return; }
   if (v === 'invcopia') { const i = $('#vinvl'); try { await navigator.clipboard.writeText(i.value); toast('Collegamento copiato: mandalo ai giocatori.'); } catch (_) { i.select(); document.execCommand && document.execCommand('copy'); toast('Collegamento selezionato: copialo e mandalo ai giocatori.'); } return; }
@@ -1109,7 +1167,7 @@ document.addEventListener('click', async e => {
   if (v === 'toinit' && t) { const I = V.main.init || (V.main.init = {list: [], cur: 0, round: 1}); if (!I.list.some(x => x.tok === V.sel)) { I.list.push({tok: V.sel, n: tokNome(t), v: '', ini: t.ini || ''}); await saveMain(); } V.tab = 'init'; drawSide(); return; }
   if (v === 'addpg' || v === 'addallpg') {
     const ids = v === 'addpg' ? [b.dataset.id] : Object.keys(V.pg).filter(id => { const d = V.pg[id]; return d && (d.eroe || (d.riep && d.riep.eroe)) && !Object.values(sc.tok).some(x => x.pg === id); });
-    for (let i = 0; i < ids.length; i++) await aggiungiTok({pg: ids[i], owner: ids[i].startsWith('m') ? '' : ids[i], size: 1, col: COLORI[(i + 2) % COLORI.length]}, 1);
+    for (let i = 0; i < ids.length; i++) await aggiungiTok({pg: ids[i], owner: ownerDi(ids[i]), size: 1, col: COLORI[(i + 2) % COLORI.length]}, 1);
     return;
   }
   if (v === 'addmon') {
@@ -1139,7 +1197,8 @@ document.addEventListener('change', async e => {
     try {
       if (el.dataset.up === 'map') { toast('Riduco e salvo la mappa…'); const r = await riduci(f, 2600, 900000, false); const id = await salvaImg(r.url); sc.map = {img: id, w: r.w, h: r.h}; saveSc(); drawWorld(); centra(); drawSide(); toast('Mappa caricata: ora allinea la griglia.'); }
       else { const r = await riduci(f, 256, 120000, true); const id = await salvaImg(r.url);
-        if (el.dataset.up === 'tok' && t) { t.img = id; saveSc(); drawTok(); }
+        if (el.dataset.up === 'vh') { vhKeep(); V.vhImg = id; drawSide(true); toast('Immagine pronta: ricordati di salvare l\'eroe.'); }
+        else if (el.dataset.up === 'tok' && t) { t.img = id; saveSc(); drawTok(); }
         else await aggiungiTok({n: ($('#vcn').value || '').trim() || f.name.replace(/\.[^.]+$/, ''), img: id, size: 1, hpMax: Number($('#vcp').value) || undefined, hp: Number($('#vcp').value) || undefined, col: '#5f9fe0'}, 1); }
     } catch (er) { console.error(er); toast('Non sono riuscito a caricare l\'immagine (forse è troppo grande).'); }
     return;
