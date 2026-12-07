@@ -73,6 +73,12 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 .vghost{position:fixed;z-index:70;pointer-events:none;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#555 center/cover;border:3px solid var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;box-shadow:0 10px 24px rgba(0,0,0,.5);opacity:.92}
 .vghost.no{border-color:var(--bad);opacity:.6}
 #vtstage.vdrop{outline:3px dashed var(--gold);outline-offset:-3px}
+.vtapan{position:fixed;right:10px;z-index:45;width:min(440px,calc(100vw - 20px));max-height:72vh;overflow:auto;background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 16px 40px rgba(0,0,0,.55)}.vtapan[hidden]{display:none}
+.vtapan h4{margin:12px 0 6px;font-size:15px;color:var(--gold)}.vtapan h4:first-child{margin-top:0}
+.vach{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;background:var(--pan2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px}
+.vach b{font-size:14px}.vach .muted{font-size:13px}.vach input[type=range]{grid-column:1/-1;width:100%}
+.vatr{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--line)}.vatr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vatr.on .nm{color:var(--acc);font-weight:700}
+#vtaunlock{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:46;box-shadow:0 8px 24px rgba(0,0,0,.5)}#vtaunlock[hidden]{display:none}
 #vtebar{display:flex;gap:10px;align-items:center;overflow-x:auto;padding:8px 12px 6px;background:var(--pan);border-bottom:1px solid var(--line)}#vtebar[hidden]{display:none}
 #vtebar .eltit{font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--soft);text-transform:uppercase;margin-right:4px}
 .velb{flex:0 0 auto;width:84px;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;color:var(--ink);padding:3px;border-radius:12px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-weight:700;font-size:14px}
@@ -293,12 +299,15 @@ function entra(k){
         <button class="vbtn sm" data-tool="muovi" aria-pressed="true">✋<span class="lbl"> Muovi</span></button>
         ${V.master ? `<button class="vbtn sm ${V.ebar ? 'on' : ''}" data-v="ebar" aria-expanded="${!!V.ebar}" aria-controls="vtebar">🧰<span class="lbl"> Elementi</span></button>` : ''}
         ${V.master ? `<button class="vbtn sm ${V.cbar ? 'on' : ''}" data-v="cbar" aria-expanded="${!!V.cbar}" aria-controls="vtcbar">🌀<span class="lbl"> Condizioni</span></button>` : ''}
+        <button class="vbtn sm ${V.apan ? 'on' : ''}" data-v="audio" aria-expanded="${!!V.apan}" aria-controls="vtapan">🎵<span class="lbl"> Audio</span></button>
         <button class="vbtn sm" data-tool="righello" aria-pressed="false">📏<span class="lbl"> Righello</span></button>
         ${V.master ? '<button class="vbtn sm" data-tool="nebbia" aria-pressed="false">🌫️<span class="lbl"> Nebbia</span></button><button class="vbtn sm" data-tool="muri" aria-pressed="false">🧱<span class="lbl"> Muri</span></button><button class="vbtn sm" data-v="invita" aria-haspopup="dialog">🔗<span class="lbl"> Invita</span></button>' : ''}
         <button class="vbtn sm" data-v="centra" aria-label="Centra la mappa">⤢<span class="lbl"> Centra</span></button>
         <button class="vbtn sm" data-v="side" aria-expanded="${V.side}" aria-controls="vtside">☰<span class="lbl"> Pannello</span></button>
       </div>
     </header>
+    <div id="vtapan" class="vtapan" ${V.apan ? '' : 'hidden'} role="region" aria-label="Audio"></div>
+    <button id="vtaunlock" class="vbtn pri" hidden data-v="aunlock">🔊 Tocca per attivare l'audio</button>
     <div id="vtebar" ${V.ebar && V.master ? '' : 'hidden'} role="toolbar" aria-label="Elementi: trascinali sulla mappa">${V.master ? ebarHtml() : ''}</div>
     <div id="vtcbar" ${V.cbar && V.master ? '' : 'hidden'} role="toolbar" aria-label="Condizioni: trascinale su un token">${V.master ? cbarHtml() : ''}</div>
     <div class="vtmain">
@@ -312,6 +321,7 @@ function entra(k){
 }
 function ascolta(){
   V.unsub.forEach(f => { try { f && f(); } catch (_) {} }); V.unsub = [];
+  V.unsub.push(V.db.doc('vttaudio/' + V.K).onSnapshot(s => { V.aud = s.exists ? s.data() : {lista: [], play: {}}; audApply(); drawAud(); }, e => console.error(e)));
   V.unsub.push(V.db.doc('vtt/' + V.K).onSnapshot(s => {
     V.main = s.exists ? s.data() : null;
     if (!V.main && V.master) { creaTavolo(); return; }
@@ -1194,6 +1204,122 @@ document.addEventListener('pointerdown', e => {
   };
   addEventListener('pointermove', mv, {passive: false}); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 });
+// ---------- audio condiviso: musica + effetti, YouTube o file
+const AU = {yt: {}, ytOk: null, el: {}, cur: {}, blobs: {}, unlocked: false, need: false}; window.__AU = AU;
+const CANALI = [['musica', 'Musica'], ['effetti', 'Effetti']];
+function audPref(){ try { return {mute: false, musica: 80, effetti: 80, ...(JSON.parse(localStorage.getItem('tavolo-audio') || '{}'))}; } catch (_) { return {mute: false, musica: 80, effetti: 80}; } }
+function audSetPref(k, v){ const p = audPref(); p[k] = v; try { localStorage.setItem('tavolo-audio', JSON.stringify(p)); } catch (_) {} audVol(); drawAud(); }
+const ytId = u => { const m = String(u || '').match(/(?:youtu\.be\/|v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/) || String(u || '').match(/^([A-Za-z0-9_-]{11})$/); return m ? m[1] : ''; };
+function ytApi(){
+  if (AU.ytP) return AU.ytP;
+  AU.ytP = new Promise(res => {
+    if (window.YT && window.YT.Player) return res(true);
+    const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { if (prev) try { prev(); } catch (_) {} res(true); };
+    const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; sc.onerror = () => res(false); document.head.appendChild(sc);
+    setTimeout(() => res(!!(window.YT && window.YT.Player)), 12000);
+  });
+  return AU.ytP;
+}
+function audTraccia(id){ return ((V.aud && V.aud.lista) || []).find(x => x.id === id); }
+function audVolOf(ch){ const p = audPref(), st = V.aud && V.aud.play && V.aud.play[ch]; if (p.mute) return 0; return Math.round((st && st.vol != null ? st.vol : 80) * (p[ch] ?? 80) / 100); }
+function audVol(){ for (const [ch] of CANALI) { const v = audVolOf(ch); if (AU.el[ch]) AU.el[ch].volume = v / 100; if (AU.yt[ch] && AU.yt[ch].setVolume) try { AU.yt[ch].setVolume(v); if (v) AU.yt[ch].unMute(); } catch (_) {} } audNeed(); }
+function audStop(ch){
+  if (AU.el[ch]) { try { AU.el[ch].pause(); } catch (_) {} AU.el[ch].remove(); AU.el[ch] = null; }
+  if (AU.yt[ch]) { try { AU.yt[ch].destroy(); } catch (_) {} AU.yt[ch] = null; const d = document.getElementById('vtyt_' + ch); if (d) d.remove(); }
+}
+async function audBlob(fid){
+  if (AU.blobs[fid]) return AU.blobs[fid];
+  const m = await V.db.doc('vttaud/' + fid).get(); if (!m.exists) throw new Error('file mancante'); const md = m.data(), parts = [];
+  for (let i = 0; i < md.n; i++) { const c = await V.db.doc('vttaud/' + fid + '_' + i).get(); const b = atob(c.data().d), u = new Uint8Array(b.length); for (let j = 0; j < b.length; j++) u[j] = b.charCodeAt(j); parts.push(u); }
+  return (AU.blobs[fid] = URL.createObjectURL(new Blob(parts, {type: md.mime || 'audio/mpeg'})));
+}
+function audElapsed(st){ return Math.max(0, (Number(st.pos) || 0) + (Date.now() - (Number(st.t0) || Date.now())) / 1000); }
+async function audStart(ch, st, tr){
+  const key = AU.cur[ch], dopo = () => AU.cur[ch] !== key;
+  if (ch === 'effetti' && !tr.loop && Date.now() - st.t0 > 20000) return; // effetto vecchio: non ripeterlo a chi entra dopo
+  if (tr.tipo === 'yt') {
+    if (!(await ytApi())) { if (V.master) toast('YouTube non si carica qui: prova dal sito del tavolo.'); return; }
+    if (dopo()) return;
+    const d = document.createElement('div'); d.id = 'vtyt_' + ch; d.style.cssText = 'position:fixed;left:-400px;top:0;width:200px;height:200px;opacity:0;pointer-events:none'; const inn = document.createElement('div'); d.appendChild(inn); document.body.appendChild(d);
+    AU.yt[ch] = new YT.Player(inn, {width: 200, height: 200, videoId: tr.src, playerVars: {autoplay: 1, controls: 0, playsinline: 1, start: Math.floor(audElapsed(st))},
+      events: {onReady: ev => { if (dopo()) return; const pl = ev.target; let t = audElapsed(st); const du = pl.getDuration ? pl.getDuration() : 0; if (du && t > du) { if (tr.loop) t = t % du; else { audStop(ch); return; } } pl.seekTo(t, true); pl.setVolume(audVolOf(ch)); pl.playVideo(); setTimeout(() => audCheck(ch), 1200); },
+        onStateChange: ev => { if (ev.data === 0 && tr.loop) { ev.target.seekTo(0, true); ev.target.playVideo(); } },
+        onError: () => { if (V.master) toast('Questo video non si può riprodurre fuori da YouTube: scegline un altro.'); }}});
+    return;
+  }
+  let url; try { url = await audBlob(tr.fid); } catch (e) { console.error(e); if (V.master) toast('Non riesco a leggere il file audio.'); return; }
+  if (dopo()) return;
+  const a = new Audio(url); a.loop = !!tr.loop; a.volume = audVolOf(ch) / 100; AU.el[ch] = a;
+  a.addEventListener('loadedmetadata', () => { let t = audElapsed(st); if (a.duration && t > a.duration) { if (tr.loop) t = t % a.duration; else return; } try { a.currentTime = t; } catch (_) {} a.play().then(() => { AU.unlocked = true; audNeed(); }).catch(() => { AU.need = true; audNeed(); }); }, {once: true});
+}
+function audCheck(ch){ const y = AU.yt[ch]; if (!y || !y.getPlayerState) return; const s = y.getPlayerState(); if (s !== 1 && s !== 3 && s !== 0) { AU.need = true; audNeed(); } else { AU.unlocked = true; audNeed(); } }
+function audNeed(){ const b = $('#vtaunlock'); if (!b) return; const p = audPref(), playing = CANALI.some(([ch]) => V.aud && V.aud.play && V.aud.play[ch] && V.aud.play[ch].stato === 'play'); b.hidden = !(AU.need && playing && !p.mute); }
+function audApply(){
+  for (const [ch] of CANALI) {
+    const st = V.aud && V.aud.play && V.aud.play[ch], tr = st && audTraccia(st.id), key = st && tr && st.stato === 'play' ? [st.id, st.t0, st.pos].join('|') : '';
+    if (key === AU.cur[ch]) continue;
+    AU.cur[ch] = key; audStop(ch); if (key) audStart(ch, st, tr);
+  }
+  audVol();
+}
+function audSblocca(){ AU.need = false; AU.unlocked = true; for (const [ch] of CANALI) { if (AU.el[ch]) AU.el[ch].play().catch(() => {}); if (AU.yt[ch] && AU.yt[ch].playVideo) try { AU.yt[ch].unMute(); AU.yt[ch].setVolume(audVolOf(ch)); AU.yt[ch].playVideo(); } catch (_) {} } audNeed(); }
+async function audSave(){ if (!V.master) return; try { await V.db.doc('vttaudio/' + V.K).set(JSON.parse(JSON.stringify(V.aud || {lista: [], play: {}}))); } catch (e) { console.error(e); toast(errMsg(e)); } }
+function audPlay(id){ const tr = audTraccia(id); if (!tr) return; V.aud.play = V.aud.play || {}; const ch = tr.canale || 'musica', old = V.aud.play[ch] || {}; V.aud.play[ch] = {id, t0: Date.now(), pos: 0, stato: 'play', vol: old.vol ?? 80}; AU.need = false; audApply(); drawAud(); audSave(); }
+function drawAud(){
+  const P = $('#vtapan'); if (!P || P.hidden) return;
+  const A = V.aud || {lista: [], play: {}}, pr = audPref(), L = A.lista || [];
+  let h = '';
+  for (const [ch, nome] of CANALI) {
+    const st = A.play && A.play[ch], tr = st && audTraccia(st.id);
+    h += `<div class="vach"><div><b>${ch === 'musica' ? '🎼' : '💥'} ${nome}</b><div class="muted">${tr ? (st.stato === 'play' ? '▶ ' : st.stato === 'pausa' ? '⏸ ' : '⏹ ') + esc(tr.nome) : 'Niente in riproduzione'}</div></div>
+      <div class="vrow" style="gap:4px;flex-wrap:nowrap">${V.master && tr ? (st.stato === 'play' ? `<button class="vbtn sm" data-v="apausa" data-ch="${ch}" aria-label="Pausa">⏸</button>` : `<button class="vbtn sm" data-v="ariprendi" data-ch="${ch}" aria-label="Riprendi">▶</button>`) + `<button class="vbtn sm" data-v="astop" data-ch="${ch}" aria-label="Ferma">⏹</button>` : ''}</div>
+      ${V.master ? `<label class="muted" style="grid-column:1/-1;margin:0;font-size:12px">Volume per tutti</label><input type="range" min="0" max="100" value="${st && st.vol != null ? st.vol : 80}" data-av="gvol" data-ch="${ch}" aria-label="Volume ${nome} per tutti">` : ''}</div>`;
+  }
+  h += `<h4>Solo per te</h4><label style="display:flex;gap:8px;align-items:center;margin:0 0 6px"><input type="checkbox" data-av="mute" ${pr.mute ? 'checked' : ''} style="width:auto;min-height:0"> Escludi l'audio per me</label>
+    ${CANALI.map(([ch, nome]) => `<label class="muted" style="font-size:13px;margin:4px 0 0">Il mio volume · ${nome}</label><input type="range" min="0" max="100" value="${pr[ch] ?? 80}" data-av="pvol" data-ch="${ch}" style="width:100%" ${pr.mute ? 'disabled' : ''} aria-label="Il mio volume ${nome}">`).join('')}`;
+  if (V.master) {
+    for (const [ch, nome] of CANALI) {
+      const T = L.filter(x => (x.canale || 'musica') === ch), st = A.play && A.play[ch];
+      h += `<h4>${nome}: brani</h4>${T.length ? T.map(x => `<div class="vatr ${st && st.id === x.id && st.stato === 'play' ? 'on' : ''}"><button class="vbtn sm" data-v="aplay" data-id="${esc(x.id)}" aria-label="Fai partire ${esc(x.nome)}">▶</button><span class="nm" title="${esc(x.nome)}">${x.tipo === 'yt' ? '📺' : '📁'} ${esc(x.nome)}</span>
+        <button class="vbtn sm ${x.loop ? 'on' : ''}" data-v="aloop" data-id="${esc(x.id)}" aria-pressed="${!!x.loop}" title="Ripeti all'infinito">🔁</button><button class="vbtn sm" data-v="adel" data-id="${esc(x.id)}" style="color:var(--bad)" aria-label="Elimina ${esc(x.nome)}">${V.aDel === x.id ? 'Conferma' : '🗑'}</button></div>`).join('') : '<p class="muted" style="margin:0;font-size:13px">Nessun brano.</p>'}`;
+    }
+    const f = V.aForm || {};
+    h += `<h4>Aggiungi un brano</h4>
+      <div class="vrow"><div style="flex:2"><label for="vayt">Link di YouTube</label><input id="vayt" data-af="yt" value="${esc(f.yt || '')}" placeholder="https://youtu.be/…" inputmode="url"></div></div>
+      <div class="vrow"><div style="flex:2"><label for="van">Nome</label><input id="van" data-af="nome" value="${esc(f.nome || '')}" placeholder="Es. Taverna"></div><div><label for="vac">Canale</label><select id="vac" data-af="canale"><option value="musica" ${f.canale !== 'effetti' ? 'selected' : ''}>Musica</option><option value="effetti" ${f.canale === 'effetti' ? 'selected' : ''}>Effetti</option></select></div></div>
+      <div class="vrow" style="margin-top:6px"><button class="vbtn sm pri" data-v="aaddyt">＋ Aggiungi il link</button><label class="vbtn sm" style="margin:0;color:var(--ink);flex:0 0 auto">📁 File audio dal PC<input type="file" accept="audio/*" data-aup="1" style="position:absolute;width:1px;height:1px;opacity:0"></label></div>
+      <p class="muted" style="font-size:12px;margin:6px 0 0">I file vanno caricati nel database del gruppo: massimo 15 MB (circa 10–15 minuti di mp3). Per musiche lunghe usa YouTube. Alcuni video di YouTube non si possono riprodurre fuori dal sito.</p>`;
+  }
+  const y = P.scrollTop; P.innerHTML = h; P.scrollTop = y;
+}
+function audPos(){ const P = $('#vtapan'), hd = document.querySelector('.vtbar'); if (P && hd) P.style.top = (hd.getBoundingClientRect().bottom + 6) + 'px'; }
+async function audCarica(file){
+  if (file.size > 15 * 1024 * 1024) { toast('Il file è troppo grande: massimo 15 MB. Per brani lunghi usa un link di YouTube.'); return; }
+  const fid = rid('a'), buf = new Uint8Array(await file.arrayBuffer()), CH = 700000, n = Math.ceil(buf.length / CH);
+  try {
+    for (let i = 0; i < n; i++) {
+      toast(`Carico «${file.name}»… ${Math.round(i / n * 100)}%`);
+      const part = buf.subarray(i * CH, (i + 1) * CH); let bin = ''; for (let j = 0; j < part.length; j += 8192) bin += String.fromCharCode.apply(null, part.subarray(j, j + 8192));
+      await V.db.doc('vttaud/' + fid + '_' + i).set({d: btoa(bin)});
+    }
+    await V.db.doc('vttaud/' + fid).set({n, mime: file.type || 'audio/mpeg', nome: file.name, size: file.size, t: Date.now()});
+  } catch (e) { console.error(e); toast('Caricamento non riuscito: ' + errMsg(e)); return; }
+  const f = V.aForm || {}, ch = ($('#vac') || {}).value || f.canale || 'musica', nome = (($('#van') || {}).value || '').trim() || file.name.replace(/\.[^.]+$/, '');
+  V.aud = V.aud || {lista: [], play: {}}; V.aud.lista = [...(V.aud.lista || []), {id: rid('b'), nome, tipo: 'file', fid, canale: ch, loop: ch === 'musica'}];
+  V.aForm = {canale: ch}; drawAud(); await audSave(); toast('«' + nome + '» aggiunto: premi ▶ per farlo sentire a tutti.');
+}
+document.addEventListener('input', e => {
+  const el = e.target; if (!el.dataset) return;
+  if (el.dataset.af) { V.aForm = {...(V.aForm || {}), [el.dataset.af]: el.value}; return; }
+  if (el.dataset.av === 'pvol') { const p = audPref(); p[el.dataset.ch] = Number(el.value); try { localStorage.setItem('tavolo-audio', JSON.stringify(p)); } catch (_) {} audVol(); return; }
+  if (el.dataset.av === 'gvol' && V.master) { const st = V.aud && V.aud.play && V.aud.play[el.dataset.ch]; if (!st) { V.aud.play = V.aud.play || {}; V.aud.play[el.dataset.ch] = {stato: 'stop', vol: Number(el.value)}; } else st.vol = Number(el.value); audVol(); clearTimeout(AU.vt); AU.vt = setTimeout(audSave, 400); return; }
+});
+document.addEventListener('change', e => {
+  const el = e.target; if (!el.dataset) return;
+  if (el.dataset.av === 'mute') { audSetPref('mute', el.checked); if (!el.checked) audSblocca(); return; }
+  if (el.dataset.af === 'canale') { V.aForm = {...(V.aForm || {}), canale: el.value}; return; }
+  if (el.dataset.aup) { const f = el.files && el.files[0]; el.value = ''; if (f) audCarica(f); }
+});
 // ---------- eventi
 document.addEventListener('click', async e => {
   const cb = e.target.closest('[data-cnd]');
@@ -1210,6 +1336,21 @@ document.addEventListener('click', async e => {
   if (v === 'menu') return vaiMenu();
   if (v === 'invita') { invita(); return; }
   if (v === 'ebar') { V.ebar = !V.ebar; const bar = $('#vtebar'); if (bar) bar.hidden = !V.ebar; b.classList.toggle('on', V.ebar); b.setAttribute('aria-expanded', V.ebar); if (V.ebar) toast('Trascina un elemento sulla mappa: entra nascosto ai giocatori.'); return; }
+  if (v === 'audio') { V.apan = !V.apan; const P = $('#vtapan'); if (P) { P.hidden = !V.apan; audPos(); drawAud(); } b.classList.toggle('on', V.apan); b.setAttribute('aria-expanded', V.apan); if (!AU.unlocked) audSblocca(); return; }
+  if (v === 'aunlock') { audSblocca(); return; }
+  if (v === 'aplay' && V.master) { audPlay(b.dataset.id); return; }
+  if (v === 'apausa' && V.master) { const st = V.aud.play[b.dataset.ch]; if (st) { st.pos = audElapsed(st); st.stato = 'pausa'; st.t0 = Date.now(); audApply(); drawAud(); audSave(); } return; }
+  if (v === 'ariprendi' && V.master) { const st = V.aud.play[b.dataset.ch]; if (st) { st.stato = 'play'; st.t0 = Date.now(); AU.need = false; audApply(); drawAud(); audSave(); } return; }
+  if (v === 'astop' && V.master) { const st = V.aud.play[b.dataset.ch]; if (st) { st.stato = 'stop'; st.pos = 0; audApply(); drawAud(); audSave(); } return; }
+  if (v === 'aloop' && V.master) { const tr = audTraccia(b.dataset.id); if (tr) { tr.loop = !tr.loop; const st = V.aud.play[tr.canale || 'musica']; if (st && st.id === tr.id) { if (AU.el[tr.canale || 'musica']) AU.el[tr.canale || 'musica'].loop = tr.loop; } drawAud(); audSave(); } return; }
+  if (v === 'adel' && V.master) { const id = b.dataset.id; if (V.aDel !== id) { V.aDel = id; drawAud(); return; } V.aDel = null; const tr = audTraccia(id); if (!tr) return;
+    V.aud.lista = V.aud.lista.filter(x => x.id !== id); for (const [ch] of CANALI) if (V.aud.play && V.aud.play[ch] && V.aud.play[ch].id === id) delete V.aud.play[ch];
+    audApply(); drawAud(); await audSave();
+    if (tr.tipo === 'file') { try { const m = await V.db.doc('vttaud/' + tr.fid).get(); const n = m.exists ? m.data().n : 0; for (let i = 0; i < n; i++) await V.db.doc('vttaud/' + tr.fid + '_' + i).delete(); await V.db.doc('vttaud/' + tr.fid).delete(); } catch (er) { console.error(er); } }
+    toast('Brano eliminato.'); return; }
+  if (v === 'aaddyt' && V.master) { const f = V.aForm || {}, id = ytId(($('#vayt') || {}).value || f.yt); if (!id) { toast('Incolla un link di YouTube valido.'); return; }
+    const ch = ($('#vac') || {}).value || 'musica', nome = (($('#van') || {}).value || '').trim() || 'Brano YouTube';
+    V.aud = V.aud || {lista: [], play: {}}; V.aud.lista = [...(V.aud.lista || []), {id: rid('b'), nome, tipo: 'yt', src: id, canale: ch, loop: ch === 'musica'}]; V.aForm = {canale: ch}; drawAud(); await audSave(); toast('«' + nome + '» aggiunto: premi ▶ per farlo sentire a tutti.'); return; }
   if (v === 'cbar') { V.cbar = !V.cbar; const bar = $('#vtcbar'); if (bar) { bar.hidden = !V.cbar; drawCbar(); } b.classList.toggle('on', V.cbar); b.setAttribute('aria-expanded', V.cbar); if (V.cbar) toast('Trascina una condizione su un token, oppure seleziona un token e tocca la condizione.'); return; }
   if (v === 'vhnew') { const f0 = document.querySelector('.vhform'); if (f0) f0.remove(); V.vhDraft = null; V.vhEdit = 'new'; V.vhImg = undefined; V.vhDel = false; drawSide(true); setTimeout(() => { const i = $('#vhn'); if (i) { i.scrollIntoView({block: 'center'}); i.focus(); } }, 30); return; }
   if (v === 'vhedit') { const f0 = document.querySelector('.vhform'); if (f0) f0.remove(); V.vhDraft = null; V.vhEdit = b.dataset.id; V.vhImg = undefined; V.vhDel = false; drawSide(true); setTimeout(() => { const i = $('#vhn'); if (i) i.scrollIntoView({block: 'center'}); }, 30); return; }
