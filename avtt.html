@@ -295,7 +295,7 @@ async function chiaveInvito(nuova){
   if (!V.master || !V.main) return; const old = V.main.invito;
   if (old && !nuova) return old;
   const a = new Uint8Array(12); crypto.getRandomValues(a); const tok = [...a].map(x => x.toString(36).padStart(2, '0')).join('').slice(0, 20);
-  try { await V.db.doc('inviti/' + tok).set({K: V.K, t: Date.now()}); if (old) await V.db.doc('inviti/' + old).delete().catch(() => {}); } catch (e) { console.error(e); toast('Non riesco a creare la chiave del link: ' + errMsg(e)); return old; }
+  try { await V.db.doc('inviti/' + tok).set({K: V.K, ed: V.ed, avv: V.avv, nome: V.avvNome || '', t: Date.now()}); if (old) await V.db.doc('inviti/' + old).delete().catch(() => {}); } catch (e) { console.error(e); toast('Non riesco a creare la chiave del link: ' + errMsg(e)); return old; }
   V.main.invito = tok; await saveMain(); return tok;
 }
 async function invita(){
@@ -306,7 +306,7 @@ async function invita(){
     <p class="muted" style="margin:0">Manda questo collegamento ai giocatori (WhatsApp, messaggio, email): aprendolo entrano direttamente in questa sessione, <b>${esc(V.avvNome || 'Avventura')}</b> · ${esc(EDN[V.ed] || '')}.</p>
     <label for="vinvl" class="sr" style="position:absolute;left:-9999px">Collegamento di invito</label><input id="vinvl" readonly value="${esc(linkInvito())}">
     <div class="vrow"><button class="vbtn pri" data-v="invcopia">📋 Copia il collegamento</button>${navigator.share ? '<button class="vbtn" data-v="invshare">📤 Condividi</button>' : ''}<button class="vbtn" data-v="invchiudi">Chiudi</button></div>
-    <ol><li>Chi riceve il link lo apre da telefono, tablet o computer.</li><li>Scrive solo il suo nome ed entra: non serve Google né la password del gruppo.</li><li>Lo vedi comparire in alto sulla mappa tra gli <b>online</b>: dal pannello del token puoi affidargli un token con «Chi lo muove».</li></ol>
+    <ol><li>Chi riceve il link lo apre da telefono, tablet o computer.</li><li>Scrive solo il suo nome ed entra <b>direttamente in questa mappa</b>: non serve Google né la password del gruppo, e non può aprire le altre parti del sito.</li><li>Lo vedi in alto sulla mappa tra gli <b>online</b>. All'inizio non muove niente: sei tu a dargli i token, con «Chi muove gli eroi» o «Chi lo muove».</li></ol>
     <p class="muted" style="font-size:13px;margin:0 0 8px">Il link non dà i poteri da Master. Chi lo ha può entrare finché non lo cambi.</p>
     <button class="vbtn sm" data-v="invnuovo" style="color:var(--bad)">🔄 Cambia link (quello vecchio smette di funzionare)</button></div>`;
   $('#vroot').appendChild(d);
@@ -328,7 +328,8 @@ function affidaHtml(){
     <div class="vrow"><select id="vaff" data-v2="affsel"><option value="__own" ${sel === '__own' ? 'selected' : ''}>Ognuno il proprio giocatore</option><option value="" ${sel === '' ? 'selected' : ''}>Solo io (Master)</option>${P.map(([u, n]) => `<option value="${esc(u)}" ${sel === u ? 'selected' : ''}>Tutti a: ${esc(n)}</option>`).join('')}</select><button class="vbtn sm pri" data-v="affida" style="flex:0 0 auto">Applica</button></div>
     <p class="muted" style="font-size:12px;margin:6px 0 0">Vale per tutti gli eroi sulla mappa. Per un solo eroe: toccalo e scegli «Chi lo muove». Tu come Master puoi sempre muovere tutto e vedi tutto.</p></div>`;
 }
-function vaiMenu(){ ss.set('vtt-k', null); ss.set('tavolo-ed', null); location.hash = ''; location.reload(); }
+function eOspite(){ try { return !!(window.TAVOLO && window.TAVOLO.isOspite && window.TAVOLO.isOspite()); } catch (_) { return false; } }
+function vaiMenu(){ if (eOspite()) return; ss.set('vtt-k', null); ss.set('tavolo-ed', null); location.hash = ''; location.reload(); }
 function scegliEd(){
   $('#vroot').innerHTML = `<div class="vstart"><div class="vrow" style="justify-content:space-between"><h1 style="flex:1">Comincia l'avventura</h1><button class="vbtn" data-v="menu" style="flex:0 0 auto">← Menu</button></div>
     <p class="muted">Il tavolo virtuale con mappe, griglia e token. Scegli l'edizione: gli eroi e le schede sono quelli delle sue Sale d'Armi.</p>
@@ -348,7 +349,7 @@ function entra(k){
   ss.set('vtt-k', JSON.stringify(k));
   $('#vroot').innerHTML = `<div id="vt">
     <header class="vtbar">
-      <button class="vbtn sm" data-v="menu" aria-label="Torna al menu">←<span class="lbl"> Menu</span></button>
+      ${eOspite() ? '' : '<button class="vbtn sm" data-v="menu" aria-label="Torna al menu">←<span class="lbl"> Menu</span></button>'}
       <div class="tit" id="vtit"></div>
       <div class="vttools" role="toolbar" aria-label="Strumenti">
         <button class="vbtn sm" data-tool="muovi" aria-pressed="true">✋<span class="lbl"> Muovi</span></button>
