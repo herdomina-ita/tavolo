@@ -468,17 +468,17 @@ const fogArr = () => { const a = fogArrS(); if (V.fogVis && V.fogVis.length === 
 const fogArrS = () => { const G = geo(), r = (V.sc.fog && V.sc.fog.r) || ''; const a = new Uint8Array(G.cols * G.rows); for (let i = 0; i < a.length && i < r.length; i++) a[i] = r.charCodeAt(i) === 49 ? 1 : 0; return a; };
 const fogStr = a => { let s = ''; for (let i = 0; i < a.length; i++) s += a[i] ? '1' : '0'; return s.replace(/0+$/, ''); };
 function tokSize(sz){ sz = String(sz || '').toLowerCase(); return /colossal/.test(sz) ? 4 : /mastodont|gargantu|enorm.*\+|gigant/.test(sz) ? 4 : /enorm|huge/.test(sz) ? 3 : /grand|large/.test(sz) ? 2 : 1; }
-// caselle percorse: 0 m finché il token resta sulla sua casella, 1,5 m quando entra per più di metà in quella accanto
-const qc = v => Math.round(Math.abs(v) + 1e-9);
+// caselle percorse: si contano le caselle in cui si trova il token (0 m nella sua casella, 1,5 m nella casella accanto, e così via)
+const cel = v => Math.round(v + 1e-9), qc2 = (a, b) => Math.abs(cel(a) - cel(b));
 // distanza lungo un percorso a tappe (nella 3.5 le diagonali alternano 1 e 2 caselle su tutto il percorso)
 function distPath(pts){
   let S = 0, D = 0;
-  for (let i = 1; i < pts.length; i++) { const dx = qc(pts[i].x - pts[i - 1].x), dy = qc(pts[i].y - pts[i - 1].y), mx = Math.max(dx, dy), mn = Math.min(dx, dy); S += mx - mn; D += mn; }
+  for (let i = 1; i < pts.length; i++) { const dx = qc2(pts[i].x, pts[i - 1].x), dy = qc2(pts[i].y, pts[i - 1].y), mx = Math.max(dx, dy), mn = Math.min(dx, dy); S += mx - mn; D += mn; }
   const q = V.ed === '35' ? S + D + Math.floor(D / 2) : S + D;
   return {q, m: (q * 1.5).toLocaleString('it-IT', {maximumFractionDigits: 1})};
 }
 function dist(a, b){
-  const dx = qc(a.x - b.x), dy = qc(a.y - b.y), mx = Math.max(dx, dy), mn = Math.min(dx, dy);
+  const dx = qc2(a.x, b.x), dy = qc2(a.y, b.y), mx = Math.max(dx, dy), mn = Math.min(dx, dy);
   const q = V.ed === '35' ? mx + Math.floor(mn / 2) : mx;
   return {q, m: (q * 1.5).toLocaleString('it-IT', {maximumFractionDigits: 1})};
 }
