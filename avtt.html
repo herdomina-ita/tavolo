@@ -589,6 +589,7 @@ function bindStage(){
   st.addEventListener('wheel', e => { e.preventDefault(); const r = st.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top); }, {passive: false});
   st.addEventListener('pointerdown', e => {
     if (e.target.closest('.vzoom, .vbanner, .vtelbtn, .vcico.cl, .vcpop, .vtadel')) return;
+    if (e.button !== 2 && !V.drag && V.pthOn && V.pthOn.size) { V.pthOff = V.pthOff || new Set(); for (const k of V.pthOn) V.pthOff.add(k); V.pthOn.clear(); drawAree(); }
     if (V.cpop) { V.cpop = null; drawTok(); }
     if (P.size === 0 && d3hit(e.clientX, e.clientY)) { e.preventDefault(); return; }
     if (!V.sc) return;
@@ -676,7 +677,6 @@ function paintFog(e){
 async function muoviTok(id, p, path){
   const t = V.sc.tok[id]; if (!t) return;
   const pth = path && path.length > 1 ? {p: path.map(q => [Math.round(q.x * 100) / 100, Math.round(q.y * 100) / 100]), t: Date.now(), n: Math.max(0.5, t.size || 1)} : null;
-  if (pth) setTimeout(() => drawTok(), 6300);
   if (V.master) { t.x = p.x; t.y = p.y; t.ts = Date.now(); if (pth) t.pth = pth; else delete t.pth; drawTok(); saveSc(); return; }
   if (t.owner !== V.uid) return;
   const d = myPv(); d.mv = d.mv || {}; d.mv[id] = {x: p.x, y: p.y, ts: Date.now(), sc: V.sid, ...(pth ? {pth} : {})}; V.pv[V.uid] = d; drawTok(); await savePv(d);
@@ -1094,15 +1094,14 @@ function drawAree(){
     if (!a.tmp && (a.mia || V.master && a.dove === 'sc')) h += `<g class="vtadel" data-v="adel" data-id="${esc(a.id)}" data-dove="${esc(a.dove)}" role="button" aria-label="Togli l'area"><circle cx="${a.x + 14 * zz}" cy="${a.y - 14 * zz}" r="${10 * zz}" fill="#1b1814" stroke="${c}" stroke-width="${1.5 * zz}"/><text x="${a.x + 14 * zz}" y="${a.y - 10 * zz}" text-anchor="middle" font-size="${12 * zz}" fill="#fff">✕</text></g>`;
     for (const [id, t] of Object.entries(V.sc.tok || {})) { if (t.hid && !V.master) continue; const [x, y] = tokCenter(id, t); if (dentroArea(a, g, x, y)) colpiti.add(id); }
   }
-  // percorsi appena fatti dai token (6 secondi)
-  const now = Date.now();
+  // percorsi dei movimenti: restano finché non si tocca la mappa
+  if (V.pthOn) V.pthOn.clear();
   for (const [id, t] of Object.entries(V.sc.tok || {})) {
     if (t.hid && !V.master) continue; let pth = t.pth;
     for (const d of Object.values(V.pv || {})) { const mv = d.mv && d.mv[id]; if (mv && mv.sc === V.sid && mv.pth && (!pth || mv.pth.t > pth.t)) pth = mv.pth; }
-    if (!pth || now - pth.t > 6000 || (V.drag && V.drag.id === id)) continue;
+    const pk = id + ':' + (pth && pth.t); if (!pth || (V.pthOff && V.pthOff.has(pk)) || (V.drag && V.drag.id === id)) continue; V.pthOn = V.pthOn || new Set(); V.pthOn.add(pk);
     const n = pth.n || 1, P = pth.p.map(q => [G.ox + (q[0] + n / 2) * G.s, G.oy + (q[1] + n / 2) * G.s]), c = t.col || '#f08a4b', dd = distPath(pth.p.map(q => ({x: q[0], y: q[1]})));
-    if (!V.pthT) { V.pthT = setTimeout(() => { V.pthT = null; drawAree(); }, 6100 - (now - pth.t)); }
-    h += `<g style="opacity:${Math.max(0.15, 1 - (now - pth.t) / 6000)}"><polyline points="${P.map(q => q.join(',')).join(' ')}" fill="none" stroke="${c}" stroke-width="${G.s / 12}" stroke-dasharray="${G.s / 4} ${G.s / 6}" stroke-linecap="round" stroke-linejoin="round"/>${P.slice(0, -1).map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="${G.s / 8}" fill="${c}"/>`).join('')}<text x="${P[P.length - 1][0]}" y="${P[P.length - 1][1] - G.s * 0.65}" text-anchor="middle" font-size="${13 * zz}" font-weight="700" fill="#fff" stroke="#000" stroke-width="${3 * zz}" paint-order="stroke">${dd.m} m</text></g>`;
+    h += `<g><polyline points="${P.map(q => q.join(',')).join(' ')}" fill="none" stroke="${c}" stroke-width="${G.s / 12}" stroke-dasharray="${G.s / 4} ${G.s / 6}" stroke-linecap="round" stroke-linejoin="round"/>${P.slice(0, -1).map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="${G.s / 8}" fill="${c}"/>`).join('')}<text x="${P[P.length - 1][0]}" y="${P[P.length - 1][1] - G.s * 0.65}" text-anchor="middle" font-size="${13 * zz}" font-weight="700" fill="#fff" stroke="#000" stroke-width="${3 * zz}" paint-order="stroke">${dd.m} m</text></g>`;
   }
   sv.innerHTML = h;
   document.querySelectorAll('#vttoks .vtok').forEach(el => el.classList.toggle('inarea', colpiti.has(el.dataset.tok)));
