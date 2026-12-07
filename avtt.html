@@ -133,6 +133,21 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 .vlog .det{color:var(--soft);font-size:13px;display:block}
 .vhp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .vhp input{width:90px;flex:0 0 90px}
+.vteff{position:absolute;right:10px;top:10px;z-index:5;display:flex;flex-direction:column;gap:6px;align-items:flex-end;max-width:min(300px,60%);pointer-events:none}
+.vteff .ef{pointer-events:auto;display:flex;align-items:center;gap:6px;background:rgba(23,21,19,.92);border:1px solid var(--gold);border-radius:10px;padding:5px 8px;font-size:14px;box-shadow:0 3px 10px rgba(0,0,0,.45)}
+.vteff .ef.ult{border-color:#c0503a;background:rgba(60,20,14,.92)}.vteff .ef.nuovo{border-style:dashed}
+.vteff .ef b{font-family:Georgia,serif}.vteff .ef .r{font-weight:800;color:var(--gold);white-space:nowrap}.vteff .ef small{display:block;color:#b9ab95;font-size:11px;line-height:1.2}
+.vteff .ef button{min-width:30px;min-height:30px;border-radius:7px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);font-weight:800;padding:0}
+.vtok.msel{outline:3px dashed #7fd0ff;outline-offset:4px}
+.vtboxsel{position:absolute;border:2px dashed #7fd0ff;background:rgba(127,208,255,.12);pointer-events:none;z-index:8}
+.vtmbar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:40;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;background:rgba(15,13,11,.94);border:1px solid #7fd0ff;border-radius:12px;padding:6px 10px;box-shadow:0 6px 18px rgba(0,0,0,.5);max-width:94vw}.vtmbar[hidden]{display:none}
+.vtmeteo{position:absolute;inset:0;pointer-events:none;z-index:3;width:100%;height:100%}
+#vtnotes{position:absolute;left:0;top:0}
+.vtnote{position:absolute;transform:translate(-50%,-100%) scale(var(--iz,1));transform-origin:50% 100%;background:#2a2116;border:2px solid var(--gold);color:var(--ink);border-radius:10px 10px 10px 2px;padding:2px 8px;font-size:13px;font-weight:700;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis;box-shadow:0 3px 8px rgba(0,0,0,.6);z-index:7;cursor:pointer;min-height:28px}
+.vtnote:focus-visible{outline:3px solid #fff}
+.vdisp .box{width:min(760px,100%);max-height:92vh;overflow:auto}.vdisp img.dimg{display:block;max-width:100%;max-height:62vh;margin:8px auto;border-radius:8px}
+.vdisp .dtxt{white-space:pre-wrap;font-family:Georgia,serif;font-size:17px;line-height:1.55;background:#efe5cf;color:#2a2116;border-radius:8px;padding:12px 14px;margin:8px 0}
+.vdl{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}.vdl img{width:48px;height:48px;object-fit:cover;border-radius:6px}.vdl .t{flex:1;min-width:0}.vdl .t b{display:block}
 .vbanner{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(23,21,19,.92);border:1px solid var(--gold);border-radius:10px;padding:6px 12px;font-size:14px;z-index:5;max-width:90%;text-align:center}
 .vtoast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#26221d;border:1px solid var(--gold);border-radius:12px;padding:10px 16px;opacity:0;transition:.25s;z-index:100;max-width:90vw;pointer-events:none}
 .vtoast.on{opacity:1;transform:translateX(-50%)}
@@ -304,6 +319,223 @@ async function chiaveInvito(nuova){
   try { await V.db.doc('inviti/' + tok).set({K: V.K, ed: V.ed, avv: V.avv, nome: V.avvNome || '', t: Date.now()}); if (old) await V.db.doc('inviti/' + old).delete().catch(() => {}); } catch (e) { console.error(e); toast('Non riesco a creare la chiave del link: ' + errMsg(e)); return old; }
   V.main.invito = tok; await saveMain(); return tok;
 }
+// ---------- Effetti in corso (incantesimi con durata in round) ----------
+const EFFL = [['Benedizione', 10, 50], ['Anatema', 10, 50], ['Scudo della fede', 100, 50], ['Velocità', 10, 5], ['Lentezza', 10, 5], ['Luminescenza', 10, 50], ['Blocca persone', 10, 5], ['Paura', 10, 5], ['Ragnatela', 600, 500], ['Silenzio', 100, 5], ['Invisibilità', 600, 50], ['Arma spirituale', 10, 5], ['Ingrandire persone', 10, 50], ['Nube maleodorante', 10, 5], ['Preghiera', 0, 5], ['Forza del toro', 0, 50], ['Spiriti guardiani', 100, 0], ['Marchio del cacciatore', 600, 0], ['Ispirazione bardica', 100, 5], ['Ira', 10, 6]];
+const effDur = n => { const x = EFFL.find(e => e[0].toLowerCase() === String(n || '').trim().toLowerCase()); return x ? (V.ed === '35' ? x[2] : x[1]) : 0; };
+function effLista(){
+  const M = (V.main && V.main.eff) || [], off = new Set((V.main && V.main.effOff) || []), ids = new Set(M.map(e => e.id)), out = M.map(e => ({...e}));
+  for (const [u, d] of Object.entries(V.pv || {})) for (const e of (d.eff || [])) if (e && e.id && !ids.has(e.id) && !off.has(e.id)) { ids.add(e.id); out.push({...e, nuovo: true}); }
+  return out;
+}
+function effChi(e){ const t = e.tok && V.sc && V.sc.tok && V.sc.tok[e.tok]; return t ? tokNome(t) : (e.da || ''); }
+function drawEff(){
+  const el = $('#vteff'); if (!el) return; const L = effLista();
+  el.innerHTML = L.map(e => { const r = Math.max(0, Number(e.r) || 0), chi = effChi(e);
+    return `<div class="ef${r <= 1 ? ' ult' : ''}${e.nuovo ? ' nuovo' : ''}"><div><b>✨ ${esc(e.n)}</b><small>${chi ? 'da ' + esc(chi) : ''}${e.su ? (chi ? ' · ' : '') + 'su ' + esc(e.su) : ''}</small></div><span class="r" title="Round rimasti">${r} ${r === 1 ? 'round' : 'round'}</span>${V.master ? `<button data-v="effm" data-eid="${esc(e.id)}" aria-label="Togli un round a ${esc(e.n)}">−</button><button data-v="effp" data-eid="${esc(e.id)}" aria-label="Aggiungi un round a ${esc(e.n)}">+</button><button data-v="effx" data-eid="${esc(e.id)}" aria-label="Termina ${esc(e.n)}">✕</button>` : ''}</div>`; }).join('');
+}
+// il Master porta nel tavolo gli effetti lanciati dai giocatori
+async function effAdotta(){
+  if (!V.master || !V.main) return false; const M = V.main.eff || (V.main.eff = []), off = V.main.effOff || (V.main.effOff = []), ids = new Set(M.map(e => e.id)); let n = 0;
+  for (const d of Object.values(V.pv || {})) for (const e of (d.eff || [])) if (e && e.id && !ids.has(e.id) && !off.includes(e.id)) { ids.add(e.id); off.push(e.id); M.push({id: e.id, n: e.n, r: e.r, tok: e.tok || '', su: e.su || '', da: e.da || '', t: e.t || Date.now()}); n++; }
+  if (n) { V.main.effOff = off.slice(-150); await saveMain(); }
+  return n > 0;
+}
+// avanza il turno: l'effetto scala all'inizio del turno di chi l'ha lanciato, altrimenti a ogni nuovo round
+function effTick(nuovoRound){
+  const I = V.main.init, M = V.main.eff || []; if (!M.length || !I) return [];
+  const ora = (I.list[I.cur] || {}).tok || '', fin = [];
+  for (const e of M) { const inLista = e.tok && I.list.some(x => x.tok === e.tok); if ((inLista && ora === e.tok) || (!inLista && nuovoRound)) e.r = (Number(e.r) || 0) - 1; }
+  V.main.eff = M.filter(e => { if ((Number(e.r) || 0) <= 0) { fin.push(e.n); return false; } return true; });
+  return fin;
+}
+function effDialog(){
+  const old = $('#vinv'); if (old) old.remove(); V.invBack = document.activeElement;
+  const toks = Object.entries((V.sc && V.sc.tok) || {}).filter(([id, t]) => V.master ? true : (!t.hid && puoMuovere(t)));
+  const sel = V.sel && toks.some(([id]) => id === V.sel) ? V.sel : '';
+  const d = document.createElement('div'); d.className = 'vinv'; d.id = 'vinv';
+  d.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="veft"><h2 id="veft">✨ Lancia un effetto</h2>
+    <p class="muted" style="margin:0">Compare in alto a destra sulla mappa, visibile a tutti, con i round che restano. Scala da solo quando avanzi il turno nell'iniziativa: all'inizio del turno di chi l'ha lanciato, oppure a ogni nuovo round.</p>
+    <label for="vefn" style="display:block;margin-top:10px">Incantesimo o effetto</label><input id="vefn" list="vefdl" placeholder="Es. Benedizione" autocomplete="off">
+    <datalist id="vefdl">${EFFL.filter(e => (V.ed === '35' ? e[2] : e[1]) > 0).map(e => `<option value="${esc(e[0])}">`).join('')}</datalist>
+    <div class="vrow" style="align-items:flex-end"><div style="flex:1"><label for="vefr">Durata in round</label><input id="vefr" type="number" min="1" max="9999" inputmode="numeric" value="10"></div>
+      <div style="flex:2"><label for="veft2">Lanciato da</label><select id="veft2"><option value="">—</option>${toks.map(([id, t]) => `<option value="${esc(id)}"${id === sel ? ' selected' : ''}>${esc(tokNome(t))}</option>`).join('')}</select></div></div>
+    <label for="vefs">Su chi (facoltativo)</label><input id="vefs" placeholder="Es. tutto il gruppo, il troll">
+    <p class="muted" style="font-size:13px;margin:4px 0 8px">1 minuto = 10 round · 10 minuti = 100 round · 1 ora = 600 round${V.ed === '35' ? ' · durate suggerite per un incantatore di 5° livello' : ''}.</p>
+    <div class="vrow"><button class="vbtn pri" data-v="effsave">✨ Lancia</button><button class="vbtn" data-v="invchiudi">Annulla</button></div></div>`;
+  $('#vroot').appendChild(d);
+  d.addEventListener('click', e => { if (e.target === d) { d.remove(); if (V.invBack) V.invBack.focus(); } });
+  d.addEventListener('keydown', e => { if (e.key === 'Escape') { d.remove(); if (V.invBack) V.invBack.focus(); } if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); const b = d.querySelector('[data-v=effsave]'); b && b.click(); } });
+  const n = $('#vefn'); n.addEventListener('input', () => { const r = effDur(n.value); if (r) $('#vefr').value = r; });
+  setTimeout(() => n.focus(), 30);
+}
+async function effSalva(){
+  const n = ($('#vefn').value || '').trim().slice(0, 60), r = Math.min(9999, Math.max(1, Math.round(Number($('#vefr').value) || 0))), tok = $('#veft2').value, su = ($('#vefs').value || '').trim().slice(0, 60);
+  if (!n) { toast('Scrivi il nome dell\'effetto.'); $('#vefn').focus(); return; }
+  const t = tok && V.sc && V.sc.tok[tok], e = {id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n, r, tok: tok || '', su, da: t ? tokNome(t) : myName(), t: Date.now()};
+  const dl = $('#vinv'); if (dl) dl.remove();
+  if (V.master) { if (!V.main) return; (V.main.eff = V.main.eff || []).push(e); await saveMain(); }
+  else { const d = myPv(); d.eff = [...(d.eff || []), e].slice(-12); V.pv[V.uid] = d; await savePv(d); }
+  drawEff(); toast(`✨ ${n}: ${r} round`);
+}
+// ---------- Selezione multipla
+function drawBox(){
+  const w = $('#vtworld'); if (!w) return; let el = $('#vtboxsel');
+  if (!V.box) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'vtboxsel'; el.className = 'vtboxsel'; w.appendChild(el); }
+  const b = V.box; el.style.left = Math.min(b.x0, b.x1) + 'px'; el.style.top = Math.min(b.y0, b.y1) + 'px'; el.style.width = Math.abs(b.x1 - b.x0) + 'px'; el.style.height = Math.abs(b.y1 - b.y0) + 'px';
+}
+function boxFine(){
+  const b = V.box; V.box = null; drawBox(); if (!b || !V.sc) return;
+  const x0 = Math.min(b.x0, b.x1), x1 = Math.max(b.x0, b.x1), y0 = Math.min(b.y0, b.y1), y1 = Math.max(b.y0, b.y1);
+  const L = (x1 - x0) < 4 && (y1 - y0) < 4 ? [] : Object.entries(V.sc.tok || {}).filter(([id, t]) => (!t.hid || V.master) && puoMuovere(t) && (() => { const [cx, cy] = tokCenter(id, t); return cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1; })()).map(([id]) => id);
+  V.msel = b.add ? [...new Set([...(V.msel || []), ...L])] : L; V.sel = ''; drawTok(); drawSide(); drawMbar();
+  if (L.length) toast(`${V.msel.length} token selezionati: trascinane uno per spostarli insieme.`);
+}
+function gdragInizia(e){
+  const ids = (V.msel || []).filter(id => V.sc.tok[id] && puoMuovere(V.sc.tok[id])); if (!ids.length) return false;
+  const o = {}, b = {x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9};
+  for (const id of ids) { const t = V.sc.tok[id], p = tokPos(id, t), n = Math.max(0.5, t.size || 1); o[id] = {x: p.x, y: p.y}; b.x0 = Math.min(b.x0, p.x); b.y0 = Math.min(b.y0, p.y); b.x1 = Math.max(b.x1, p.x + n); b.y1 = Math.max(b.y1, p.y + n); }
+  V.gdrag = {ids, o, b, c0: toCellF(e.clientX, e.clientY), d: {x: 0, y: 0}, moved: false}; return true;
+}
+async function gdragFine(){
+  const g = V.gdrag; V.gdrag = null; if (!g || !g.moved) { drawTok(); return; }
+  const now = Date.now();
+  if (V.master) { for (const id of g.ids) { const t = V.sc.tok[id]; if (!t) continue; t.x = Math.round((g.o[id].x + g.d.x) * 100) / 100; t.y = Math.round((g.o[id].y + g.d.y) * 100) / 100; t.ts = now; delete t.pth; } drawTok(); saveSc(); return; }
+  const d = myPv(); d.mv = d.mv || {}; for (const id of g.ids) { const t = V.sc.tok[id]; if (!t || t.owner !== V.uid) continue; d.mv[id] = {x: Math.round((g.o[id].x + g.d.x) * 100) / 100, y: Math.round((g.o[id].y + g.d.y) * 100) / 100, ts: now, sc: V.sid}; } V.pv[V.uid] = d; drawTok(); await savePv(d);
+}
+function drawMbar(){
+  const el = $('#vtmbar'); if (!el) return; V.msel = (V.msel || []).filter(id => V.sc && V.sc.tok && V.sc.tok[id]);
+  const n = V.msel.length; if (!n || (n < 2 && V.tool !== 'selez')) { el.hidden = true; el.innerHTML = ''; return; }
+  const nasc = V.msel.some(id => !V.sc.tok[id].hid);
+  el.hidden = false; el.innerHTML = `<b style="padding:0 4px">${n} selezionat${n === 1 ? 'o' : 'i'}</b>${V.master ? `<button class="vbtn sm" data-v="minit">⚔ In iniziativa</button><button class="vbtn sm" data-v="mhid">${nasc ? '🙈 Nascondi' : '👁 Mostra'}</button><button class="vbtn sm" data-v="mdel" style="color:var(--bad)">🗑 Elimina</button>` : ''}<button class="vbtn sm" data-v="mclr" aria-label="Annulla la selezione">✕</button>`;
+}
+function eliminaGruppo(){
+  const sc = V.sc; if (!sc || !V.master) return; const ids = (V.msel || []).filter(id => sc.tok[id]); if (!ids.length) return;
+  const salva = ids.map(id => ({id, t: JSON.parse(JSON.stringify(sc.tok[id]))})), sid = V.sid;
+  ids.forEach(id => delete sc.tok[id]); V.msel = []; V.sel = ''; saveSc(); drawTok(); drawSide(true); drawMbar();
+  const el = $('#vtoast'); el.innerHTML = `${ids.length} token eliminati. <button type="button" class="vbtn sm" style="margin-left:8px;min-height:32px">↶ Annulla</button>`; el.classList.add('on'); el.style.pointerEvents = 'auto';
+  el.querySelector('button').addEventListener('click', () => { if (!V.sc || V.sid !== sid) return; salva.forEach(x => { V.sc.tok[x.id] = x.t; }); V.msel = salva.map(x => x.id); saveSc(); drawTok(); drawSide(true); drawMbar(); toast('Token tornati sulla mappa.'); });
+  clearTimeout(toast.k); toast.k = setTimeout(() => { el.classList.remove('on'); el.style.pointerEvents = ''; }, 6000);
+}
+// ---------- Note del Master (solo lui le vede: stanno in vttnote, che i giocatori non leggono)
+async function saveNt(){ try { await V.db.doc('vttnote/' + V.K).set(JSON.parse(JSON.stringify(V.nt || {}))); } catch (e) { console.error(e); toast(errMsg(e)); } }
+function drawNote(){
+  const w = $('#vtworld'); if (!w) return; let el = $('#vtnotes');
+  if (!V.master) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'vtnotes'; w.appendChild(el); }
+  const L = (V.nt && V.nt.note && V.nt.note[V.sid]) || [];
+  el.innerHTML = L.map(n => `<button class="vtnote" data-v="noteapri" data-nid="${esc(n.id)}" style="left:${n.x}px;top:${n.y}px" title="${esc(n.txt || '')}" aria-label="Nota del Master: ${esc(n.tit || 'senza titolo')}">📌 ${esc(n.tit || 'Nota')}</button>`).join('');
+}
+function noteDialog(n, x, y){
+  const old = $('#vinv'); if (old) old.remove(); V.invBack = document.activeElement; V.noteEd = n ? {...n} : {id: '', x, y, tit: '', txt: ''};
+  const d = document.createElement('div'); d.className = 'vinv'; d.id = 'vinv';
+  d.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="vnot"><h2 id="vnot">📌 Nota del Master</h2>
+    <p class="muted" style="margin:0 0 6px;font-size:13px">La vedi solo tu, su questa scena: i giocatori non la vedono.</p>
+    <label for="vnti">Titolo</label><input id="vnti" maxlength="60" placeholder="Es. Stanza 3 · trappola" value="${esc(V.noteEd.tit)}">
+    <label for="vntx">Appunti</label><textarea id="vntx" rows="6" maxlength="3000" placeholder="Segreti, prove da superare (CD), cosa succede se…" style="padding:8px 10px">${esc(V.noteEd.txt)}</textarea>
+    <div class="vrow" style="margin-top:8px"><button class="vbtn pri" data-v="notesave">💾 Salva</button>${n ? '<button class="vbtn" data-v="notedel" style="color:var(--bad)">🗑 Elimina</button>' : ''}<button class="vbtn" data-v="invchiudi">Chiudi</button></div></div>`;
+  $('#vroot').appendChild(d);
+  d.addEventListener('click', e => { if (e.target === d) { d.remove(); if (V.invBack) V.invBack.focus(); } });
+  d.addEventListener('keydown', e => { if (e.key === 'Escape') { d.remove(); if (V.invBack) V.invBack.focus(); } });
+  setTimeout(() => $('#vnti').focus(), 30);
+}
+async function noteSalva(){
+  const e = V.noteEd; if (!e) return; e.tit = ($('#vnti').value || '').trim().slice(0, 60); e.txt = ($('#vntx').value || '').slice(0, 3000);
+  if (!e.tit && !e.txt) { toast('Scrivi almeno il titolo.'); return; }
+  V.nt = V.nt || {}; V.nt.note = V.nt.note || {}; const L = V.nt.note[V.sid] || (V.nt.note[V.sid] = []);
+  if (!e.id) { e.id = rid('n'); L.push(e); } else { const i = L.findIndex(q => q.id === e.id); if (i >= 0) L[i] = e; else L.push(e); }
+  const d = $('#vinv'); if (d) d.remove(); V.noteEd = null; drawNote(); await saveNt(); toast('📌 Nota salvata');
+}
+async function noteElimina(){
+  const e = V.noteEd; if (!e || !e.id || !V.nt || !V.nt.note) return; V.nt.note[V.sid] = (V.nt.note[V.sid] || []).filter(q => q.id !== e.id);
+  const d = $('#vinv'); if (d) d.remove(); V.noteEd = null; drawNote(); await saveNt(); toast('Nota eliminata');
+}
+// ---------- Dispense: il Master le prepara (private) e le mostra a tutti quando vuole
+function dispCheck(){
+  const o = V.main && V.main.dispOn;
+  if (V.dispT === undefined) { V.dispT = o ? o.t : 0; if (o && !V.master && Date.now() - o.t < 120000) { const x = (V.main.disp || []).find(q => q.id === o.id); if (x) dispMostra(x); } return; }
+  if (o && o.t !== V.dispT) { V.dispT = o.t; if (!V.master) { const x = (V.main.disp || []).find(q => q.id === o.id); if (x) dispMostra(x); } }
+}
+async function dispMostra(x){
+  if (x.img && !V.imgs[x.img]) await caricaImg(x.img);
+  const old = $('#vdisp'); if (old) old.remove(); V.dispBack = document.activeElement;
+  const d = document.createElement('div'); d.className = 'vinv vdisp'; d.id = 'vdisp';
+  d.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="vdspt"><h2 id="vdspt">📜 ${esc(x.tit || 'Dispensa')}</h2>
+    ${x.img && V.imgs[x.img] ? `<img class="dimg" src="${V.imgs[x.img]}" alt="${esc(x.tit || 'Immagine della dispensa')}">` : ''}${x.txt ? `<div class="dtxt">${esc(x.txt)}</div>` : ''}
+    <div class="vrow"><button class="vbtn pri" data-v="dispchiudi">Chiudi</button>${!V.master ? '<span class="muted" style="font-size:13px">La ritrovi in 📜 Dispense</span>' : ''}</div></div>`;
+  $('#vroot').appendChild(d);
+  d.addEventListener('click', e => { if (e.target === d) { d.remove(); if (V.dispBack && V.dispBack.focus) V.dispBack.focus(); } });
+  d.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); d.remove(); if (V.dispBack && V.dispBack.focus) V.dispBack.focus(); } });
+  setTimeout(() => { const b = d.querySelector('[data-v=dispchiudi]'); b && b.focus(); }, 30);
+}
+function dispDialog(){
+  const old = $('#vinv'); const back = old ? V.invBack : document.activeElement; if (old) old.remove(); V.invBack = back;
+  const d = document.createElement('div'); d.className = 'vinv vdlist'; d.id = 'vinv';
+  const mostrate = (V.main && V.main.disp) || [], on = new Set(mostrate.map(q => q.id)), th = x => x.img ? (V.imgs[x.img] ? `<img src="${V.imgs[x.img]}" alt="">` : '<span style="width:48px;text-align:center;font-size:26px">🖼️</span>') : '<span style="width:48px;text-align:center;font-size:26px">📜</span>';
+  let body = '';
+  if (V.master && V.dispEd) { const e = V.dispEd;
+    body = `<label for="vdtit">Titolo</label><input id="vdtit" maxlength="80" placeholder="Es. Lettera sigillata del barone" value="${esc(e.tit)}">
+      <label for="vdtxt">Testo (facoltativo)</label><textarea id="vdtxt" rows="6" maxlength="4000" style="padding:8px 10px" placeholder="Quello che i giocatori leggono">${esc(e.txt)}</textarea>
+      <label for="vdimg">Immagine (facoltativa): ritratto, mappa, indizio</label>${e.img ? `<div class="vrow" style="align-items:center">${th(e)}<button class="vbtn sm" data-v="dispimgdel">Togli immagine</button></div>` : ''}<input id="vdimg" type="file" accept="image/*" style="padding:8px">
+      <div class="vrow" style="margin-top:8px"><button class="vbtn pri" data-v="dispsave">💾 Salva</button><button class="vbtn" data-v="dispannulla">Annulla</button></div>`;
+  } else if (V.master) { const L = (V.nt && V.nt.disp) || [];
+    body = `<p class="muted" style="margin:0 0 6px;font-size:13px">Preparale prima: restano segrete finché non premi «Mostra a tutti». Allora compaiono sullo schermo di ogni giocatore.</p><button class="vbtn pri" data-v="dispnew">＋ Nuova dispensa</button>
+      ${L.length ? L.map(x => `<div class="vdl">${th(x)}<div class="t"><b>${esc(x.tit || 'Dispensa')}</b><span class="muted" style="font-size:12px">${on.has(x.id) ? '👁 Mostrata ai giocatori' : '🔒 Segreta'}</span></div>
+        <button class="vbtn sm pri" data-v="dispshow" data-did="${esc(x.id)}">📢 Mostra a tutti</button>${on.has(x.id) ? `<button class="vbtn sm" data-v="dispritira" data-did="${esc(x.id)}" title="I giocatori non la vedono più">Ritira</button>` : ''}<button class="vbtn sm" data-v="dispvedi" data-did="${esc(x.id)}" aria-label="Anteprima">👁</button><button class="vbtn sm" data-v="dispedit" data-did="${esc(x.id)}" aria-label="Modifica">✎</button><button class="vbtn sm" data-v="dispdel" data-did="${esc(x.id)}" style="color:var(--bad)" aria-label="Elimina">${V.dispDel === x.id ? 'Conferma 🗑' : '🗑'}</button></div>`).join('') : '<p class="muted">Nessuna dispensa preparata.</p>'}`;
+  } else {
+    body = mostrate.length ? mostrate.map(x => `<div class="vdl">${th(x)}<div class="t"><b>${esc(x.tit || 'Dispensa')}</b></div><button class="vbtn sm" data-v="dispvedi" data-did="${esc(x.id)}">Apri</button></div>`).join('') : '<p class="muted">Il Master non ha ancora mostrato nessuna dispensa.</p>';
+  }
+  d.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="vdlt" style="width:min(620px,100%);max-height:90vh;overflow:auto"><h2 id="vdlt">📜 Dispense</h2>${body}<div class="vrow" style="margin-top:10px"><button class="vbtn" data-v="invchiudi">Chiudi</button></div></div>`;
+  $('#vroot').appendChild(d);
+  d.addEventListener('click', e => { if (e.target === d) { d.remove(); if (V.invBack) V.invBack.focus(); } });
+  d.addEventListener('keydown', e => { if (e.key === 'Escape') { d.remove(); if (V.invBack) V.invBack.focus(); } });
+  const imgs = [...((V.nt && V.nt.disp) || []), ...mostrate].map(x => x.img).filter(i => i && !V.imgs[i]);
+  if (imgs.length && !V.dispImgL) { V.dispImgL = true; Promise.all([...new Set(imgs)].map(caricaImg)).then(() => { V.dispImgL = false; if ($('#vinv.vdlist') && !V.dispEd) dispDialog(); }); }
+  setTimeout(() => { const f = d.querySelector('#vdtit') || d.querySelector('button'); f && f.focus(); }, 30);
+}
+async function dispSalva(){
+  const e = V.dispEd; if (!e) return; e.tit = ($('#vdtit').value || '').trim().slice(0, 80); e.txt = ($('#vdtxt').value || '').slice(0, 4000);
+  const f = $('#vdimg').files && $('#vdimg').files[0];
+  if (!e.tit && !e.txt && !f && !e.img) { toast('Scrivi un titolo, un testo o scegli un\'immagine.'); return; }
+  if (f) { try { toast('Riduco e salvo l\'immagine…'); const r = await riduci(f, 1600, 600000, false); e.img = await salvaImg(r.url); } catch (err) { console.error(err); toast('Non riesco a leggere questa immagine.'); return; } }
+  V.nt = V.nt || {}; const L = V.nt.disp || (V.nt.disp = []);
+  if (!e.id) { e.id = rid('h'); e.t = Date.now(); L.unshift(e); } else { const i = L.findIndex(q => q.id === e.id); if (i >= 0) L[i] = e; else L.unshift(e); }
+  if (V.main && (V.main.disp || []).some(q => q.id === e.id)) { V.main.disp = V.main.disp.map(q => q.id === e.id ? {...q, tit: e.tit, txt: e.txt, img: e.img || ''} : q); saveMain(); }
+  V.dispEd = null; await saveNt(); dispDialog(); toast('📜 Dispensa salvata');
+}
+// ---------- Meteo animato sopra la mappa
+const METEO = [['', 'Nessuno'], ['pioggia', '🌧️ Pioggia'], ['tempesta', '⛈️ Tempesta'], ['neve', '❄️ Neve'], ['nebbia', '🌫️ Foschia'], ['braci', '🔥 Braci e cenere'], ['foglie', '🍂 Foglie al vento']];
+function meteoStart(){
+  const cv = $('#vtmeteo'); const k = (V.sc && V.sc.meteo) || '';
+  if (!cv) return; if (V.mt && V.mt.k === k && V.mt.cv === cv) return;
+  if (V.mt) cancelAnimationFrame(V.mt.raf); V.mt = {k, cv, raf: 0, P: [], t0: performance.now(), flash: 0};
+  const x = cv.getContext('2d'); if (!k) { x.clearRect(0, 0, cv.width, cv.height); return; }
+  const lento = matchMedia('(prefers-reduced-motion: reduce)').matches, M = V.mt;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const nuova = (W, H, ovunque) => {
+    if (k === 'pioggia' || k === 'tempesta') return {x: rnd(-100, W), y: ovunque ? rnd(0, H) : rnd(-60, -10), l: rnd(10, 22), v: rnd(11, 17) * (k === 'tempesta' ? 1.35 : 1), a: rnd(.45, .8)};
+    if (k === 'neve') return {x: rnd(0, W), y: ovunque ? rnd(0, H) : -6, r: rnd(1.2, 3.4), v: rnd(.5, 1.4), f: rnd(0, 6.28), a: rnd(.55, .95)};
+    if (k === 'nebbia') return {x: rnd(-200, W), y: rnd(0, H), r: rnd(140, 320), v: rnd(.15, .45), a: rnd(.05, .12)};
+    if (k === 'braci') return {x: rnd(0, W), y: ovunque ? rnd(0, H) : H + 6, r: rnd(1, 2.6), v: rnd(.4, 1.3), f: rnd(0, 6.28), a: rnd(.5, 1), c: Math.random() < .7};
+    if (k === 'foglie') return {x: ovunque ? rnd(0, W) : -20, y: rnd(-20, H), r: rnd(4, 7), v: rnd(1, 2.4), f: rnd(0, 6.28), rot: rnd(0, 6.28), c: ['#b5651d', '#d08a2e', '#8a5a24', '#c2452a'][Math.floor(Math.random() * 4)]};
+  };
+  const passo = now => {
+    if (V.mt !== M || !document.body.contains(cv)) return;
+    const W = cv.clientWidth, H = cv.clientHeight; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const n = Math.round(W * H / ({pioggia: 5000, tempesta: 2600, neve: 4200, nebbia: 60000, braci: 9000, foglie: 30000}[k] || 6000));
+    while (M.P.length < n) M.P.push(nuova(W, H, M.P.length < n && now - M.t0 < 50)); if (M.P.length > n) M.P.length = n;
+    x.clearRect(0, 0, W, H);
+    if (k === 'pioggia' || k === 'tempesta') { x.strokeStyle = 'rgb(120,150,195)'; x.lineWidth = 1.5; x.beginPath();
+      for (const p of M.P) { x.globalAlpha = p.a; x.moveTo(p.x, p.y); x.lineTo(p.x + p.l * .28, p.y + p.l); p.x += p.v * .28; p.y += p.v; if (p.y > H) Object.assign(p, nuova(W, H, false)); } x.stroke(); x.globalAlpha = 1;
+      if (k === 'tempesta') { x.fillStyle = 'rgba(20,25,40,.18)'; x.fillRect(0, 0, W, H); if (!lento && M.flash <= 0 && Math.random() < .004) M.flash = 14; if (M.flash > 0) { x.fillStyle = `rgba(235,240,255,${(M.flash % 7 > 3 ? .45 : .15) * M.flash / 14})`; x.fillRect(0, 0, W, H); M.flash--; } } }
+    else if (k === 'neve') { x.fillStyle = '#fff'; x.shadowColor = 'rgba(40,50,70,.55)'; x.shadowBlur = 3; for (const p of M.P) { x.globalAlpha = p.a; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.29); x.fill(); p.f += .02; p.x += Math.sin(p.f) * .6; p.y += p.v; if (p.y > H + 5) Object.assign(p, nuova(W, H, false)); } x.globalAlpha = 1; x.shadowBlur = 0; }
+    else if (k === 'nebbia') { for (const p of M.P) { const g = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r); g.addColorStop(0, `rgba(215,215,220,${p.a})`); g.addColorStop(1, 'rgba(215,215,220,0)'); x.fillStyle = g; x.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); p.x += p.v; if (p.x - p.r > W) { p.x = -p.r; p.y = rnd(0, H); } } }
+    else if (k === 'braci') { for (const p of M.P) { p.f += .08; const fl = .6 + .4 * Math.sin(p.f * 2); x.globalAlpha = p.a * fl; x.fillStyle = p.c ? '#ff8a2a' : '#9a9089'; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.29); x.fill(); p.x += Math.sin(p.f) * .5; p.y -= p.v; if (p.y < -6) Object.assign(p, nuova(W, H, false)); } x.globalAlpha = 1; }
+    else if (k === 'foglie') { for (const p of M.P) { p.f += .03; p.rot += .04; x.save(); x.translate(p.x, p.y); x.rotate(p.rot); x.fillStyle = p.c; x.globalAlpha = .85; x.beginPath(); x.ellipse(0, 0, p.r, p.r * .45, 0, 0, 6.29); x.fill(); x.restore(); p.x += p.v; p.y += Math.sin(p.f) * 1.1 + .4; if (p.x > W + 20 || p.y > H + 20) Object.assign(p, nuova(W, H, false)); } }
+    M.raf = requestAnimationFrame(lento ? (t => setTimeout(() => passo(t), 120)) : passo);
+  };
+  M.raf = requestAnimationFrame(passo);
+}
 async function invita(){
   await chiaveInvito(false);
   const old = $('#vinv'); if (old) old.remove(); V.invBack = document.activeElement;
@@ -361,6 +593,10 @@ function entra(k){
         <button class="vbtn sm" data-tool="muovi" aria-pressed="true">✋<span class="lbl"> Muovi</span></button>
         ${V.master ? `<button class="vbtn sm ${V.ebar ? 'on' : ''}" data-v="ebar" aria-expanded="${!!V.ebar}" aria-controls="vtebar">🧰<span class="lbl"> Elementi</span></button>` : ''}
         ${V.master ? `<button class="vbtn sm ${V.cbar ? 'on' : ''}" data-v="cbar" aria-expanded="${!!V.cbar}" aria-controls="vtcbar">🌀<span class="lbl"> Condizioni</span></button>` : ''}
+        <button class="vbtn sm" data-tool="selez" aria-pressed="false" title="Trascina un riquadro per prendere più token (anche Maiusc + trascina)">⬚<span class="lbl"> Seleziona</span></button>
+        <button class="vbtn sm" data-v="effnew" aria-haspopup="dialog">✨<span class="lbl"> Effetti</span></button>
+        <button class="vbtn sm" data-v="dispapri" aria-haspopup="dialog">📜<span class="lbl"> Dispense</span></button>
+        ${V.master ? '<button class="vbtn sm" data-tool="note" aria-pressed="false" title="Tocca la mappa per lasciare una nota visibile solo a te">📌<span class="lbl"> Note</span></button>' : ''}
         <button class="vbtn sm ${V.apan ? 'on' : ''}" data-v="audio" aria-expanded="${!!V.apan}" aria-controls="vtapan">🎵<span class="lbl"> Audio</span></button>
         <button class="vbtn sm" data-tool="righello" aria-pressed="false">📏<span class="lbl"> Righello</span></button>
         <button class="vbtn sm" data-tool="aree" aria-pressed="false">📐<span class="lbl"> Aree</span></button>
@@ -376,8 +612,9 @@ function entra(k){
     <div id="vtsub" hidden role="toolbar" aria-label="Opzioni dello strumento"></div>
     <div id="vtebar" ${V.ebar && V.master ? '' : 'hidden'} role="toolbar" aria-label="Elementi: trascinali sulla mappa">${V.master ? ebarHtml() : ''}</div>
     <div id="vtcbar" ${V.cbar && V.master ? '' : 'hidden'} role="toolbar" aria-label="Condizioni: trascinale su un token">${V.master ? cbarHtml() : ''}</div>
+    <div id="vtmbar" class="vtmbar" hidden role="toolbar" aria-label="Token selezionati"></div>
     <div class="vtmain">
-      <div id="vtstage" aria-label="Mappa"><div id="vtworld"></div><div id="vtban"></div>
+      <div id="vtstage" aria-label="Mappa"><div id="vtworld"></div><div id="vtban"></div><canvas id="vtmeteo" class="vtmeteo" aria-hidden="true"></canvas><div id="vteff" class="vteff" role="status" aria-live="polite" aria-label="Effetti in corso"></div>
         <div class="vzoom"><button class="vbtn" data-v="zin" aria-label="Ingrandisci">+</button><button class="vbtn" data-v="zout" aria-label="Rimpicciolisci">−</button></div></div>
       <aside id="vtside" ${V.side ? '' : 'hidden'} aria-label="Pannello">
         <div class="vtabs" role="tablist">${[['token', 'Token'], ['init', 'Iniziativa'], ['dadi', 'Dadi']].concat(V.master ? [['scena', 'Scena']] : []).map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${V.tab === k}" class="${V.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
@@ -388,6 +625,7 @@ function entra(k){
 function ascolta(){
   V.unsub.forEach(f => { try { f && f(); } catch (_) {} }); V.unsub = [];
   V.unsub.push(V.db.doc('vttaudio/' + V.K).onSnapshot(s => { V.aud = s.exists ? s.data() : {lista: [], play: {}}; audApply(); drawAud(); }, e => console.error(e)));
+  if (V.master) V.unsub.push(V.db.doc('vttnote/' + V.K).onSnapshot(s => { V.nt = s.exists ? s.data() || {} : {}; drawNote(); if ($('#vinv.vdlist') && !V.dispEd) dispDialog(); }, e => console.error(e)));
   V.unsub.push(V.db.doc('vtt/' + V.K).onSnapshot(s => {
     V.main = s.exists ? s.data() : null;
     if (!V.main && V.master) { creaTavolo(); return; }
@@ -397,12 +635,14 @@ function ascolta(){
       if (V.seenPing === undefined) { V.seenPing = {master: (V.main.ping || {}).t || 0}; } else controllaPing();
     }
     scegliScena(); drawTit(); drawSide(); drawTok();
+    { const ids = ((V.main && V.main.eff) || []).map(e => e.id); if (V.effPrev && !V.master) { const fin = V.effPrev.filter(e => !ids.includes(e.id)).map(e => e.n); if (fin.length) toast('✨ Terminato: ' + fin.join(', ')); } V.effPrev = ((V.main && V.main.eff) || []).map(e => ({id: e.id, n: e.n})); }
+    drawEff(); if (V.master) effAdotta(); dispCheck(); meteoStart(); drawMbar();
   }, e => { console.error(e); toast('Non riesco a leggere il tavolo.'); }));
   V.unsub.push(V.db.collection('vttp').onSnapshot(s => {
     const o = {}; for (const x of s.docs) { const d = x.data(); if (d && d.K === V.K) o[x.id] = d; }
     for (const [id, d] of Object.entries(o)) if (id !== V.uid) notifRoll(d.dadi || [], d.nome || 'Giocatore');
     if (!V.pvSeen) { V.pvSeen = true; V.seenPing = V.seenPing || {}; for (const [u, d] of Object.entries(o)) V.seenPing[u] = (d.ping || {}).t || 0; }
-    V.pv = o; drawTok(); controllaPing(); drawOnline();
+    V.pv = o; drawTok(); controllaPing(); drawOnline(); drawEff(); if (V.master) effAdotta();
     if (!V.battT) { V.battT = setInterval(() => { batti(); drawOnline(); }, 30000); batti(); addEventListener('pagehide', () => { try { const d = myPv(); d.on = 0; V.db.doc('vttp/' + V.uid).set(JSON.parse(JSON.stringify({...d, nome: myName()}))); } catch (_) {} }); } if (V.tab === 'dadi') drawSide();
   }, e => console.error(e)));
   const pgc = (V.ed === '35' ? 'pg35' : 'e' + V.ed + 'pg') + (V.avv !== 'base' ? '_' + V.avv : '');
@@ -539,7 +779,7 @@ function drawWorld(){
   w.innerHTML = `${img ? `<img class="map" src="${img}" width="${G.W}" height="${G.H}" alt="">` : sc.map && sc.map.img ? `<div class="blank" style="left:0;top:0;width:${G.W}px;height:${G.H}px"></div>` : `<div class="blank" style="left:${G.ox}px;top:${G.oy}px;width:${G.cols * G.s}px;height:${G.rows * G.s}px"></div>`}
     <canvas id="vtlight" style="position:absolute;left:0;top:0;pointer-events:none"></canvas><svg width="${G.W}" height="${G.H}" aria-hidden="true"><path d="${lines.join('')}" stroke="${esc(g.col || '#000')}" stroke-opacity="${Number(g.op ?? 0.4)}" stroke-width="${Math.max(1, G.s / 50)}" fill="none"/></svg>
     <svg id="vtwalls" width="${G.W}" height="${G.H}" aria-hidden="true"></svg><svg id="vtdraw" width="${G.W}" height="${G.H}" aria-hidden="true"></svg><svg id="vtareas" width="${G.W}" height="${G.H}"></svg><div id="vttoks"></div><div id="vtpings"></div><canvas id="vtfog"></canvas><svg id="vtmeas" width="${G.W}" height="${G.H}" aria-hidden="true"></svg><div id="vtmlab"></div>${V.master && img && V.tab === 'scena' ? `<div class="vtframe" style="width:${G.W}px;height:${G.H}px"></div><div class="vthandle" style="left:${G.W}px;top:${G.H}px" role="slider" tabindex="0" aria-label="Dimensione della mappa" aria-valuemin="10" aria-valuemax="800" aria-valuenow="${Math.round((Number(sc.map.k) || 1) * 100)}" aria-valuetext="${Math.round((Number(sc.map.k) || 1) * 1000) / 10} per cento"><span>⤡</span><b>${Math.round((Number(sc.map.k) || 1) * 1000) / 10}%</b></div>` : ''}`;
-  drawFog(); drawTok(); drawMuri(); camApply();
+  drawFog(); drawTok(); drawMuri(); camApply(); drawNote(); meteoStart();
   const im = w.querySelector('img.map'); if (im && !im.complete) im.addEventListener('load', () => { GRAYCV = null; aggiornaLuce(); }, {once: true});
 }
 function drawFog(){
@@ -560,13 +800,13 @@ function drawTok(){
   const out = []; calcLuce(); if (lightOn()) drawLuce(); else { const lc = $('#vtlight'); if (lc) lc.style.display = 'none'; }
   for (const [id, t] of Object.entries(V.sc.tok || {})) {
     if (t.hid && !V.master) continue;
-    const p = V.drag && V.drag.id === id ? V.drag.p : tokPos(id, t), n = Math.max(0.5, t.size || 1);
+    const p = V.drag && V.drag.id === id ? V.drag.p : V.gdrag && V.gdrag.o[id] ? {x: V.gdrag.o[id].x + V.gdrag.d.x, y: V.gdrag.o[id].y + V.gdrag.d.y} : tokPos(id, t), n = Math.max(0.5, t.size || 1);
     if (V.LS && !V.master && t.owner !== V.uid && !t.pg) { const [cx, cy] = tokCenter(id, t); if (!puntoVisto(cx, cy)) continue; }
     if (fog && !V.master && t.owner !== V.uid) { let vis = false; for (let cx = Math.floor(p.x); cx < Math.ceil(p.x + n) && !vis; cx++) for (let cy = Math.floor(p.y); cy < Math.ceil(p.y + n); cy++) if (cx >= 0 && cy >= 0 && cx < G.cols && fog[cy * G.cols + cx]) { vis = true; break; } if (!vis) continue; }
     const hp = tokHp(t), img = tokImg(t), nm = tokNome(t);
     const showHp = hp && hp.max && (V.master || hp.pg || t.owner === V.uid);
     const pct = hp && hp.max ? Math.max(0, Math.min(100, hp.cur / hp.max * 100)) : 0;
-    out.push(`<div class="vtok${t.hid ? ' hid' : ''}${V.sel === id ? ' sel' : ''}${turno === id ? ' turn' : ''}" data-tok="${esc(id)}" tabindex="0" role="button" aria-label="${esc(nm)}${showHp ? `, punti ferita ${hp.cur} su ${hp.max}` : ''}" style="--tc:${esc(t.col || '#d9b25a')};left:${G.ox + p.x * G.s + 3}px;top:${G.oy + p.y * G.s + 3}px;width:${n * G.s - 6}px;height:${n * G.s - 6}px;font-size:${Math.max(10, n * G.s * 0.32)}px;${img ? `background-image:url('${img}')` : ''}">${img ? '' : esc(nm.trim().slice(0, 2).toUpperCase())}${showHp ? `<span class="hp"><i style="width:${pct}%;background:${pct > 50 ? '#5fbf4f' : pct > 25 ? '#e0b43c' : '#e2604a'}"></i></span>` : ''}${V.master && V.sel === id && !(V.drag && V.drag.id === id) ? `<span class="vtx" data-v="xtok" role="button" aria-label="Elimina ${esc(nm)}" title="Elimina (Canc)">✕</span>` : ''}${!(V.master && V.sel === id) && !t.pg && hp && hp.max && hp.cur <= 10 && hp.cur < hp.max ? `<span class="vblood" title="Gravemente ferito" style="--bs:${Math.max(14, Math.min(30, (n * G.s - 6) * 0.34))}px"><svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 1.5C9 8 3 13.5 3 20.5a9 9 0 0 0 18 0C21 13.5 15 8 12 1.5Z" fill="#c4161c" stroke="#3a0406" stroke-width="1.6"/><path d="M7.5 20.5a4.5 4.5 0 0 0 3 4.3" fill="none" stroke="#ff9a9a" stroke-width="1.8" stroke-linecap="round" opacity=".8"/></svg></span>` : ''}${condIcons({...t, __id: id}, n * G.s - 6)}${V.master && V.sel === id && V.tool === 'muovi' ? `<span class="vtrs" title="Trascina per cambiare la grandezza" aria-label="Grandezza del token">⤡</span>` : ''}${V.sc.nomi === false && !V.master ? '' : `<span class="lab">${esc(nm)}${showHp ? ` · ${hp.cur}/${hp.max}` : ''}</span>`}</div>`);
+    out.push(`<div class="vtok${t.hid ? ' hid' : ''}${(V.msel || []).includes(id) ? ' msel' : ''}${V.sel === id ? ' sel' : ''}${turno === id ? ' turn' : ''}" data-tok="${esc(id)}" tabindex="0" role="button" aria-label="${esc(nm)}${showHp ? `, punti ferita ${hp.cur} su ${hp.max}` : ''}" style="--tc:${esc(t.col || '#d9b25a')};left:${G.ox + p.x * G.s + 3}px;top:${G.oy + p.y * G.s + 3}px;width:${n * G.s - 6}px;height:${n * G.s - 6}px;font-size:${Math.max(10, n * G.s * 0.32)}px;${img ? `background-image:url('${img}')` : ''}">${img ? '' : esc(nm.trim().slice(0, 2).toUpperCase())}${showHp ? `<span class="hp"><i style="width:${pct}%;background:${pct > 50 ? '#5fbf4f' : pct > 25 ? '#e0b43c' : '#e2604a'}"></i></span>` : ''}${V.master && V.sel === id && !(V.drag && V.drag.id === id) ? `<span class="vtx" data-v="xtok" role="button" aria-label="Elimina ${esc(nm)}" title="Elimina (Canc)">✕</span>` : ''}${!(V.master && V.sel === id) && !t.pg && hp && hp.max && hp.cur <= 10 && hp.cur < hp.max ? `<span class="vblood" title="Gravemente ferito" style="--bs:${Math.max(14, Math.min(30, (n * G.s - 6) * 0.34))}px"><svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 1.5C9 8 3 13.5 3 20.5a9 9 0 0 0 18 0C21 13.5 15 8 12 1.5Z" fill="#c4161c" stroke="#3a0406" stroke-width="1.6"/><path d="M7.5 20.5a4.5 4.5 0 0 0 3 4.3" fill="none" stroke="#ff9a9a" stroke-width="1.8" stroke-linecap="round" opacity=".8"/></svg></span>` : ''}${condIcons({...t, __id: id}, n * G.s - 6)}${V.master && V.sel === id && V.tool === 'muovi' ? `<span class="vtrs" title="Trascina per cambiare la grandezza" aria-label="Grandezza del token">⤡</span>` : ''}${V.sc.nomi === false && !V.master ? '' : `<span class="lab">${esc(nm)}${showHp ? ` · ${hp.cur}/${hp.max}` : ''}</span>`}</div>`);
     if (V.master && V.cpop && V.cpop.id === id) { const c = condInfo(V.cpop.c); out.push(`<button class="vtelbtn vcpop" data-v="crem" style="left:${G.ox + (p.x + n / 2) * G.s}px;top:${G.oy + p.y * G.s - 6}px;border-color:${c[2]}">${c[1]} ✕ Rimuovi condizione «${esc(c[0])}»</button>`); }
     else if (V.master && (t.el || !t.pg) && t.el !== 'luce' && V.sel === id && !V.trs && !(V.drag && V.drag.id === id)) out.push(`<button class="vtelbtn" data-v="hid" style="left:${G.ox + (p.x + n / 2) * G.s}px;top:${G.oy + p.y * G.s - 6}px">${t.hid ? '👁 Rendi visibile' : '🙈 Rendi invisibile'}</button>`);
   }
@@ -650,7 +890,7 @@ function bindStage(){
   st.addEventListener('wheel', e => { e.preventDefault(); const r = st.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top); }, {passive: false});
   st.addEventListener('pointerdown', e => {
     if (e.target.closest('.vtlr') && V.master && V.sel && V.sc.tok[V.sel]) { st.setPointerCapture(e.pointerId); P.set(e.pointerId, {x: e.clientX, y: e.clientY}); act = 'lrad'; V.lr = V.sel; return; }
-    if (e.target.closest('.vzoom, .vbanner, .vtelbtn, .vcico.cl, .vcpop, .vtadel, .vtx, .vtwdel')) return;
+    if (e.target.closest('.vzoom, .vbanner, .vteff .ef, .vtnote, .vtelbtn, .vcico.cl, .vcpop, .vtadel, .vtx, .vtwdel')) return;
     if (e.button !== 2 && !V.drag && V.pthOn && V.pthOn.size) { V.pthOff = V.pthOff || new Set(); for (const k of V.pthOn) V.pthOff.add(k); V.pthOn.clear(); drawAree(); }
     if (V.cpop) { V.cpop = null; drawTok(); }
     if (P.size === 0 && d3hit(e.clientX, e.clientY)) { e.preventDefault(); return; }
@@ -661,6 +901,14 @@ function bindStage(){
     if (e.target.closest('.vthandle') && V.master) { act = 'resize'; V.rsT = 0; return; }
     if (e.target.closest('.vtrs') && V.master) { const tk0 = e.target.closest('.vtok'), id = tk0 && tk0.dataset.tok; if (id && V.sc.tok[id]) { act = 'tokrs'; V.trs = {id, s0: V.sc.tok[id].size || 1}; return; } }
     const tk = e.target.closest('.vtok');
+    V.msel = (V.msel || []).filter(id => V.sc.tok[id]);
+    if (tk && (V.tool === 'selez' || (V.tool === 'muovi' && e.shiftKey))) { const id = tk.dataset.tok, t = V.sc.tok[id];
+      if (V.msel.includes(id) && !e.shiftKey && V.msel.length) { if (gdragInizia(e)) { act = 'gdrag'; return; } }
+      else if (t && puoMuovere(t)) { V.msel = V.msel.includes(id) ? V.msel.filter(x => x !== id) : [...V.msel, id]; drawTok(); drawMbar(); }
+      act = null; return; }
+    if (V.tool === 'muovi' && tk && V.msel.length > 1 && V.msel.includes(tk.dataset.tok)) { if (gdragInizia(e)) { act = 'gdrag'; return; } }
+    if (!tk && (V.tool === 'selez' || (V.tool === 'muovi' && e.shiftKey))) { const w = toWorld(e.clientX, e.clientY); V.box = {x0: w.x, y0: w.y, x1: w.x, y1: w.y, add: e.shiftKey}; act = 'box'; drawBox(); return; }
+    if (V.tool === 'note' && V.master && !tk) { const w = toWorld(e.clientX, e.clientY); act = null; noteDialog(null, Math.round(w.x), Math.round(w.y)); return; }
     if (V.tool === 'muovi' && tk) {
       const id = tk.dataset.tok, t = V.sc.tok[id]; V.sel = id; drawSide();
       if (t && puoMuovere(t)) { const p0 = tokPos(id, t), c = toCellF(e.clientX, e.clientY); V.drag = {id, o: {x: p0.x, y: p0.y}, p: {x: p0.x, y: p0.y}, off: {x: c.x - p0.x, y: c.y - p0.y}, moved: false}; act = 'drag'; }
@@ -678,7 +926,7 @@ function bindStage(){
     if (V.tool === 'disegno') { const w = toWorld(e.clientX, e.clientY);
       if (V.gomma) { const d = vicinoTratto(w); if (d) { if (d.dove === 'sc' && V.master) { V.sc.dis = (V.sc.dis || []).filter(x => x.id !== d.id); saveSc(); } else togliMie('dis', x => x.id === d.id); drawDis(); } act = null; return; }
       V.ddraw = {id: rid('d'), c: V.dCol || COLDIS[0], w: (V.dW || 4) / (V.cam.z || 1), p: [Math.round(w.x), Math.round(w.y)]}; act = 'draw'; drawDis(); return; }
-    act = 'pan'; if (V.sel && !tk) { V.sel = ''; drawTok(); drawSide(); }
+    act = 'pan'; if (V.sel && !tk) { V.sel = ''; drawTok(); drawSide(); } if (!tk && V.msel && V.msel.length) { V.msel = []; drawTok(); drawMbar(); }
     st.dataset.px = e.clientX; st.dataset.py = e.clientY;
     if (V.tool === 'muovi' && !tk && P.size === 1) { const x0 = e.clientX, y0 = e.clientY; clearTimeout(V.lpT); V.lpXY = [x0, y0]; V.lpT = setTimeout(() => { if (act === 'pan' && V.lpXY) { act = null; V.lpXY = null; faiPing(toWorld(x0, y0)); } }, 550); }
   });
@@ -696,6 +944,11 @@ function bindStage(){
       if (t.luce !== 'pers' || Number(t.ld) !== m) { t.luce = 'pers'; t.ld = m; t.lb = Math.max(0, Math.round(m / 2 / 1.5) * 1.5); V.fogKey = ''; if (!V.lrR) V.lrR = requestAnimationFrame(() => { V.lrR = 0; V.LS = null; drawTok(); }); } return; }
     if (act === 'area' && V.adraw) { const w = toWorld(e.clientX, e.clientY); V.adraw.x2 = Math.round(w.x); V.adraw.y2 = Math.round(w.y); if (!V.arR) V.arR = requestAnimationFrame(() => { V.arR = 0; drawAree(); }); return; }
     if (act === 'draw' && V.ddraw) { const w = toWorld(e.clientX, e.clientY), p = V.ddraw.p, lx = p[p.length - 2], ly = p[p.length - 1]; if (Math.hypot(w.x - lx, w.y - ly) > 3 / (V.cam.z || 1) && p.length < 1200) { p.push(Math.round(w.x), Math.round(w.y)); if (!V.drR) V.drR = requestAnimationFrame(() => { V.drR = 0; drawDis(); }); } return; }
+    if (act === 'box' && V.box) { const w = toWorld(e.clientX, e.clientY); V.box.x1 = w.x; V.box.y1 = w.y; drawBox(); return; }
+    if (act === 'gdrag' && V.gdrag) { const g = V.gdrag, G = geo(), c = toCellF(e.clientX, e.clientY), sn = V.sc.snap ? Math.round : (v => Math.round(v * 100) / 100);
+      let dx = sn(c.x - g.c0.x), dy = sn(c.y - g.c0.y);
+      dx = Math.max(-g.b.x0, Math.min(G.cols - g.b.x1, dx)); dy = Math.max(-g.b.y0, Math.min(G.rows - g.b.y1, dy));
+      if (dx !== g.d.x || dy !== g.d.y) { g.d = {x: dx, y: dy}; g.moved = true; if (!V.gdR) V.gdR = requestAnimationFrame(() => { V.gdR = 0; drawTok(); }); } return; }
     if (act === 'pan') { V.cam.x += e.clientX - prev.x; V.cam.y += e.clientY - prev.y; camApply(); return; }
     if (act === 'drag' && V.drag && e.pointerType === 'mouse' && (e.buttons & 2) && !V.drag.rb) { V.drag.rb = true; aggiungiTappa(); } else if (V.drag && !(e.buttons & 2)) V.drag.rb = false;
     if (act === 'drag' && V.drag) { const G = geo(), c = toCellF(e.clientX, e.clientY), n = Math.max(0.5, (V.sc.tok[V.drag.id] || {}).size || 1), sn = V.sc.snap ? Math.round : (v => Math.round(v * 100) / 100);
@@ -711,6 +964,8 @@ function bindStage(){
     if (act === 'drag' && V.drag && e.pointerType === 'mouse' && e.button === 2) return;
     if (act === 'drag' && V.drag) { const {id, p, moved, o, wp} = V.drag; V.drag = null; drawMeas(null); if (moved) muoviTok(id, p, wp && wp.length ? [o, ...wp, p] : [o, p]); else { drawTok(); if (!V.side) { V.tab = 'token'; toggleSide(true); drawSide(); } } }
     else if (act === 'pan' && e.target.closest && e.target.closest('.vtok') && !V.side) { V.tab = 'token'; toggleSide(true); drawSide(); }
+    if (act === 'box' && V.box) { boxFine(); }
+    if (act === 'gdrag' && V.gdrag) { gdragFine(); }
     if (act === 'resize') { saveSc(); drawWorld(); drawSide(true); }
     if (act === 'tokrs' && V.trs) { const t = V.sc.tok[V.trs.id]; V.trs = null; V.fogKey = ''; drawTok(); if (t) { saveSc(); drawSide(true); toast('Grandezza: ' + String(t.size).replace('.', ',') + ' quadretti.'); } }
     if (act === 'wall' && V.wdraw) { const [a, b, c, d] = V.wdraw; V.wdraw = null; if (Math.hypot(c - a, d - b) > 4) { V.sc.muri = V.sc.muri || []; V.sc.muri.push([a, b, c, d, V.wmode === 'porta' ? 1 : 0, 0]); saveSc(); } drawMuri(); drawTok(); }
@@ -1363,6 +1618,9 @@ function paneScena(){
       <div class="vrow">${[['muro', 'Muro'], ['porta', 'Porta'], ['cancella', 'Cancella'], ['apri', 'Apri/chiudi']].map(([k, n]) => `<button class="vbtn sm ${V.wmode === k ? 'on' : ''}" data-v="wmode" data-m="${k}">${n}</button>`).join('')}</div>
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-lu="snapMuri" ${sc.luce.snapMuri !== false ? 'checked' : ''} style="width:auto;min-height:0"> Aggancia i muri agli angoli dei quadretti</label>
       ${(sc.muri || []).length ? `<button class="vbtn sm" data-v="delmuri" style="color:var(--bad)">${V.delMuri ? 'Conferma: cancella tutti i muri' : `Cancella tutti i muri (${sc.muri.length})`}</button>` : ''}` : ''}
+    <h3>Meteo</h3>
+    <label for="vmeteo" class="muted" style="font-size:13px">Effetto animato sopra la mappa, lo vedono tutti</label>
+    <select id="vmeteo" data-v="meteo">${METEO.map(([k, n]) => `<option value="${k}"${(sc.meteo || '') === k ? ' selected' : ''}>${n}</option>`).join('')}</select>
     <h3>Nebbia di guerra</h3>
     <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-v="fogon" ${sc.fog && sc.fog.on ? 'checked' : ''} style="width:auto;min-height:0"> Attiva la nebbia</label>
     ${sc.fog && sc.fog.on ? `<p class="muted" style="font-size:13px">Scegli lo strumento 🌫️ Nebbia in alto e passa sulla mappa: tu vedi la nebbia trasparente, i giocatori nera.</p>
@@ -1619,12 +1877,36 @@ document.addEventListener('click', async e => {
   if (b.dataset.tool) { V.tool = b.dataset.tool; document.querySelectorAll('[data-tool]').forEach(x => { const on = x.dataset.tool === V.tool; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); const st = $('#vtstage'); st.classList.toggle('ruler', V.tool === 'righello'); st.classList.toggle('fog', V.tool === 'nebbia'); if (V.tool !== 'righello') drawMeas(null);
     if (V.tool === 'nebbia' && !(V.sc && V.sc.fog && V.sc.fog.on)) { toast('Attiva prima la nebbia nella scheda Scena.'); V.tab = 'scena'; toggleSide(true); drawSide(); }
     if (V.tool === 'muri') { V.wmode = V.wmode || 'muro'; V.tab = 'scena'; toggleSide(true); drawSide(); setTimeout(() => { const h = $('#vluce'); if (h) h.scrollIntoView({block: 'start'}); }, 50); }
-    drawMuri(); $('#vtstage').classList.toggle('ruler', ['righello', 'muri', 'aree', 'disegno'].includes(V.tool)); drawSub(); return; }
+    drawMuri(); $('#vtstage').classList.toggle('ruler', ['righello', 'muri', 'aree', 'disegno', 'selez', 'note'].includes(V.tool)); drawSub(); drawMbar(); if (V.tool === 'note') toast('Tocca la mappa dove vuoi lasciare una nota (la vedi solo tu).'); if (V.tool === 'selez') toast('Trascina un riquadro sulla mappa per prendere più token.'); return; }
   const v = b.dataset.v, sc = V.sc, t = V.sel && sc && sc.tok[V.sel];
   const hpIn = v === 'hp' ? Number(($('#vhpv') || {}).value) : 0;
   { const ae = document.activeElement, pn = $('#vtpane'); if (ae && pn && pn.contains(ae) && ae !== b && ae.blur) ae.blur(); }
   if (v === 'menu') return vaiMenu();
   if (v === 'invita') { invita(); return; }
+  if (v === 'effnew') { effDialog(); return; }
+  if (v === 'dispapri') { V.dispEd = null; dispDialog(); return; }
+  if (v === 'dispnew' && V.master) { V.dispEd = {id: '', tit: '', txt: '', img: ''}; dispDialog(); return; }
+  if (v === 'dispedit' && V.master) { const x = ((V.nt || {}).disp || []).find(q => q.id === b.dataset.did); if (x) { V.dispEd = {...x}; dispDialog(); } return; }
+  if (v === 'dispannulla') { V.dispEd = null; dispDialog(); return; }
+  if (v === 'dispimgdel') { if (V.dispEd) { V.dispEd.tit = $('#vdtit').value; V.dispEd.txt = $('#vdtxt').value; V.dispEd.img = ''; dispDialog(); } return; }
+  if (v === 'dispsave' && V.master) { dispSalva(); return; }
+  if (v === 'dispdel' && V.master) { const id = b.dataset.did; if (V.dispDel !== id) { V.dispDel = id; dispDialog(); return; } V.dispDel = null; V.nt = V.nt || {}; V.nt.disp = (V.nt.disp || []).filter(q => q.id !== id); await saveNt(); if (V.main && (V.main.disp || []).some(q => q.id === id)) { V.main.disp = V.main.disp.filter(q => q.id !== id); await saveMain(); } dispDialog(); return; }
+  if (v === 'dispshow' && V.master && V.main) { const x = ((V.nt || {}).disp || []).find(q => q.id === b.dataset.did); if (!x) return; const c = {id: x.id, tit: x.tit || '', txt: x.txt || '', img: x.img || '', t: Date.now()}; V.main.disp = [c, ...(V.main.disp || []).filter(q => q.id !== x.id)].slice(0, 30); V.main.dispOn = {id: x.id, t: c.t}; await saveMain(); toast('📜 «' + (x.tit || 'Dispensa') + '» mostrata a tutti'); dispDialog(); return; }
+  if (v === 'dispritira' && V.master && V.main) { V.main.disp = (V.main.disp || []).filter(q => q.id !== b.dataset.did); if (V.main.dispOn && V.main.dispOn.id === b.dataset.did) V.main.dispOn = null; await saveMain(); toast('Dispensa ritirata: i giocatori non la vedono più'); dispDialog(); return; }
+  if (v === 'dispvedi') { const id = b.dataset.did, x = ((V.main && V.main.disp) || []).find(q => q.id === id) || ((V.nt || {}).disp || []).find(q => q.id === id); if (x) dispMostra(x); return; }
+  if (v === 'dispchiudi') { const d = $('#vdisp'); if (d) d.remove(); if (V.dispBack && V.dispBack.focus) V.dispBack.focus(); return; }
+  if (v === 'notesave' && V.master) { noteSalva(); return; }
+  if (v === 'notedel' && V.master) { noteElimina(); return; }
+  if (v === 'noteapri' && V.master) { const n = ((V.nt && V.nt.note && V.nt.note[V.sid]) || []).find(q => q.id === b.dataset.nid); if (n) noteDialog(n); return; }
+  if (v === 'mclr') { V.msel = []; drawTok(); drawMbar(); return; }
+  if (v === 'mdel' && V.master) { eliminaGruppo(); return; }
+  if (v === 'mhid' && V.master && sc) { const L = V.msel.map(id => sc.tok[id]).filter(Boolean), nasc = L.some(t => !t.hid); L.forEach(t => { t.hid = nasc; }); saveSc(); drawTok(); drawMbar(); toast(nasc ? `${L.length} token invisibili ai giocatori.` : `${L.length} token visibili ai giocatori.`); return; }
+  if (v === 'minit' && V.master && sc && V.main) { const I = V.main.init || (V.main.init = {list: [], cur: 0, round: 1}); let n = 0; for (const id of V.msel) { const t = sc.tok[id]; if (t && !I.list.some(x => x.tok === id)) { I.list.push({tok: id, n: tokNome(t), v: '', ini: t.ini || ''}); n++; } } await saveMain(); toast(n ? `${n} token aggiunti all'iniziativa.` : 'Erano già tutti in iniziativa.'); if (V.tab === 'init') drawSide(); return; }
+  if (v === 'effsave') { effSalva(); return; }
+  if ((v === 'effp' || v === 'effm' || v === 'effx') && V.master && V.main) { await effAdotta(); const M = V.main.eff || [], e = M.find(x => x.id === b.dataset.eid); if (!e) return;
+    if (v === 'effx') { V.main.eff = M.filter(x => x !== e); V.main.effOff = [...(V.main.effOff || []), e.id].slice(-150); toast('✨ Terminato: ' + e.n); }
+    else { e.r = Math.max(0, (Number(e.r) || 0) + (v === 'effp' ? 1 : -1)); if (e.r <= 0) { V.main.eff = M.filter(x => x !== e); toast('✨ Terminato: ' + e.n); } }
+    await saveMain(); drawEff(); return; }
   if (v === 'invnuovo' && V.master) { await chiaveInvito(true); const i = $('#vinvl'); if (i) i.value = linkInvito(); toast('Nuovo link creato: quello vecchio non funziona più.'); return; }
   if (v === 'ebar') { V.ebar = !V.ebar; const bar = $('#vtebar'); if (bar) bar.hidden = !V.ebar; b.classList.toggle('on', V.ebar); b.setAttribute('aria-expanded', V.ebar); if (V.ebar) toast('Trascina un elemento sulla mappa: entra nascosto ai giocatori.'); return; }
   if (v === 'wdel' && V.master && V.sc) { const i = Number(b.dataset.i), m = (V.sc.muri || [])[i]; if (!m) return; V.wUndo = m; V.sc.muri.splice(i, 1); V.fogKey = ''; saveSc(); drawMuri(); drawTok(); toast(m[4] ? 'Porta eliminata.' : 'Muro eliminato.'); return; }
@@ -1746,7 +2028,7 @@ document.addEventListener('click', async e => {
     return;
   }
   if (v === 'addcus') { const n = ($('#vcn').value || '').trim() || 'Token', hp = Number($('#vcp').value) || 0; await aggiungiTok({n, size: 1, hpMax: hp || undefined, hp: hp || undefined, col: '#5f9fe0'}, 1); return; }
-  if (v === 'next') { const I = V.main.init; if (!I || !I.list.length) return; I.cur = (I.cur || 0) + 1; if (I.cur >= I.list.length) { I.cur = 0; I.round = (I.round || 1) + 1; } await saveMain(); drawSide(); drawTok(); const x = I.list[I.cur]; toast(`Tocca a ${x ? x.n : ''}`); return; }
+  if (v === 'next') { const I = V.main.init; if (!I || !I.list.length) return; await effAdotta(); let nr = false; I.cur = (I.cur || 0) + 1; if (I.cur >= I.list.length) { I.cur = 0; I.round = (I.round || 1) + 1; nr = true; } const fin = effTick(nr); await saveMain(); drawEff(); if (fin.length) setTimeout(() => toast('✨ Terminato: ' + fin.join(', ')), 1600); drawSide(); drawTok(); const x = I.list[I.cur]; toast(`Tocca a ${x ? x.n : ''}`); return; }
   if (v === 'irm') { V.main.init.list.splice(Number(b.dataset.i), 1); V.main.init.cur = Math.min(V.main.init.cur || 0, Math.max(0, V.main.init.list.length - 1)); await saveMain(); drawSide(); drawTok(); return; }
   if (v === 'iall') { const I = V.main.init || (V.main.init = {list: [], cur: 0, round: 1}); for (const [id, x] of Object.entries(sc.tok)) if (!I.list.some(y => y.tok === id)) I.list.push({tok: id, n: tokNome(x), v: '', ini: x.ini || ''}); await saveMain(); drawSide(); return; }
   if (v === 'iroll') { const I = V.main.init; if (!I) return; for (const x of I.list) { const tk = sc.tok[x.tok]; if (tk && !tk.pg && (x.v === '' || x.v == null)) { const mm = String(x.ini || tk.ini || '+0').match(/^[+-]?\d+/), mod = mm ? (/^[+-]/.test(mm[0]) ? mm[0] : '+' + mm[0]) : ''; const r = tira('1d20' + mod); if (r) x.v = r.tot; } } ordinaInit(); await saveMain(); drawSide(); return; }
@@ -1780,6 +2062,7 @@ document.addEventListener('change', async e => {
     if (k === 'cols' || k === 'rows') { sc[k] = Math.max(1, Math.min(200, Number(v) || 1)); } else sc.grid[k] = v; saveSc(); drawWorld(); return; }
   if (el.dataset.v === 'fogauto' && sc && sc.fog) { sc.fog.auto = el.checked; V.fogKey = ''; saveSc(); drawFog(); drawTok(); drawSide(); return; }
   if (el.dataset.v === 'fogon' && sc) { sc.fog = sc.fog || {on: false, r: ''}; sc.fog.on = el.checked; if (el.checked) { sc.luce = {...(sc.luce || {}), on: true, modo: 'buio'}; V.fogKey = ''; toast('Nebbia attiva: la luce della scena passa a Buio (dungeon).'); } saveSc(); drawWorld(); drawFog(); drawTok(); drawSide(); return; }
+  if (el.dataset.v === 'meteo' && sc) { sc.meteo = el.value; saveSc(); meteoStart(); return; }
   if (el.dataset.v === 'snap' && sc) { sc.snap = el.checked; saveSc(); return; }
   if (el.dataset.v === 'nomi' && sc) { sc.nomi = el.checked; saveSc(); return; }
   if (el.dataset.v === 'brush') { V.brush = Number(el.value) || 1; return; }
@@ -1787,6 +2070,8 @@ document.addEventListener('change', async e => {
 document.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.g === 'op' && V.sc) { V.sc.grid.op = Number(el.value); drawWorld(); } });
 document.addEventListener('keydown', e => {
   if (!$('#vroot') || (e.target.closest && e.target.closest('input,select,textarea,[contenteditable]'))) return;
+  if (e.key === 'Escape' && V.msel && V.msel.length) { V.msel = []; drawTok(); drawMbar(); return; }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && V.master && V.msel && V.msel.length > 1 && V.sc && !V.drag && !V.gdrag) { e.preventDefault(); eliminaGruppo(); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && V.master && V.sel && V.sc && V.sc.tok[V.sel] && !V.drag) { e.preventDefault(); eliminaTok(V.sel); }
   else if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z') && V.undoTok) { e.preventDefault(); ripristinaTok(); }
 });
