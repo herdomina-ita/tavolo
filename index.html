@@ -115,18 +115,37 @@ window.TAVOLO = (() => {
     try { const d = await fdb.doc('membri/' + u.uid).get(); return d.exists; } catch (e) { console.error(e); return false; }
   };
   const entra = u => { try { if (isM(u)) sessionStorage.setItem('tavolo-master', '1'); else sessionStorage.removeItem('tavolo-master'); } catch (_) {} pronto(u); window.dispatchEvent(new CustomEvent('tavolo-auth', {detail: u})); };
+  const ls = { get: k => { try { return localStorage.getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} } };
+  const invTok = () => { try { return sessionStorage.getItem('tavolo-invtok') || ''; } catch (_) { return ''; } };
+  // ospite: entra con la chiave del link di invito e il nome che ha scritto
+  const unisciOspite = async u => {
+    const tok = invTok(), nome = (ls.get('tavolo-nome') || '').trim(); if (!tok || !nome) return false;
+    try { await fdb.doc('membri/' + u.uid).set({invito: tok, nome, ospite: true, quando: Date.now()}); return true; }
+    catch (e) { console.error(e); return false; }
+  };
   auth.onAuthStateChanged(async u => {
     if (!u) { window.dispatchEvent(new CustomEvent('tavolo-auth', {detail: null})); return; }
-    if (await membro(u)) entra(u);
-    else window.dispatchEvent(new CustomEvent('tavolo-pw', {detail: u}));
+    if (await membro(u)) { entra(u); return; }
+    if (u.isAnonymous) {
+      if (await unisciOspite(u)) { entra(u); return; }
+      window.dispatchEvent(new CustomEvent('tavolo-ospite-ko', {detail: u})); return;
+    }
+    window.dispatchEvent(new CustomEvent('tavolo-pw', {detail: u}));
   });
+  const ospite = async nome => {
+    nome = String(nome || '').trim().slice(0, 30); if (!nome) { const x = new Error('nome'); x.code = 'nome'; throw x; }
+    ls.set('tavolo-nome', nome);
+    if (auth.currentUser && auth.currentUser.isAnonymous) { try { await auth.currentUser.updateProfile({displayName: nome}); } catch (_) {} if (await unisciOspite(auth.currentUser)) { entra(auth.currentUser); return; } const x = new Error('invito'); x.code = 'invito'; throw x; }
+    const cr = await auth.signInAnonymously();
+    try { await cr.user.updateProfile({displayName: nome}); } catch (_) {}
+  };
   const password = async pw => {
     const u = auth.currentUser; if (!u) throw new Error('nessun accesso');
     try { await fdb.doc('membri/' + u.uid).set({chiave: pw, email: u.email || '', nome: u.displayName || '', quando: Date.now()}); }
     catch (e) { const x = new Error('password'); x.code = e && e.code === 'permission-denied' ? 'sbagliata' : (e && e.code) || 'errore'; throw x; }
     entra(u);
   };
-  window.claude = { use: async n => { const u = await utente; return n === 'db' ? db : n === 'user' ? { isOwner: () => isM(u), canEdit: () => isM(u), can: () => isM(u), id: async () => u.uid, me: async () => ({id: u.uid, name: u.displayName || ''}) } : null; } };
+  window.claude = { use: async n => { const u = await utente; return n === 'db' ? db : n === 'user' ? { isOwner: () => isM(u), canEdit: () => isM(u), can: () => isM(u), id: async () => u.uid, me: async () => ({id: u.uid, name: u.displayName || ls.get('tavolo-nome') || ''}) } : null; } };
   const accedi = async () => { const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({prompt: 'select_account'}); try { await auth.signInWithPopup(p); } catch (e) { if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) await auth.signInWithRedirect(p); else throw e; } };
   const slug = n => String(n || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9._-]+/g, '');
   const accediNome = async (nome, pw) => { const n = slug(nome); if (!n) { const x = new Error('nome'); x.code = 'nome'; throw x; } await auth.signInWithEmailAndPassword(n + DOM, pw); };
@@ -141,7 +160,7 @@ window.TAVOLO = (() => {
   };
   const listaMaster = async () => (await fdb.collection('comaster').get()).docs.map(d => ({uid: d.id, ...d.data()}));
   const togliMaster = uid => fdb.doc('comaster/' + uid).delete();
-  return {ok: true, auth, accedi, accediNome, creaMaster, listaMaster, togliMaster, isOwn: () => isOwn(auth.currentUser), slug, password, esci: () => auth.signOut().then(() => { try { sessionStorage.clear(); } catch (_) {} location.reload(); }), isM, master: MASTER, email: () => (auth.currentUser && auth.currentUser.email) || ''};
+  return {ok: true, auth, ospite, invTok, accedi, accediNome, creaMaster, listaMaster, togliMaster, isOwn: () => isOwn(auth.currentUser), slug, password, esci: () => auth.signOut().then(() => { try { sessionStorage.clear(); } catch (_) {} location.reload(); }), isM, master: MASTER, email: () => (auth.currentUser && auth.currentUser.email) || ''};
 })();
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.error(e)));
 </script>
@@ -235,7 +254,7 @@ window.D20 = (() => {
 
 <main class="band">
   <header>
-    <div class="rev" title="Numero della revisione dell'app">Revisione 119</div><div class="top"><h1>Il tavolo del Master</h1><button class="mbtn" id="mbtn" type="button">Master</button></div>
+    <div class="rev" title="Numero della revisione dell'app">Revisione 120</div><div class="top"><h1>Il tavolo del Master</h1><button class="mbtn" id="mbtn" type="button">Master</button></div>
     <p>Scegli l'edizione che giochi stasera: si apre la sua sala, con gruppo, generatore di incontri e bestiario. Dalla sala torni qui con «← Menu».</p>
   </header>
 
@@ -337,7 +356,8 @@ window.D20 = (() => {
 .lbox .err{color:#f08a4b;min-height:1.4em}.chi{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:12px;font-size:15px}
 </style><div class="lbox">
   <svg viewBox="0 0 120 120" width="88" height="88" aria-hidden="true"><g fill="rgba(240,138,75,.15)" stroke="#f08a4b" stroke-width="3.5" stroke-linejoin="round"><path d="M60 8 L105 34 V86 L60 112 L15 86 V34 Z"/><path d="M60 30 L88 78 H32 Z"/></g><text x="60" y="69" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="20" fill="#f3e3c1">20</text></svg>
-  <div class="rev">Revisione 119</div><h1>Il tavolo del Master</h1><p id="lmsg">Accedi con il tuo account Google per vedere il gruppo e compilare la tua scheda.</p>
+  <div class="rev">Revisione 120</div><h1>Il tavolo del Master</h1><p id="lmsg">Accedi con il tuo account Google per vedere il gruppo e compilare la tua scheda.</p>
+  <form id="lgf" hidden style="text-align:left;margin:6px 0 10px"><label for="lgn" style="display:block;margin:6px 0">Il tuo nome</label><input id="lgn" autocomplete="nickname" maxlength="30" required style="width:100%;min-height:46px;border-radius:10px;border:1px solid #3a342c;background:#221f1b;color:#ece4d6;padding:0 12px;font-size:17px;margin-bottom:12px"><button type="submit" class="pri" style="width:100%">Entra nella sessione</button></form>
   <button type="button" class="pri" id="lgo">Accedi con Google</button>
   <p style="margin:14px 0 0"><button type="button" id="lnu" style="background:none;border:0;color:#f08a4b;text-decoration:underline;min-height:40px;font-weight:400;font-size:15px;padding:0 6px">Ho un accesso Master con nome utente</button></p>
   <form id="lnf" hidden style="text-align:left;margin-top:10px"><label for="lnn" style="display:block;margin:6px 0">Nome utente</label><input id="lnn" autocomplete="username" autocapitalize="none" spellcheck="false" required style="width:100%;min-height:46px;border-radius:10px;border:1px solid #3a342c;background:#221f1b;color:#ece4d6;padding:0 12px;font-size:17px;margin-bottom:10px">
@@ -354,10 +374,12 @@ window.D20 = (() => {
   if (!T || !T.ok) { show('Per il primo accesso serve internet. Controlla la connessione e ricarica la pagina.'); document.getElementById('lgo').hidden = true; return; }
   window.addEventListener('tavolo-auth', e => {
     const u = e.detail;
-    if (!u) { document.getElementById('lgo').hidden = false; document.getElementById('lpwf').hidden = true; show('Accedi con il tuo account Google per vedere il gruppo e compilare la tua scheda.'); return; }
+    if (!u) { document.getElementById('lpwf').hidden = true;
+      if (T.invTok()) { const g = document.getElementById('lgf'), gb = document.getElementById('lgo'); g.hidden = false; gb.hidden = false; gb.className = ''; gb.style.cssText = 'background:none;border:1px solid #3a342c;color:#ece4d6;margin-top:6px'; gb.textContent = 'Oppure accedi con Google'; const n = document.getElementById('lgn'); try { n.value = localStorage.getItem('tavolo-nome') || ''; } catch (_) {} show('Sei stato invitato al tavolo! Scrivi il tuo nome ed entra: non serve nessun account.'); setTimeout(() => n.focus(), 50); return; }
+      document.getElementById('lgo').hidden = false; show('Accedi con il tuo account Google per vedere il gruppo e compilare la tua scheda.'); return; }
     L.hidden = true;
     const st = document.getElementById('stato');
-    if (st && !document.getElementById('chi')) { const d = document.createElement('div'); d.className = 'chi'; d.id = 'chi'; d.innerHTML = '<span></span><button type="button" class="mbtn" id="esci">Esci</button>'; d.querySelector('span').textContent = 'Accesso: ' + ((u.email || '').endsWith('@ospiti.tavolo-del-master.it') ? u.email.split('@')[0] : (u.email || u.displayName || 'utente')) + (T.isM(u) ? ' · Master' : ''); st.after(d); document.getElementById('esci').addEventListener('click', () => T.esci()); }
+    if (st && !document.getElementById('chi')) { const d = document.createElement('div'); d.className = 'chi'; d.id = 'chi'; d.innerHTML = '<span></span><button type="button" class="mbtn" id="esci">Esci</button>'; const nomeA = u.isAnonymous ? ((u.displayName || (function(){ try { return localStorage.getItem('tavolo-nome'); } catch (_) { return ''; } })() || 'ospite') + ' (ospite)') : ((u.email || '').endsWith('@ospiti.tavolo-del-master.it') ? u.email.split('@')[0] : (u.email || u.displayName || 'utente')); d.querySelector('span').textContent = 'Accesso: ' + nomeA + (T.isM(u) ? ' · Master' : ''); st.after(d); document.getElementById('esci').addEventListener('click', () => T.esci()); }
   });
   window.addEventListener('tavolo-pw', e => {
     const u = e.detail; show('Ciao ' + (u.displayName || u.email || '') + '! Per entrare scrivi la password del gruppo: te la dà il Master. Serve solo la prima volta.');
@@ -369,6 +391,13 @@ window.D20 = (() => {
     catch (err) { el.textContent = err.code === 'sbagliata' ? 'Password sbagliata.' : 'Non riesco a controllare la password: verifica la connessione e riprova.'; document.getElementById('lpw').select(); }
   });
   document.getElementById('lout').addEventListener('click', () => T.esci());
+  document.getElementById('lgf').addEventListener('submit', async e => {
+    e.preventDefault(); const el = document.getElementById('lerr'); el.textContent = ''; const b = e.target.querySelector('button'); b.disabled = true; b.textContent = 'Entro…';
+    try { await T.ospite(document.getElementById('lgn').value); }
+    catch (err) { const c = (err && err.code) || ''; el.textContent = c === 'auth/operation-not-allowed' || c === 'auth/admin-restricted-operation' ? 'L’accesso ospite non è ancora attivo: avvisa il Master.' : c === 'invito' ? 'Questo link di invito non è più valido: chiedine uno nuovo al Master.' : c === 'nome' ? 'Scrivi il tuo nome.' : 'Non riesco a entrare: ' + (c || 'controlla la connessione e riprova'); }
+    b.disabled = false; b.textContent = 'Entra nella sessione';
+  });
+  window.addEventListener('tavolo-ospite-ko', () => { show('Questo link di invito non è più valido: chiedine uno nuovo al Master.'); document.getElementById('lgf').hidden = true; const gb = document.getElementById('lgo'); gb.hidden = false; gb.textContent = 'Accedi con Google'; document.getElementById('lerr').textContent = ''; });
   document.getElementById('lnu').addEventListener('click', () => { const f = document.getElementById('lnf'); f.hidden = !f.hidden; if (!f.hidden) document.getElementById('lnn').focus(); });
   document.getElementById('lnf').addEventListener('submit', async e => {
     e.preventDefault(); const el = document.getElementById('lerr'); el.textContent = '';
@@ -435,7 +464,7 @@ async function avvia(ed){
   } catch (e) { console.error(e); ss.set('tavolo-ed', null); document.querySelector('main') && (document.querySelector('main').innerHTML = '<p class="carico no">Non riesco ad aprire la sala. Ricarica la pagina.</p>'); }
 }
 // invito al tavolo virtuale: ?vtt=edizione~avventura~nome
-try { const q = new URLSearchParams(location.search).get('vtt'); if (q) { const [e1, a1, n1] = q.split('~'); if (['35','5','55'].includes(e1) && /^[a-z0-9_-]+$/i.test(a1 || '')) { ss.set('vtt-k', JSON.stringify({ed: e1, avv: a1, nome: n1 || ''})); ss.set('tavolo-ed', 'vtt'); ss.set('tavolo-inv', '1'); } history.replaceState(null, '', location.pathname); } } catch (e) { console.error(e); }
+try { const q = new URLSearchParams(location.search).get('vtt'); if (q) { const [e1, a1, n1] = q.split('~'); if (['35','5','55'].includes(e1) && /^[a-z0-9_-]+$/i.test(a1 || '')) { ss.set('vtt-k', JSON.stringify({ed: e1, avv: a1, nome: n1 || ''})); ss.set('tavolo-ed', 'vtt'); ss.set('tavolo-inv', '1'); const it = new URLSearchParams(location.search).get('inv'); if (it && /^[a-z0-9]{8,40}$/i.test(it)) ss.set('tavolo-invtok', it); } history.replaceState(null, '', location.pathname); } } catch (e) { console.error(e); }
 const ed = ss.get('tavolo-ed');
 if (ed && ['35','5','55','diario','diario5','giornale','giornale5','vtt'].includes(ed) && !(['diario','giornale','diario5','giornale5','vtt'].includes(ed) && !master && !(ed === 'vtt' && ss.get('tavolo-inv') === '1'))) avvia(ed);
 else {

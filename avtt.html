@@ -79,6 +79,7 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 .vach b{font-size:14px}.vach .muted{font-size:13px}.vach input[type=range]{grid-column:1/-1;width:100%}
 .vatr{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--line)}.vatr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vatr.on .nm{color:var(--acc);font-weight:700}
 #vtaunlock{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:46;box-shadow:0 8px 24px rgba(0,0,0,.5)}#vtaunlock[hidden]{display:none}
+.vtonline{position:fixed;left:12px;z-index:30;background:rgba(15,13,11,.88);border:1px solid var(--line);border-radius:20px;padding:5px 12px;font-size:13px;color:var(--ink);max-width:min(70vw,600px);pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.4)}.vtonline[hidden]{display:none}.vtonline .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#4fd17a;box-shadow:0 0 6px #4fd17a;vertical-align:middle}
 #vtsub{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 10px;background:var(--pan);border-bottom:1px solid var(--line)}#vtsub[hidden]{display:none}#vtsub .sep{width:1px;height:26px;background:var(--line);margin:0 4px}
 .vcol{width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;border:2px solid var(--line)}.vcol.on{outline:3px solid var(--ink);outline-offset:1px}
 #vtareas,#vtdraw{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}#vtareas .vtadel{pointer-events:auto;cursor:pointer}
@@ -288,20 +289,44 @@ document.addEventListener('pointerdown', e => {
   addEventListener('pointermove', mv, {passive: false}); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 });
 const TAVOLO_URL = 'https://herdomina-ita.github.io/tavolo/';
-function linkInvito(){ return TAVOLO_URL + '?vtt=' + encodeURIComponent([V.ed, V.avv, V.avvNome || ''].join('~')); }
-function invita(){
+function linkInvito(){ return TAVOLO_URL + '?vtt=' + encodeURIComponent([V.ed, V.avv, V.avvNome || ''].join('~')) + (V.main && V.main.invito ? '&inv=' + V.main.invito : ''); }
+// chiave dell'invito: chi ha il link entra come ospite scrivendo solo il nome; il Master può cambiarla per disattivare il link vecchio
+async function chiaveInvito(nuova){
+  if (!V.master || !V.main) return; const old = V.main.invito;
+  if (old && !nuova) return old;
+  const a = new Uint8Array(12); crypto.getRandomValues(a); const tok = [...a].map(x => x.toString(36).padStart(2, '0')).join('').slice(0, 20);
+  try { await V.db.doc('inviti/' + tok).set({K: V.K, t: Date.now()}); if (old) await V.db.doc('inviti/' + old).delete().catch(() => {}); } catch (e) { console.error(e); toast('Non riesco a creare la chiave del link: ' + errMsg(e)); return old; }
+  V.main.invito = tok; await saveMain(); return tok;
+}
+async function invita(){
+  await chiaveInvito(false);
   const old = $('#vinv'); if (old) old.remove(); V.invBack = document.activeElement;
   const d = document.createElement('div'); d.className = 'vinv'; d.id = 'vinv';
   d.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="vinvt"><h2 id="vinvt">Invita i giocatori</h2>
     <p class="muted" style="margin:0">Manda questo collegamento ai giocatori (WhatsApp, messaggio, email): aprendolo entrano direttamente in questa sessione, <b>${esc(V.avvNome || 'Avventura')}</b> · ${esc(EDN[V.ed] || '')}.</p>
     <label for="vinvl" class="sr" style="position:absolute;left:-9999px">Collegamento di invito</label><input id="vinvl" readonly value="${esc(linkInvito())}">
     <div class="vrow"><button class="vbtn pri" data-v="invcopia">📋 Copia il collegamento</button>${navigator.share ? '<button class="vbtn" data-v="invshare">📤 Condividi</button>' : ''}<button class="vbtn" data-v="invchiudi">Chiudi</button></div>
-    <ol><li>Il giocatore apre il collegamento da telefono, tablet o computer.</li><li>Accede con il suo account Google e, solo la prima volta, scrive la password del gruppo.</li><li>Entra nel tavolo: vede la scena che stai mostrando e muove i suoi token.</li></ol>
-    <p class="muted" style="font-size:13px;margin:0">Il collegamento non dà i poteri da Master e senza la password del gruppo non si vede niente.</p></div>`;
+    <ol><li>Chi riceve il link lo apre da telefono, tablet o computer.</li><li>Scrive solo il suo nome ed entra: non serve Google né la password del gruppo.</li><li>Lo vedi comparire in alto sulla mappa tra gli <b>online</b>: dal pannello del token puoi affidargli un token con «Chi lo muove».</li></ol>
+    <p class="muted" style="font-size:13px;margin:0 0 8px">Il link non dà i poteri da Master. Chi lo ha può entrare finché non lo cambi.</p>
+    <button class="vbtn sm" data-v="invnuovo" style="color:var(--bad)">🔄 Cambia link (quello vecchio smette di funzionare)</button></div>`;
   $('#vroot').appendChild(d);
   d.addEventListener('click', e => { if (e.target === d) { d.remove(); if (V.invBack) V.invBack.focus(); } });
   d.addEventListener('keydown', e => { if (e.key === 'Escape') { d.remove(); if (V.invBack) V.invBack.focus(); } });
   const i = d.querySelector('#vinvl'); i.addEventListener('focus', () => i.select()); d.querySelector('[data-v="invcopia"]').focus();
+}
+// affidare gli eroi: a ognuno il suo, tutti a una persona, o tutti al Master
+function persone(){
+  const o = new Map();
+  for (const [u, d] of Object.entries(V.pv || {})) if (u !== V.uid && d && d.K === V.K && d.nome) o.set(u, d.nome + (V.pg[u] ? '' : ' (ospite)') + (d.on && Date.now() - d.on < ONLINE_MS ? ' · online' : ''));
+  for (const [id, d] of Object.entries(V.pg || {})) if (!id.startsWith('m') && !id.startsWith('vh') && !o.has(id)) o.set(id, ((d.riep && d.riep.eroe) || d.eroe || 'Giocatore') + (d.giocatore ? ' (' + d.giocatore + ')' : ''));
+  return [...o.entries()];
+}
+function affidaHtml(){
+  const eroi = Object.values((V.sc && V.sc.tok) || {}).filter(t => t.pg); if (!eroi.length) return '';
+  const P = persone(), sel = V.affSel || '__own';
+  return `<div style="margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--pan2)"><label for="vaff" style="margin-top:0">Chi muove gli eroi sulla mappa</label>
+    <div class="vrow"><select id="vaff" data-v2="affsel"><option value="__own" ${sel === '__own' ? 'selected' : ''}>Ognuno il proprio giocatore</option><option value="" ${sel === '' ? 'selected' : ''}>Solo io (Master)</option>${P.map(([u, n]) => `<option value="${esc(u)}" ${sel === u ? 'selected' : ''}>Tutti a: ${esc(n)}</option>`).join('')}</select><button class="vbtn sm pri" data-v="affida" style="flex:0 0 auto">Applica</button></div>
+    <p class="muted" style="font-size:12px;margin:6px 0 0">Vale per tutti gli eroi sulla mappa. Per un solo eroe: toccalo e scegli «Chi lo muove». Tu come Master puoi sempre muovere tutto e vedi tutto.</p></div>`;
 }
 function vaiMenu(){ ss.set('vtt-k', null); ss.set('tavolo-ed', null); location.hash = ''; location.reload(); }
 function scegliEd(){
@@ -340,6 +365,7 @@ function entra(k){
     </header>
     <div id="vtapan" class="vtapan" ${V.apan ? '' : 'hidden'} role="region" aria-label="Audio"></div>
     <button id="vtaunlock" class="vbtn pri" hidden data-v="aunlock">🔊 Tocca per attivare l'audio</button>
+    <div id="vtonline" class="vtonline" hidden role="status" aria-live="polite"></div>
     <div id="vtsub" hidden role="toolbar" aria-label="Opzioni dello strumento"></div>
     <div id="vtebar" ${V.ebar && V.master ? '' : 'hidden'} role="toolbar" aria-label="Elementi: trascinali sulla mappa">${V.master ? ebarHtml() : ''}</div>
     <div id="vtcbar" ${V.cbar && V.master ? '' : 'hidden'} role="toolbar" aria-label="Condizioni: trascinale su un token">${V.master ? cbarHtml() : ''}</div>
@@ -369,7 +395,8 @@ function ascolta(){
     const o = {}; for (const x of s.docs) { const d = x.data(); if (d && d.K === V.K) o[x.id] = d; }
     for (const [id, d] of Object.entries(o)) if (id !== V.uid) notifRoll(d.dadi || [], d.nome || 'Giocatore');
     if (!V.pvSeen) { V.pvSeen = true; V.seenPing = V.seenPing || {}; for (const [u, d] of Object.entries(o)) V.seenPing[u] = (d.ping || {}).t || 0; }
-    V.pv = o; drawTok(); controllaPing(); if (V.tab === 'dadi') drawSide();
+    V.pv = o; drawTok(); controllaPing(); drawOnline();
+    if (!V.battT) { V.battT = setInterval(() => { batti(); drawOnline(); }, 30000); batti(); addEventListener('pagehide', () => { try { const d = myPv(); d.on = 0; V.db.doc('vttp/' + V.uid).set(JSON.parse(JSON.stringify({...d, nome: myName()}))); } catch (_) {} }); } if (V.tab === 'dadi') drawSide();
   }, e => console.error(e)));
   const pgc = (V.ed === '35' ? 'pg35' : 'e' + V.ed + 'pg') + (V.avv !== 'base' ? '_' + V.avv : '');
   V.unsub.push(V.db.collection(pgc).onSnapshot(s => { const o = {}; for (const x of s.docs) o[x.id] = x.data(); V.pgS = o; mergePg(); drawTok(); if (V.tab === 'token') drawSide(); }, e => console.error(e)));
@@ -586,7 +613,16 @@ function saveSc(){
 async function saveMain(){ if (!V.master || !V.main) return; try { await V.db.doc('vtt/' + V.K).set(JSON.parse(JSON.stringify(V.main))); } catch (e) { console.error(e); toast(errMsg(e)); } }
 function myPv(){ const d = V.pv[V.uid]; return d && d.K === V.K ? JSON.parse(JSON.stringify(d)) : {K: V.K, nome: '', mv: {}, dadi: []}; }
 async function savePv(d){ d.nome = myName(); V.pv[V.uid] = d; try { await V.db.doc('vttp/' + V.uid).set(JSON.parse(JSON.stringify(d))); } catch (e) { console.error(e); toast('Non riesco a salvare: chiedi al Master di aggiornare le regole di Firebase per il tavolo.'); } }
-function myName(){ if (V.master) return 'Master'; const d = V.pg[V.uid]; return (d && ((d.riep && d.riep.eroe) || d.eroe)) || V.nomeU || 'Giocatore'; }
+function myName(){ if (V.master) return 'Master'; const d = V.pg[V.uid]; return (d && ((d.riep && d.riep.eroe) || d.eroe)) || V.nomeU || (function(){ try { return localStorage.getItem('tavolo-nome'); } catch (_) { return ''; } })() || 'Giocatore'; }
+// presenza: ognuno segna che è online ogni 30 secondi
+function batti(){ if (!V.K || !V.db) return; const d = myPv(); d.on = Date.now(); savePv(d); }
+const ONLINE_MS = 80000;
+function chiOnline(){ const now = Date.now(); return Object.entries(V.pv || {}).filter(([u, d]) => u !== V.uid && d && d.K === V.K && d.on && now - d.on < ONLINE_MS).map(([u, d]) => ({uid: u, nome: d.nome || 'Ospite'})); }
+function drawOnline(){
+  const el = $('#vtonline'); if (!el) return; const L = chiOnline();
+  el.hidden = !V.master; if (!V.master) return; const st = $('#vtstage'); if (st) el.style.top = (st.getBoundingClientRect().top + 8) + 'px';
+  el.innerHTML = `<span class="dot"></span> <b>Online${L.length ? ' (' + L.length + ')' : ''}:</b> ${L.length ? L.map(x => esc(x.nome)).join(', ') : '<span class="muted">nessun giocatore collegato</span>'}`;
+}
 async function setHp(id, val){
   const t = V.sc.tok[id]; if (!t) return; val = Math.round(Number(val)); if (!isFinite(val)) return;
   if (t.pg && V.vh && V.vh[t.pg]) { if (!V.master) return; V.vh[t.pg].pfAtt = val; mergePg(); drawTok(); drawSide(); await saveVh(); return; }
@@ -1250,7 +1286,7 @@ function paneToken(){
         ${t.luce === 'pers' ? `<div class="vrow"><div><label for="vtlb">Luce intensa (m)</label><input id="vtlb" type="number" inputmode="decimal" step="1.5" data-f="lb" value="${esc(t.lb ?? '')}"></div><div><label for="vtld">Fino a luce fioca (m)</label><input id="vtld" type="number" inputmode="decimal" step="1.5" data-f="ld" value="${esc(t.ld ?? '')}"></div></div>` : ''}`; })()}
         ${condList(t).length ? `<div style="margin:6px 0 2px">${condList(t).map(n => { const c = condInfo(n); return `<button type="button" class="vcchip" style="--cc:${c[2]}" data-v="cdel" data-c="${esc(n)}" aria-label="Togli ${esc(c[0])}">${c[1]} ${esc(c[0])} ✕</button>`; }).join('')}</div>` : ''}
         <label for="vtc">Condizioni (separate da virgola)</label><input id="vtc" data-f="cond" value="${esc(t.cond || '')}" placeholder="Es. prono, avvelenato">
-        <label for="vto">Chi lo muove</label><select id="vto" data-f="owner"><option value="">Solo il Master</option>${Object.entries(V.pg).filter(([id]) => !id.startsWith('m') && !id.startsWith('vh')).map(([id, d]) => `<option value="${esc(id)}" ${t.owner === id ? 'selected' : ''}>${esc((d.riep && d.riep.eroe) || d.eroe || d.giocatore || 'Giocatore')}${d.giocatore ? ' (' + esc(d.giocatore) + ')' : ''}</option>`).join('')}</select>
+        <label for="vto">Chi lo muove</label><select id="vto" data-f="owner"><option value="">Solo il Master</option>${Object.entries(V.pv || {}).filter(([u, d]) => d && d.K === V.K && !V.pg[u] && u !== V.uid && d.nome).map(([u, d]) => `<option value="${esc(u)}" ${t.owner === u ? 'selected' : ''}>${esc(d.nome)} (ospite)</option>`).join('')}${Object.entries(V.pg).filter(([id]) => !id.startsWith('m') && !id.startsWith('vh')).map(([id, d]) => `<option value="${esc(id)}" ${t.owner === id ? 'selected' : ''}>${esc((d.riep && d.riep.eroe) || d.eroe || d.giocatore || 'Giocatore')}${d.giocatore ? ' (' + esc(d.giocatore) + ')' : ''}</option>`).join('')}</select>
         <div class="vrow" style="margin-top:10px"><button class="vbtn sm" data-v="hid">${t.hid ? '👁 Mostra ai giocatori' : '🙈 Nascondi ai giocatori'}</button><button class="vbtn sm" data-v="toinit">⚔ In iniziativa</button>${!t.pg ? `<label class="vbtn sm" style="margin:0;color:var(--ink)">🖼 Immagine<input type="file" accept="image/*" data-up="tok" class="vsr"></label>` : ''}<button class="vbtn sm" data-v="dup">⧉ Duplica</button><button class="vbtn sm" data-v="del" style="color:var(--bad)">${V.delAsk === V.sel ? 'Conferma: elimina' : '🗑 Elimina'}</button></div>`;
     } else if (t.cond) h += `<p>Condizioni: ${condList(t).map(n => { const c = condInfo(n); return c[1] + ' ' + esc(c[0]); }).join(', ')}</p>`;
     h += `<p class="muted" style="font-size:13px">${puoMuovere(t) ? 'Trascinalo sulla mappa (o selezionalo e usa le frecce).' : 'Non puoi muovere questo token.'}</p><hr style="border:0;border-top:1px solid var(--line);margin:12px 0">`;
@@ -1259,6 +1295,7 @@ function paneToken(){
     const sulTav = new Set(Object.values(V.sc.tok).map(x => x.pg).filter(Boolean));
     const eroi = Object.entries(V.pg).filter(([id, d]) => d && (d.eroe || (d.riep && d.riep.eroe)));
     h += `<h3>Eroi del gruppo</h3>${eroi.length ? `${V.master && eroi.some(([id]) => !sulTav.has(id)) ? '<p class="muted" style="font-size:13px;margin:0 0 4px">Trascina un eroe sulla mappa per metterlo dove vuoi.</p>' : ''}<ul class="vlist">${eroi.map(([id, d]) => `<li${V.master && !sulTav.has(id) ? ` class="vpgdrag" data-pgdrag="${esc(id)}" title="Trascina l'eroe sulla mappa"` : ''}><span class="vav" style="${d.foto ? `background-image:url('${esc(d.foto)}')` : ''}">${d.foto ? '' : esc(((d.riep && d.riep.eroe) || d.eroe || '?').slice(0, 1))}</span><span class="nm">${esc((d.riep && d.riep.eroe) || d.eroe)}${d.vh ? `<small class="muted" style="display:block;font-size:12px">${esc([d.specie, d.classe, d.mov ? String(d.mov).replace('.', ',') + ' m' : ''].filter(Boolean).join(' · ') || 'Eroe del tavolo')}</small>` : ''}</span>${d.vh ? `<button class="vbtn sm" data-v="vhedit" data-id="${esc(id)}" aria-label="Modifica ${esc(d.eroe)}">✎</button>` : ''}${sulTav.has(id) ? '<span class="muted" style="font-size:13px">sulla mappa</span>' : `<button class="vbtn sm" data-v="addpg" data-id="${esc(id)}">＋ Metti</button>`}</li>`).join('')}</ul>${eroi.some(([id]) => !sulTav.has(id)) ? '<button class="vbtn sm" data-v="addallpg">＋ Metti tutti gli eroi</button>' : ''}` : '<p class="muted">Nessuna scheda personaggio in questa avventura.</p>'}
+      ${V.master ? affidaHtml() : ''}
       ${V.vhEdit ? vhForm() : '<button class="vbtn sm" data-v="vhnew" style="margin-top:6px">🧙 Crea un eroe</button>'}
       <h3>Mostri dal Bestiario</h3>
       <div class="vrow"><div style="flex:3"><label for="vmq">Cerca</label><input id="vmq" list="vmlist" autocomplete="off" placeholder="Es. goblin" value="${esc(V.monQ)}"><datalist id="vmlist">${(MOSTRI[V.ed] || []).map(m => `<option value="${esc(m[0])}">`).join('')}</datalist></div><div style="flex:1"><label for="vmn">Quanti</label><input id="vmn" type="number" min="1" max="20" value="1" inputmode="numeric"></div></div>
@@ -1581,8 +1618,13 @@ document.addEventListener('click', async e => {
   { const ae = document.activeElement, pn = $('#vtpane'); if (ae && pn && pn.contains(ae) && ae !== b && ae.blur) ae.blur(); }
   if (v === 'menu') return vaiMenu();
   if (v === 'invita') { invita(); return; }
+  if (v === 'invnuovo' && V.master) { await chiaveInvito(true); const i = $('#vinvl'); if (i) i.value = linkInvito(); toast('Nuovo link creato: quello vecchio non funziona più.'); return; }
   if (v === 'ebar') { V.ebar = !V.ebar; const bar = $('#vtebar'); if (bar) bar.hidden = !V.ebar; b.classList.toggle('on', V.ebar); b.setAttribute('aria-expanded', V.ebar); if (V.ebar) toast('Trascina un elemento sulla mappa: entra nascosto ai giocatori.'); return; }
   if (v === 'wdel' && V.master && V.sc) { const i = Number(b.dataset.i), m = (V.sc.muri || [])[i]; if (!m) return; V.wUndo = m; V.sc.muri.splice(i, 1); V.fogKey = ''; saveSc(); drawMuri(); drawTok(); toast(m[4] ? 'Porta eliminata.' : 'Muro eliminato.'); return; }
+  if (v === 'affida' && V.master && V.sc) { const sel = ($('#vaff') || {}).value ?? '__own'; V.affSel = sel; let n = 0;
+    for (const t of Object.values(V.sc.tok)) if (t.pg) { const ow = sel === '__own' ? ownerDi(t.pg) : sel; if (ow) t.owner = ow; else delete t.owner; n++; }
+    saveSc(); drawTok(); drawSide(true); const nm = (persone().find(([u]) => u === sel) || [])[1];
+    toast(sel === '__own' ? 'Ogni eroe è tornato al suo giocatore.' : sel === '' ? 'Ora gli eroi li muovi solo tu.' : n + (n === 1 ? ' eroe affidato a ' : ' eroi affidati a ') + (nm || 'giocatore').replace(/ · online$/, '') + '.'); return; }
   if (v === 'xtok') { if (V.sel) eliminaTok(V.sel); return; }
   if (v === 'ashape') { V.aShape = b.dataset.f; drawSub(); return; }
   if (v === 'adel') { const id = b.dataset.id; if (b.dataset.dove === 'sc' && V.master) { V.sc.aree = (V.sc.aree || []).filter(x => x.id !== id); saveSc(); } else await togliMie('aree', x => x.id === id); drawAree(); return; }
