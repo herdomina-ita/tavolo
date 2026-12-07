@@ -57,6 +57,33 @@ mark{background:light-dark(#f6d88f,#7a5a14);color:inherit;border-radius:3px}
 @media(max-width:600px){.voci{padding-left:18px}.voce::before{left:-17px}.voci::before{left:4px}}
 @media print{.top,.tabs,button,.noprint{display:none!important}.card{border:0;padding:0}body{background:#fff;color:#000}}
 </style>
+<style id="tema">/* ---------- Tema illustrato (scuro, oro e brace): Sale d'Armi e Diari ---------- */
+:root,:root[data-theme=light]{color-scheme:dark!important;--bg:#120e0b;--card:#1c1612;--ink:#f3e7d0;--soft:#b9a888;--line:#3a2e22;--brace:#f08a4b;--ottone:#e2b860;--chip:#2a2119}
+html{background:#120e0b}
+body{background:radial-gradient(1100px 520px at 75% -5%,rgba(240,138,75,.09),transparent 70%),#120e0b!important;background-attachment:fixed!important;min-height:100vh}
+h1,h2,h3{font-family:Georgia,"Alegreya SC",serif!important;letter-spacing:.01em}
+body > header,header.top{position:sticky;isolation:isolate;min-height:150px;align-content:end;background:#120e0b!important;border-bottom:1px solid rgba(226,184,96,.35)!important;box-shadow:0 10px 30px rgba(0,0,0,.45);overflow:hidden}
+body > header::before,header.top::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--hero,none) right 18%/cover no-repeat}
+body > header::after,header.top::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#120e0b 0%,rgba(18,14,11,.92) 38%,rgba(18,14,11,.45) 75%,rgba(18,14,11,.2) 100%),linear-gradient(0deg,rgba(18,14,11,.85),transparent 60%)}
+body > header h1,header.top h1{color:var(--ottone)!important;font-size:clamp(28px,4vw,44px)!important;text-shadow:0 3px 14px rgba(0,0,0,.8)}
+body > header > h1{width:100%}
+#nav a{border-radius:20px!important;padding:6px 14px!important;color:#eadcc0!important;background:rgba(18,14,11,.6);border:1px solid rgba(226,184,96,.25);text-decoration:none;white-space:nowrap}
+#nav a:hover{border-color:var(--ottone)}
+#nav a.on{background:rgba(226,184,96,.18)!important;border-color:var(--ottone)!important;color:var(--ottone)!important}
+.card{background:linear-gradient(180deg,#1f1812,#17120e)!important;border:1px solid rgba(226,184,96,.18)!important;border-radius:16px!important;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.card > h2:first-child{color:#f6e8cc;display:flex;align-items:center;gap:12px}.card > h2:first-child::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(226,184,96,.6),transparent)}
+input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{background:#140f0c!important;border-color:#3a2e22!important;color:var(--ink)!important}
+button.pri,.btn.pri{background:linear-gradient(180deg,#f6a066,#d9692e)!important;border-color:#d9692e!important;color:#1b130d!important;box-shadow:0 6px 16px rgba(240,138,75,.22)}
+.lv{color:var(--ottone)!important;font-family:Georgia,serif}
+.toast{background:#f3e7d0!important;color:#120e0b!important}
+@media(max-width:700px){
+  body > header,header.top{min-height:0;position:relative!important}
+  #nav{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 -14px;padding:2px 14px 4px;width:calc(100% + 28px)}
+  #nav::-webkit-scrollbar{display:none}
+  #nav a{flex:0 0 auto!important}
+  body > header::after,header.top::after{background:linear-gradient(90deg,rgba(18,14,11,.95),rgba(18,14,11,.6)),linear-gradient(0deg,rgba(18,14,11,.9),transparent)}
+}
+</style>
 </head>
 <body>
 <header class="top">
@@ -224,5 +251,6 @@ document.addEventListener('submit', e => {
 })();
 }
 </script>
+<script>(() => { const p = 'classi5/Ranger.jpg', f = () => document.documentElement.style.setProperty('--hero', 'url("' + ((window.PV_MAPS && window.PV_MAPS[p]) || p) + '")'); f(); addEventListener('load', f); setTimeout(f, 600); })();</script>
 </body>
 </html>

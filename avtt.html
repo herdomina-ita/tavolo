@@ -166,7 +166,21 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
   .vtbar .tit{flex-basis:100%}
   .vtbar .lbl{display:none}
 }
+
+/* ---------- Tema illustrato: schermate iniziali del tavolo ---------- */
+#vroot:has(.vstart){min-height:100vh;background:linear-gradient(180deg,rgba(18,14,11,.2) 0%,rgba(18,14,11,.72) 36%,#120e0b 62%),var(--vhero,none) 30% 30%/cover no-repeat,#120e0b}
+.vstart{padding-top:clamp(70px,15vh,170px)!important;max-width:900px!important}
+.vstart h1{color:var(--gold);font-size:clamp(34px,5vw,54px)!important;text-shadow:0 3px 14px rgba(0,0,0,.8)}
+.vstart > p.muted{color:#e2d4b8;text-shadow:0 2px 8px #000}
+.vcard{background:linear-gradient(180deg,#1f1812,#17120e);border-color:rgba(226,184,96,.25)!important;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.vcard:hover{border-color:var(--gold)!important}
+.vcard.vced{min-height:300px!important;border-radius:16px!important}
+.vcard.vced span{font-size:24px}
+.vtbar{border-bottom:1px solid rgba(217,178,90,.35)!important;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.vtbar .tit{color:var(--gold)}
+@media(max-width:700px){.vcard.vced{min-height:200px!important}.vstart{padding-top:clamp(120px,28vh,240px)!important}}
 </style>
+
 </head>
 <body>
 <div id="vroot"><p class="vstart muted">Apro il tavolo…</p></div>
@@ -2118,5 +2132,6 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && V.sel && !(e.target.closest && e.target.closest('input,select,textarea'))) { V.sel = ''; drawTok(); drawSide(); } });
 }
 </script>
+<script>(() => { const p = 'classi5/Copertina.jpg', f = () => document.documentElement.style.setProperty('--vhero', 'url("' + ((window.PV_MAPS && window.PV_MAPS[p]) || p) + '")'); f(); addEventListener('DOMContentLoaded', f); addEventListener('load', f); setTimeout(f, 600); })();</script>
 </body>
 </html>

@@ -145,6 +145,33 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--brace)}
 @media(max-width:800px){.pgg4{grid-template-columns:repeat(2,minmax(0,1fr))}.pgcar{grid-template-columns:repeat(3,minmax(0,1fr))}.pg2{grid-template-columns:minmax(0,1fr)}}
 table.pgsk3 input{text-align:center}.pgbook{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pgchip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);border:1px solid var(--line);border-radius:14px;padding:2px 4px 2px 10px;font-size:14px}.pgx{min-height:26px;width:26px;padding:0;border:0;background:none;color:var(--soft)}.pgx:hover{color:var(--brace)}.pgbook select{max-width:240px;min-height:34px}.pgspec{display:inline-flex;align-items:center;gap:2px;flex-wrap:wrap}.pgspec input{width:150px!important;text-align:left!important;min-height:34px;padding:2px 6px}input.pgbadin{border-color:var(--brace);color:var(--brace)}table.pgt td textarea{width:100%;min-height:34px}
 </style>
+<style id="tema">/* ---------- Tema illustrato (scuro, oro e brace): Sale d'Armi e Diari ---------- */
+:root,:root[data-theme=light]{color-scheme:dark!important;--bg:#120e0b;--card:#1c1612;--ink:#f3e7d0;--soft:#b9a888;--line:#3a2e22;--brace:#f08a4b;--ottone:#e2b860;--chip:#2a2119}
+html{background:#120e0b}
+body{background:radial-gradient(1100px 520px at 75% -5%,rgba(240,138,75,.09),transparent 70%),#120e0b!important;background-attachment:fixed!important;min-height:100vh}
+h1,h2,h3{font-family:Georgia,"Alegreya SC",serif!important;letter-spacing:.01em}
+body > header,header.top{position:sticky;isolation:isolate;min-height:150px;align-content:end;background:#120e0b!important;border-bottom:1px solid rgba(226,184,96,.35)!important;box-shadow:0 10px 30px rgba(0,0,0,.45);overflow:hidden}
+body > header::before,header.top::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--hero,none) right 18%/cover no-repeat}
+body > header::after,header.top::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#120e0b 0%,rgba(18,14,11,.92) 38%,rgba(18,14,11,.45) 75%,rgba(18,14,11,.2) 100%),linear-gradient(0deg,rgba(18,14,11,.85),transparent 60%)}
+body > header h1,header.top h1{color:var(--ottone)!important;font-size:clamp(28px,4vw,44px)!important;text-shadow:0 3px 14px rgba(0,0,0,.8)}
+body > header > h1{width:100%}
+#nav a{border-radius:20px!important;padding:6px 14px!important;color:#eadcc0!important;background:rgba(18,14,11,.6);border:1px solid rgba(226,184,96,.25);text-decoration:none;white-space:nowrap}
+#nav a:hover{border-color:var(--ottone)}
+#nav a.on{background:rgba(226,184,96,.18)!important;border-color:var(--ottone)!important;color:var(--ottone)!important}
+.card{background:linear-gradient(180deg,#1f1812,#17120e)!important;border:1px solid rgba(226,184,96,.18)!important;border-radius:16px!important;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.card > h2:first-child{color:#f6e8cc;display:flex;align-items:center;gap:12px}.card > h2:first-child::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(226,184,96,.6),transparent)}
+input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{background:#140f0c!important;border-color:#3a2e22!important;color:var(--ink)!important}
+button.pri,.btn.pri{background:linear-gradient(180deg,#f6a066,#d9692e)!important;border-color:#d9692e!important;color:#1b130d!important;box-shadow:0 6px 16px rgba(240,138,75,.22)}
+.lv{color:var(--ottone)!important;font-family:Georgia,serif}
+.toast{background:#f3e7d0!important;color:#120e0b!important}
+@media(max-width:700px){
+  body > header,header.top{min-height:0;position:relative!important}
+  #nav{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 -14px;padding:2px 14px 4px;width:calc(100% + 28px)}
+  #nav::-webkit-scrollbar{display:none}
+  #nav a{flex:0 0 auto!important}
+  body > header::after,header.top::after{background:linear-gradient(90deg,rgba(18,14,11,.95),rgba(18,14,11,.6)),linear-gradient(0deg,rgba(18,14,11,.9),transparent)}
+}
+</style>
 </head>
 <body>
 <header>
@@ -2328,5 +2355,6 @@ fetch('mostri35.json', {cache: 'no-cache'}).then(r => r.json()).then(d => { ST =
 })();
 }
 </script>
+<script>(() => { const p = 'classi5/Guerriero.jpg', f = () => document.documentElement.style.setProperty('--hero', 'url("' + ((window.PV_MAPS && window.PV_MAPS[p]) || p) + '")'); f(); addEventListener('load', f); setTimeout(f, 600); })();</script>
 </body>
 </html>
