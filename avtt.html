@@ -1507,7 +1507,7 @@ function drawAud(){
     for (const [ch, nome] of CANALI) {
       const T = L.filter(x => (x.canale || 'musica') === ch), st = A.play && A.play[ch];
       h += `<h4>${nome}: brani</h4>${T.length ? T.map(x => `<div class="vatr ${st && st.id === x.id && st.stato === 'play' ? 'on' : ''}"><button class="vbtn sm" data-v="aplay" data-id="${esc(x.id)}" aria-label="Fai partire ${esc(x.nome)}">▶</button><span class="nm" title="${esc(x.nome)}">${x.tipo === 'yt' ? '📺' : x.tipo === 'url' ? '📚' : '📁'} ${esc(x.nome)}${x.cr ? `<small class="muted" style="display:block;font-size:11px;white-space:normal">${esc(x.cr)}</small>` : ''}</span>
-        <button class="vbtn sm ${x.loop ? 'on' : ''}" data-v="aloop" data-id="${esc(x.id)}" aria-pressed="${!!x.loop}" title="Ripeti all'infinito">🔁</button><button class="vbtn sm" data-v="adel" data-id="${esc(x.id)}" style="color:var(--bad)" aria-label="Elimina ${esc(x.nome)}">${V.aDel === x.id ? 'Conferma' : '🗑'}</button></div>`).join('') : '<p class="muted" style="margin:0;font-size:13px">Nessun brano.</p>'}`;
+        <button class="vbtn sm ${x.loop ? 'on' : ''}" data-v="aloop" data-id="${esc(x.id)}" aria-pressed="${!!x.loop}" title="Ripeti all'infinito">🔁</button><button class="vbtn sm" data-v="audel" data-id="${esc(x.id)}" style="color:var(--bad)" aria-label="Elimina ${esc(x.nome)}">${V.aDel === x.id ? 'Conferma' : '🗑'}</button></div>`).join('') : '<p class="muted" style="margin:0;font-size:13px">Nessun brano.</p>'}`;
     }
     const gia = new Set(L.map(x => x.src));
     h += `<h4>Libreria pronta</h4><button class="vbtn sm" data-v="alib" aria-expanded="${!!V.aLib}">${V.aLib ? '▾ Chiudi la libreria' : '📚 Apri la libreria (' + LIBAUD.length + ' brani liberi)'}</button>`;
@@ -1588,7 +1588,7 @@ document.addEventListener('click', async e => {
   if (v === 'ariprendi' && V.master) { const st = V.aud.play[b.dataset.ch]; if (st) { st.stato = 'play'; st.t0 = Date.now(); AU.need = false; audApply(); drawAud(); audSave(); } return; }
   if (v === 'astop' && V.master) { const st = V.aud.play[b.dataset.ch]; if (st) { st.stato = 'stop'; st.pos = 0; audApply(); drawAud(); audSave(); } return; }
   if (v === 'aloop' && V.master) { const tr = audTraccia(b.dataset.id); if (tr) { tr.loop = !tr.loop; const st = V.aud.play[tr.canale || 'musica']; if (st && st.id === tr.id) { if (AU.el[tr.canale || 'musica']) AU.el[tr.canale || 'musica'].loop = tr.loop; } drawAud(); audSave(); } return; }
-  if (v === 'adel' && V.master) { const id = b.dataset.id; if (V.aDel !== id) { V.aDel = id; drawAud(); return; } V.aDel = null; const tr = audTraccia(id); if (!tr) return;
+  if (v === 'audel' && V.master) { const id = b.dataset.id; if (V.aDel !== id) { V.aDel = id; drawAud(); return; } V.aDel = null; const tr = audTraccia(id); if (!tr) return;
     V.aud.lista = V.aud.lista.filter(x => x.id !== id); for (const [ch] of CANALI) if (V.aud.play && V.aud.play[ch] && V.aud.play[ch].id === id) delete V.aud.play[ch];
     audApply(); drawAud(); await audSave();
     if (tr.tipo === 'file') { try { const m = await V.db.doc('vttaud/' + tr.fid).get(); const n = m.exists ? m.data().n : 0; for (let i = 0; i < n; i++) await V.db.doc('vttaud/' + tr.fid + '_' + i).delete(); await V.db.doc('vttaud/' + tr.fid).delete(); } catch (er) { console.error(er); } }
