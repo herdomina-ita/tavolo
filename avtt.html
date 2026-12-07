@@ -91,6 +91,8 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 .vcchip{display:inline-flex;align-items:center;gap:4px;margin:3px 4px 0 0;padding:3px 8px 3px 4px;border-radius:14px;background:var(--pan2);border:1px solid var(--cc,var(--line));color:var(--ink);font-size:13px}
 .vblood{position:absolute;left:calc(var(--bs) * -.3);top:calc(var(--bs) * -.45);width:var(--bs);height:calc(var(--bs) * 1.33);pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7));animation:vbl 1.6s ease-in-out infinite}.vblood svg{width:100%;height:100%;display:block}
 @keyframes vbl{50%{transform:translateY(2px) scale(1.06)}}@media(prefers-reduced-motion:reduce){.vblood{animation:none}}
+.vtrs{position:absolute;right:calc(-10px * var(--iz,1));bottom:calc(-10px * var(--iz,1));width:calc(26px * var(--iz,1));height:calc(26px * var(--iz,1));border-radius:50%;background:var(--gold);color:#1b130d;font-size:calc(15px * var(--iz,1));font-weight:800;display:flex;align-items:center;justify-content:center;cursor:nwse-resize;box-shadow:0 2px 6px rgba(0,0,0,.6);z-index:3;touch-action:none}
+.vtrsl{position:absolute;transform:translate(-50%,-100%);background:rgba(15,13,11,.92);color:var(--ink);border:1px solid var(--gold);border-radius:8px;padding:2px 8px;font-size:calc(13px * var(--iz,1));font-weight:700;white-space:nowrap;pointer-events:none;z-index:6}
 .vcico.cl{pointer-events:auto;cursor:pointer}.vcico.cl:hover{transform:scale(1.15)}
 .vcghost{position:fixed;z-index:70;pointer-events:none;margin:-25px 0 0 -25px}
 .vtok.cdrop{outline:3px solid var(--acc);outline-offset:3px}
@@ -470,15 +472,15 @@ function drawTok(){
   const out = []; calcLuce(); if (lightOn()) drawLuce(); else { const lc = $('#vtlight'); if (lc) lc.style.display = 'none'; }
   for (const [id, t] of Object.entries(V.sc.tok || {})) {
     if (t.hid && !V.master) continue;
-    const p = V.drag && V.drag.id === id ? V.drag.p : tokPos(id, t), n = Math.max(1, t.size || 1);
+    const p = V.drag && V.drag.id === id ? V.drag.p : tokPos(id, t), n = Math.max(0.5, t.size || 1);
     if (V.LS && !V.master && t.owner !== V.uid && !t.pg) { const [cx, cy] = tokCenter(id, t); if (!puntoVisto(cx, cy)) continue; }
     if (fog && !V.master && t.owner !== V.uid) { let vis = false; for (let cx = Math.floor(p.x); cx < Math.ceil(p.x + n) && !vis; cx++) for (let cy = Math.floor(p.y); cy < Math.ceil(p.y + n); cy++) if (cx >= 0 && cy >= 0 && cx < G.cols && fog[cy * G.cols + cx]) { vis = true; break; } if (!vis) continue; }
     const hp = tokHp(t), img = tokImg(t), nm = tokNome(t);
     const showHp = hp && hp.max && (V.master || hp.pg || t.owner === V.uid);
     const pct = hp && hp.max ? Math.max(0, Math.min(100, hp.cur / hp.max * 100)) : 0;
-    out.push(`<div class="vtok${t.hid ? ' hid' : ''}${V.sel === id ? ' sel' : ''}${turno === id ? ' turn' : ''}" data-tok="${esc(id)}" tabindex="0" role="button" aria-label="${esc(nm)}${showHp ? `, punti ferita ${hp.cur} su ${hp.max}` : ''}" style="--tc:${esc(t.col || '#d9b25a')};left:${G.ox + p.x * G.s + 3}px;top:${G.oy + p.y * G.s + 3}px;width:${n * G.s - 6}px;height:${n * G.s - 6}px;font-size:${Math.max(10, n * G.s * 0.32)}px;${img ? `background-image:url('${img}')` : ''}">${img ? '' : esc(nm.trim().slice(0, 2).toUpperCase())}${showHp ? `<span class="hp"><i style="width:${pct}%;background:${pct > 50 ? '#5fbf4f' : pct > 25 ? '#e0b43c' : '#e2604a'}"></i></span>` : ''}${!t.pg && hp && hp.max && hp.cur <= 10 && hp.cur < hp.max ? `<span class="vblood" title="Gravemente ferito" style="--bs:${Math.max(14, Math.min(30, (n * G.s - 6) * 0.34))}px"><svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 1.5C9 8 3 13.5 3 20.5a9 9 0 0 0 18 0C21 13.5 15 8 12 1.5Z" fill="#c4161c" stroke="#3a0406" stroke-width="1.6"/><path d="M7.5 20.5a4.5 4.5 0 0 0 3 4.3" fill="none" stroke="#ff9a9a" stroke-width="1.8" stroke-linecap="round" opacity=".8"/></svg></span>` : ''}${condIcons({...t, __id: id}, n * G.s - 6)}${V.sc.nomi === false && !V.master ? '' : `<span class="lab">${esc(nm)}${showHp ? ` · ${hp.cur}/${hp.max}` : ''}</span>`}</div>`);
+    out.push(`<div class="vtok${t.hid ? ' hid' : ''}${V.sel === id ? ' sel' : ''}${turno === id ? ' turn' : ''}" data-tok="${esc(id)}" tabindex="0" role="button" aria-label="${esc(nm)}${showHp ? `, punti ferita ${hp.cur} su ${hp.max}` : ''}" style="--tc:${esc(t.col || '#d9b25a')};left:${G.ox + p.x * G.s + 3}px;top:${G.oy + p.y * G.s + 3}px;width:${n * G.s - 6}px;height:${n * G.s - 6}px;font-size:${Math.max(10, n * G.s * 0.32)}px;${img ? `background-image:url('${img}')` : ''}">${img ? '' : esc(nm.trim().slice(0, 2).toUpperCase())}${showHp ? `<span class="hp"><i style="width:${pct}%;background:${pct > 50 ? '#5fbf4f' : pct > 25 ? '#e0b43c' : '#e2604a'}"></i></span>` : ''}${!t.pg && hp && hp.max && hp.cur <= 10 && hp.cur < hp.max ? `<span class="vblood" title="Gravemente ferito" style="--bs:${Math.max(14, Math.min(30, (n * G.s - 6) * 0.34))}px"><svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 1.5C9 8 3 13.5 3 20.5a9 9 0 0 0 18 0C21 13.5 15 8 12 1.5Z" fill="#c4161c" stroke="#3a0406" stroke-width="1.6"/><path d="M7.5 20.5a4.5 4.5 0 0 0 3 4.3" fill="none" stroke="#ff9a9a" stroke-width="1.8" stroke-linecap="round" opacity=".8"/></svg></span>` : ''}${condIcons({...t, __id: id}, n * G.s - 6)}${V.master && V.sel === id && V.tool === 'muovi' ? `<span class="vtrs" title="Trascina per cambiare la grandezza" aria-label="Grandezza del token">⤡</span>` : ''}${V.sc.nomi === false && !V.master ? '' : `<span class="lab">${esc(nm)}${showHp ? ` · ${hp.cur}/${hp.max}` : ''}</span>`}</div>`);
     if (V.master && V.cpop && V.cpop.id === id) { const c = condInfo(V.cpop.c); out.push(`<button class="vtelbtn vcpop" data-v="crem" style="left:${G.ox + (p.x + n / 2) * G.s}px;top:${G.oy + p.y * G.s - 6}px;border-color:${c[2]}">${c[1]} ✕ Rimuovi condizione «${esc(c[0])}»</button>`); }
-    else if (V.master && (t.el || !t.pg) && V.sel === id && !(V.drag && V.drag.id === id)) out.push(`<button class="vtelbtn" data-v="hid" style="left:${G.ox + (p.x + n / 2) * G.s}px;top:${G.oy + p.y * G.s - 6}px">${t.hid ? '👁 Rendi visibile' : '🙈 Rendi invisibile'}</button>`);
+    else if (V.master && (t.el || !t.pg) && V.sel === id && !V.trs && !(V.drag && V.drag.id === id)) out.push(`<button class="vtelbtn" data-v="hid" style="left:${G.ox + (p.x + n / 2) * G.s}px;top:${G.oy + p.y * G.s - 6}px">${t.hid ? '👁 Rendi visibile' : '🙈 Rendi invisibile'}</button>`);
   }
   L.innerHTML = out.join('');
 }
@@ -541,6 +543,7 @@ function bindStage(){
     st.setPointerCapture(e.pointerId); P.set(e.pointerId, {x: e.clientX, y: e.clientY});
     if (P.size === 2) { const [a, b] = [...P.values()]; pinch = {d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, cam: {...V.cam}}; act = null; if (V.drag) { V.drag = null; drawTok(); drawMeas(null); } return; }
     if (e.target.closest('.vthandle') && V.master) { act = 'resize'; V.rsT = 0; return; }
+    if (e.target.closest('.vtrs') && V.master) { const tk0 = e.target.closest('.vtok'), id = tk0 && tk0.dataset.tok; if (id && V.sc.tok[id]) { act = 'tokrs'; V.trs = {id, s0: V.sc.tok[id].size || 1}; return; } }
     const tk = e.target.closest('.vtok');
     if (V.tool === 'muovi' && tk) {
       const id = tk.dataset.tok, t = V.sc.tok[id]; V.sel = id; drawSide();
@@ -563,9 +566,12 @@ function bindStage(){
     if (pinch && P.size >= 2) { const [a, b] = [...P.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, r = st.getBoundingClientRect();
       const z = Math.max(0.08, Math.min(6, pinch.cam.z * d / pinch.d)), k = z / pinch.cam.z;
       V.cam = {z, x: (mx - r.left) - ((pinch.mx - r.left) - pinch.cam.x) * k, y: (my - r.top) - ((pinch.my - r.top) - pinch.cam.y) * k}; camApply(); return; }
+    if (act === 'tokrs' && V.trs) { const t = V.sc.tok[V.trs.id]; if (!t) return; const G = geo(), p = tokPos(V.trs.id, t), w = toWorld(e.clientX, e.clientY);
+      const sz = Math.max(0.5, Math.min(12, Math.round(Math.max((w.x - G.ox) / G.s - p.x, (w.y - G.oy) / G.s - p.y) * 2) / 2));
+      if (sz !== t.size) { t.size = sz; if (!V.trsR) V.trsR = requestAnimationFrame(() => { V.trsR = 0; drawTok(); const L = $('#vttoks'); if (L && V.trs) { const q = document.createElement('div'); q.className = 'vtrsl'; const tt = V.sc.tok[V.trs.id], pp = tokPos(V.trs.id, tt); q.style.left = (G.ox + (pp.x + tt.size / 2) * G.s) + 'px'; q.style.top = (G.oy + pp.y * G.s - 8) + 'px'; q.textContent = String(tt.size).replace('.', ',') + ' × ' + String(tt.size).replace('.', ',') + ' quadretti'; L.appendChild(q); } }); } return; }
     if (act === 'resize') { const w = toWorld(e.clientX, e.clientY), m = V.sc.map; m.k = Math.round(Math.max(0.1, Math.min(8, (w.x / m.w + w.y / m.h) / 2)) * 1000) / 1000; if (!V.rsT) V.rsT = requestAnimationFrame(() => { V.rsT = 0; drawWorld(); }); return; }
     if (act === 'pan') { V.cam.x += e.clientX - prev.x; V.cam.y += e.clientY - prev.y; camApply(); return; }
-    if (act === 'drag' && V.drag) { const G = geo(), c = toCellF(e.clientX, e.clientY), n = Math.max(1, (V.sc.tok[V.drag.id] || {}).size || 1), sn = V.sc.snap ? Math.round : (v => Math.round(v * 100) / 100);
+    if (act === 'drag' && V.drag) { const G = geo(), c = toCellF(e.clientX, e.clientY), n = Math.max(0.5, (V.sc.tok[V.drag.id] || {}).size || 1), sn = V.sc.snap ? Math.round : (v => Math.round(v * 100) / 100);
       const p = {x: sn(Math.max(0, Math.min(G.cols - n, c.x - V.drag.off.x))), y: sn(Math.max(0, Math.min(G.rows - n, c.y - V.drag.off.y)))};
       if (p.x !== V.drag.p.x || p.y !== V.drag.p.y) { V.drag.p = p; V.drag.moved = true; drawTok(); drawMeas(V.drag.o, p); } return; }
     if (act === 'wall' && V.wdraw) { const w = toWorld(e.clientX, e.clientY), b = snapMuro(w.x, w.y); V.wdraw[2] = b[0]; V.wdraw[3] = b[1]; drawMuri(); return; }
@@ -578,6 +584,7 @@ function bindStage(){
     if (act === 'drag' && V.drag) { const {id, p, moved} = V.drag; V.drag = null; drawMeas(null); if (moved) muoviTok(id, p); else { drawTok(); if (!V.side) { V.tab = 'token'; toggleSide(true); drawSide(); } } }
     else if (act === 'pan' && e.target.closest && e.target.closest('.vtok') && !V.side) { V.tab = 'token'; toggleSide(true); drawSide(); }
     if (act === 'resize') { saveSc(); drawWorld(); drawSide(true); }
+    if (act === 'tokrs' && V.trs) { const t = V.sc.tok[V.trs.id]; V.trs = null; V.fogKey = ''; drawTok(); if (t) { saveSc(); drawSide(true); toast('Grandezza: ' + String(t.size).replace('.', ',') + ' quadretti.'); } }
     if (act === 'wall' && V.wdraw) { const [a, b, c, d] = V.wdraw; V.wdraw = null; if (Math.hypot(c - a, d - b) > 4) { V.sc.muri = V.sc.muri || []; V.sc.muri.push([a, b, c, d, V.wmode === 'porta' ? 1 : 0, 0]); saveSc(); } drawMuri(); drawTok(); }
     if (act === 'fog' && V.fogA) { V.sc.fog.r = fogStr(V.fogA); V.fogA = null; saveSc(); }
     act = null;
@@ -647,7 +654,7 @@ function tokVis(t){ // [scurovisione m, crepuscolare, luce intensa m, luce fioca
   let lb = 0, ld = 0; if (t.luce && LUCI[t.luce]) { lb = LUCI[t.luce][1]; ld = LUCI[t.luce][2]; } else if (t.luce === 'pers') { lb = Number(t.lb) || 0; ld = Math.max(lb, Number(t.ld) || 0); }
   return {dv, ll, lb, ld};
 }
-const tokCenter = (id, t) => { const G = geo(), p = V.drag && V.drag.id === id ? V.drag.p : tokPos(id, t), n = Math.max(1, t.size || 1); return [G.ox + (p.x + n / 2) * G.s, G.oy + (p.y + n / 2) * G.s]; };
+const tokCenter = (id, t) => { const G = geo(), p = V.drag && V.drag.id === id ? V.drag.p : tokPos(id, t), n = Math.max(0.5, t.size || 1); return [G.ox + (p.x + n / 2) * G.s, G.oy + (p.y + n / 2) * G.s]; };
 function segmenti(){
   const G = geo(), S = [[0, 0, G.W, 0], [G.W, 0, G.W, G.H], [G.W, G.H, 0, G.H], [0, G.H, 0, 0]];
   for (const w of (V.sc.muri || [])) if (!(w[4] && w[5])) S.push(w.slice(0, 4));
@@ -689,7 +696,7 @@ function calcFogVis(){
   const S = segmenti(), poly = {}, pg = (id, x, y) => poly[id] || (poly[id] = visPoly(x, y, S));
   const luci = T.map(([id, t]) => ({id, t, v: tokVis(t)})).filter(x => x.v.ld > 0 || x.v.lb > 0).map(x => { const [lx, ly] = tokCenter(x.id, x.t); return {x: lx, y: ly, rd: m2px(Math.max(x.v.lb, x.v.ld)), poly: pg(x.id, lx, ly)}; });
   for (const [id, t] of eroi) {
-    const [vx, vy] = tokCenter(id, t), v = tokVis(t), P = pg(id, vx, vy), n = Math.max(1, t.size || 1), kk = v.ll ? 2 : 1;
+    const [vx, vy] = tokCenter(id, t), v = tokVis(t), P = pg(id, vx, vy), n = Math.max(0.5, t.size || 1), kk = v.ll ? 2 : 1;
     // senza luce né scurovisione vede almeno le caselle accanto
     const base = (n / 2 + 1) * G.s, dv = v.dv ? m2px(v.dv) : 0;
     const rMax = modo === 'luce' || modo === 'penombra' ? Infinity : Math.max(base, dv, ...luci.map(l => Math.hypot(l.x - vx, l.y - vy) + l.rd * kk));
@@ -993,7 +1000,7 @@ function paneToken(){
     if (hp) h += `<div class="vhp"><span>PF <b style="font-size:20px">${hp.cur}</b> / ${hp.max}</span>${canHp ? `<input id="vhpv" type="number" inputmode="numeric" placeholder="valore" aria-label="Quantità di danni o cure"><button class="vbtn sm" data-v="hp" data-k="-1">− Danni</button><button class="vbtn sm" data-v="hp" data-k="1">+ Cura</button>` : ''}</div>${hp.pg ? '<p class="muted" style="font-size:13px;margin:4px 0 0">' + (t.pg && V.pg[t.pg] && V.pg[t.pg].vh ? 'I punti ferita sono quelli dell\'eroe del tavolo.' : 'I punti ferita sono quelli della scheda del personaggio.') + '</p>' : ''}`;
     if (V.master) {
       h += `<label for="vtn">Nome</label><input id="vtn" data-f="n" value="${esc(t.n || '')}" ${t.pg ? 'placeholder="' + esc(nm) + (V.pg[t.pg] && V.pg[t.pg].vh ? ' (dall\'eroe)' : ' (dalla scheda)') + '"' : ''}>
-        <div class="vrow"><div><label for="vts">Taglia</label><select id="vts" data-f="size">${[[1, '1 quadretto'], [2, '2×2 (Grande)'], [3, '3×3 (Enorme)'], [4, '4×4 (Mastodontica)']].map(([v, n]) => `<option value="${v}" ${Number(t.size || 1) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+        <div class="vrow"><div><label for="vts">Taglia</label><select id="vts" data-f="size">${[[0.5, '½ quadretto (Minuscola)'], [1, '1 quadretto'], [2, '2×2 (Grande)'], [3, '3×3 (Enorme)'], [4, '4×4 (Mastodontica)']].concat([0.5, 1, 2, 3, 4].includes(Number(t.size || 1)) ? [] : [[Number(t.size), String(t.size).replace('.', ',') + ' quadretti (a mano)']]).map(([v, n]) => `<option value="${v}" ${Number(t.size || 1) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
         ${t.pg ? '' : `<div><label for="vthm">PF massimi</label><input id="vthm" type="number" inputmode="numeric" data-f="hpMax" value="${esc(t.hpMax ?? '')}"></div>`}</div>
         <label>Colore del bordo</label><div class="vrow" style="gap:6px">${COLORI.map(c => `<button class="vbtn sm" data-v="col" data-c="${c}" aria-label="Colore ${c}" aria-pressed="${t.col === c}" style="flex:0 0 36px;padding:0;background:${c};${t.col === c ? 'outline:3px solid #fff' : ''}"></button>`).join('')}</div>
         ${(() => { const vv = tokVis({...t, dv: undefined, ll: undefined}); return `<div class="vrow"><div><label for="vtdv">Scurovisione (m)</label><input id="vtdv" type="number" inputmode="decimal" step="1.5" min="0" data-f="dv" value="${esc(t.dv ?? '')}" placeholder="${vv.dv ? vv.dv + ' (razza)' : 'nessuna'}"></div><div><label for="vtll">Visione crepuscolare</label><select id="vtll" data-f="ll"><option value="">${vv.ll ? 'Sì (razza)' : 'No (razza)'}</option><option value="1" ${t.ll === true ? 'selected' : ''}>Sì</option><option value="0" ${t.ll === false ? 'selected' : ''}>No</option></select></div></div>
