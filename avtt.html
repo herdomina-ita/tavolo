@@ -30,6 +30,12 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 .vstart{max-width:760px;margin:0 auto;padding:6vh 18px}
 .vstart h1{font-family:Georgia,serif;font-size:34px;margin:0 0 6px}
 .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:14px}
+.vcard.vced{position:relative;overflow:hidden;min-height:190px;display:flex;align-items:flex-end;padding:0;border-color:#4a3f30;background:#14110e;transition:transform .15s,border-color .15s}
+.vcard.vced::before{content:"";position:absolute;inset:0;background:var(--bg) center 25%/cover no-repeat;transition:transform .4s}
+.vcard.vced::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,10,8,.05) 25%,rgba(12,10,8,.55) 55%,rgba(12,10,8,.95) 100%)}
+.vcard.vced>span{position:relative;z-index:1;padding:14px 16px;font-size:22px;color:#fff;text-shadow:0 2px 6px #000}.vcard.vced small{color:#e8d9bd}
+.vcard.vced:hover,.vcard.vced:focus-visible{border-color:var(--gold);transform:translateY(-2px)}.vcard.vced:hover::before{transform:scale(1.05)}
+@media(prefers-reduced-motion:reduce){.vcard.vced,.vcard.vced::before{transition:none}}
 .vcard{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:left;min-height:84px;font-family:Georgia,serif;font-size:20px;font-weight:700}
 .vcard:hover{border-color:var(--acc)}
 .vcard small{display:block;font-family:system-ui,sans-serif;font-size:14px;font-weight:400;color:var(--soft);margin-top:4px}
@@ -333,7 +339,7 @@ function vaiMenu(){ if (eOspite()) return; ss.set('vtt-k', null); ss.set('tavolo
 function scegliEd(){
   $('#vroot').innerHTML = `<div class="vstart"><div class="vrow" style="justify-content:space-between"><h1 style="flex:1">Comincia l'avventura</h1><button class="vbtn" data-v="menu" style="flex:0 0 auto">← Menu</button></div>
     <p class="muted">Il tavolo virtuale con mappe, griglia e token. Scegli l'edizione: gli eroi e le schede sono quelli delle sue Sale d'Armi.</p>
-    <div class="vgrid">${Object.entries(EDN).map(([k, n]) => `<button class="vcard" data-v="ed" data-ed="${k}">${esc(n)}<small>Sala d'Armi ${k === '35' ? '3.5' : k === '5' ? '5' : '5.5'}</small></button>`).join('')}</div></div>`;
+    <div class="vgrid">${['35', '5', '55'].map(k => { const im = {'35': 'classi5/Guerriero.jpg', '5': 'classi5/Mago.jpg', '55': 'classi5/Paladino.jpg'}[k], src = (window.PV_MAPS && window.PV_MAPS[im]) || im; return `<button class="vcard vced" data-v="ed" data-ed="${k}" style="--bg:url('${src}')"><span>${esc(EDN[k])}<small>Sala d'Armi ${k === '35' ? '3.5' : k === '5' ? '5' : '5.5'}</small></span></button>`; }).join('')}</div></div>`;
 }
 async function scegliAvv(ed){
   $('#vroot').innerHTML = `<div class="vstart"><p class="muted">Carico le avventure…</p></div>`;
