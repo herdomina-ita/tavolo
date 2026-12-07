@@ -70,9 +70,6 @@ header .top{display:flex;justify-content:space-between;align-items:center;gap:12
 #boot{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#171513;color:#d9cdb8;font-family:Georgia,serif;transition:opacity .6s ease}
 #boot.via{opacity:0;pointer-events:none}#boot p{margin:0;font-size:17px;letter-spacing:.06em}
 .d20c{display:block;width:150px;height:150px;margin:0 auto}.carico .d20c{width:96px;height:96px;margin-bottom:12px}#boot .d20c{filter:drop-shadow(0 14px 18px rgba(0,0,0,.45))}
-.login{position:fixed;top:0;left:0;right:0;bottom:0;inset:0;z-index:999;background:#171513;color:#ece4d6;display:flex;align-items:center;justify-content:center;padding:24px}.login[hidden]{display:none}
-.lbox{max-width:420px;text-align:center}.lbox h1{font-size:30px;margin:12px 0 8px}.lbox p{color:#a99f8f;line-height:1.5}.lbox button{min-height:48px;padding:0 22px;border-radius:10px;border:0;background:#f08a4b;color:#1b130d;font-weight:700;font-size:17px;cursor:pointer}
-.lbox .err{color:#f08a4b;min-height:1.4em}.chi{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:12px;font-size:15px}
 .rev{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft,#7a6f60);margin:0 0 2px}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -219,7 +216,7 @@ window.D20 = (() => {
 
 <main class="band">
   <header>
-    <div class="rev" title="Numero della revisione dell'app">Revisione 117</div><div class="top"><h1>Il tavolo del Master</h1><button class="mbtn" id="mbtn" type="button">Master</button></div>
+    <div class="rev" title="Numero della revisione dell'app">Revisione 118</div><div class="top"><h1>Il tavolo del Master</h1><button class="mbtn" id="mbtn" type="button">Master</button></div>
     <p>Scegli l'edizione che giochi stasera: si apre la sua sala, con gruppo, generatore di incontri e bestiario. Dalla sala torni qui con «← Menu».</p>
   </header>
 
@@ -316,9 +313,12 @@ window.D20 = (() => {
   <p class="err" id="pwerr" aria-live="polite"></p>
   <div class="row"><button class="pri" type="submit">Entra</button><button type="button" id="mclose">Annulla</button></div></form></div>
 <div class="toast" id="toast"></div>
-<div id="login" class="login" hidden><div class="lbox">
+<div id="login" class="login" hidden><style>.login{position:fixed;top:0;left:0;right:0;bottom:0;inset:0;z-index:999;background:#171513;color:#ece4d6;display:flex;align-items:center;justify-content:center;padding:24px}.login[hidden]{display:none}
+.lbox{max-width:420px;text-align:center}.lbox h1{font-size:30px;margin:12px 0 8px}.lbox p{color:#a99f8f;line-height:1.5}.lbox button{min-height:48px;padding:0 22px;border-radius:10px;border:0;background:#f08a4b;color:#1b130d;font-weight:700;font-size:17px;cursor:pointer}
+.lbox .err{color:#f08a4b;min-height:1.4em}.chi{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:12px;font-size:15px}
+</style><div class="lbox">
   <svg viewBox="0 0 120 120" width="88" height="88" aria-hidden="true"><g fill="rgba(240,138,75,.15)" stroke="#f08a4b" stroke-width="3.5" stroke-linejoin="round"><path d="M60 8 L105 34 V86 L60 112 L15 86 V34 Z"/><path d="M60 30 L88 78 H32 Z"/></g><text x="60" y="69" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="20" fill="#f3e3c1">20</text></svg>
-  <div class="rev">Revisione 117</div><h1>Il tavolo del Master</h1><p id="lmsg">Accedi con il tuo account Google per vedere il gruppo e compilare la tua scheda.</p>
+  <div class="rev">Revisione 118</div><h1>Il tavolo del Master</h1><p id="lmsg">Accedi con il tuo account Google per vedere il gruppo e compilare la tua scheda.</p>
   <button type="button" class="pri" id="lgo">Accedi con Google</button>
   <form id="lpwf" hidden><label for="lpw" style="display:block;margin:6px 0">Password del gruppo</label><input id="lpw" type="password" autocomplete="current-password" required style="width:100%;min-height:46px;border-radius:10px;border:1px solid #3a342c;background:#221f1b;color:#ece4d6;padding:0 12px;font-size:17px;margin-bottom:12px">
   <button type="submit" class="pri">Entra</button> <button type="button" id="lout" style="background:none;border:1px solid #3a342c;color:#ece4d6">Cambia account</button></form>
