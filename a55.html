@@ -475,7 +475,7 @@ function render(){
   $('#mbtn').textContent = S.master ? '← Menu · Master' : '← Menu';
   $('#mbtn').classList.toggle('on', S.master);
   const keep = {}, act = document.activeElement && document.activeElement.id;
-  for (const el of document.querySelectorAll('#work input[id]:not([type=file]), #work textarea[id]')) keep[el.id] = [el.value, el.selectionStart];
+  for (const el of document.querySelectorAll('#work input[id]:not([type=file]), #work textarea[id]')) { if (el.dataset.h !== undefined && el.id !== act) continue; keep[el.id] = [el.value, el.selectionStart]; }
   $('#work').innerHTML = S.view==='generatore' ? genView() : S.view==='bestiario' ? bestView() : S.view==='incontri' ? savedView() : S.view==='mostro' ? monsterView() : S.view==='immagini' ? bulkView() : S.view==='spellbook' ? spellView() : S.view==='incantesimo' ? spellPage() : S.view==='classi' ? cqClassi() : S.view==='prestigio' ? cqPrestigio() : S.view==='epici' ? cqEpici() : S.view==='mxnew' ? (ED() ? mxForm(null) : bestView()) : S.view==='pg' ? pgListView() : S.view==='pgscheda' ? pgSheetView() : groupView();
   for (const [id,[v,p]] of Object.entries(keep)) { const el = document.getElementById(id); if (el && el.type!=='number') { el.value = v; } }
   if (act) { const el = document.getElementById(act); if (el) { el.focus(); try { if (keep[act]) el.setSelectionRange(keep[act][1], keep[act][1]); } catch(_){} } }
@@ -2182,7 +2182,7 @@ fetch('mostri55.json', {cache: 'no-cache'}).then(r => r.json()).then(d => { ST =
     const [db, user] = await Promise.all([avvUse(claude.use('db')), claude.use('user')]);
     if (!db) return;
     S.db = db; S.canWrite = !!(user && (user.isOwner() || user.canEdit()));
-    db.doc('e55stato/gruppo').onSnapshot(s => { if (s.exists && s.data().eroi && !s.metadata.hasPendingWrites) { S.eroi = JSON.parse(JSON.stringify(s.data().eroi)); render(); } }, e => console.error(e));
+    db.doc('e55stato/gruppo').onSnapshot(s => { if (s.exists && s.data().eroi && !(s.metadata && s.metadata.hasPendingWrites)) { S.eroi = JSON.parse(JSON.stringify(s.data().eroi)); render(); } }, e => console.error(e));
     if (S.view === 'mostro') loadImg(S.mid);
     mxListen(db); cqListen(db);
     db.collection('e55schede').onSnapshot(s => { const o = {}; for (const d of s.docs) o[d.id] = d.data(); S.schede = o; render(); }, e => console.error(e));
