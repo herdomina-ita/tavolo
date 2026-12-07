@@ -1506,7 +1506,7 @@ function drawAud(){
   if (V.master) {
     for (const [ch, nome] of CANALI) {
       const T = L.filter(x => (x.canale || 'musica') === ch), st = A.play && A.play[ch];
-      h += `<h4>${nome}: brani</h4>${T.length ? T.map(x => `<div class="vatr ${st && st.id === x.id && st.stato === 'play' ? 'on' : ''}"><button class="vbtn sm" data-v="aplay" data-id="${esc(x.id)}" aria-label="Fai partire ${esc(x.nome)}">▶</button><span class="nm" title="${esc(x.nome)}">${x.tipo === 'yt' ? '📺' : x.tipo === 'url' ? '📚' : '📁'} ${esc(x.nome)}${x.cr ? `<small class="muted" style="display:block;font-size:11px;white-space:normal">${esc(x.cr)}</small>` : ''}</span>
+      h += `<h4>${nome}: brani</h4>${T.length ? T.map(x => `<div class="vatr ${st && st.id === x.id && st.stato === 'play' ? 'on' : ''}">${st && st.id === x.id && st.stato === 'play' ? `<button class="vbtn sm on" data-v="astop" data-ch="${ch}" aria-label="Ferma ${esc(x.nome)}">⏹</button>` : `<button class="vbtn sm" data-v="aplay" data-id="${esc(x.id)}" aria-label="Fai partire ${esc(x.nome)}">▶</button>`}<span class="nm" title="${esc(x.nome)}">${x.tipo === 'yt' ? '📺' : x.tipo === 'url' ? '📚' : '📁'} ${esc(x.nome)}${x.cr ? `<small class="muted" style="display:block;font-size:11px;white-space:normal">${esc(x.cr)}</small>` : ''}</span>
         <button class="vbtn sm ${x.loop ? 'on' : ''}" data-v="aloop" data-id="${esc(x.id)}" aria-pressed="${!!x.loop}" title="Ripeti all'infinito">🔁</button><button class="vbtn sm" data-v="audel" data-id="${esc(x.id)}" style="color:var(--bad)" aria-label="Elimina ${esc(x.nome)}">${V.aDel === x.id ? 'Conferma' : '🗑'}</button></div>`).join('') : '<p class="muted" style="margin:0;font-size:13px">Nessun brano.</p>'}`;
     }
     const gia = new Set(L.map(x => x.src));
