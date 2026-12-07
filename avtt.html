@@ -626,10 +626,31 @@ async function scegliAvv(ed){
   let l = [];
   try { const s = await V.db.doc('avventure/' + ed).get(); l = (s.exists && Array.isArray(s.data().lista)) ? s.data().lista : []; } catch (e) { console.error(e); }
   if (!l.some(x => x.id === 'base')) l.unshift({id: 'base', nome: 'Avventura principale'});
-  $('#vroot').innerHTML = `<div class="vstart"><div class="vrow" style="justify-content:space-between"><h1 style="flex:1">${esc(EDN[ed])}</h1><button class="vbtn" data-v="edback" style="flex:0 0 auto">← Edizioni</button></div>
-    <p class="muted">Scegli l'avventura: ogni avventura ha le sue scene, i suoi token e le schede dei suoi eroi. Le avventure si creano nella Sala d'Armi.</p>
-    <div class="vgrid">${l.map(x => `<button class="vcard" data-v="avv" data-ed="${ed}" data-id="${esc(x.id)}" data-nome="${esc(x.nome)}">${esc(x.nome)}</button>`).join('')}</div></div>`;
+  V.avvL = l; V.avvEdS = null; V.avvDelS = null; V.avvEdN = ed; drawAvvList();
 }
+function drawAvvList(){
+  const ed = V.avvEdN, l = V.avvL || [], M = V.master;
+  $('#vroot').innerHTML = `<div class="vstart"><div class="vrow" style="justify-content:space-between"><h1 style="flex:1">${esc(EDN[ed])}</h1><button class="vbtn" data-v="edback" style="flex:0 0 auto">← Edizioni</button></div>
+    <p class="muted">Scegli l'avventura: ogni avventura ha le sue scene, i suoi token e le schede dei suoi eroi (le stesse della Sala d'Armi).</p>
+    <div class="vgrid">${l.map(x => V.avvEdS === x.id
+      ? `<form class="vcard vavf" data-avvf="${esc(x.id)}"><label for="vavn-${esc(x.id)}" class="muted" style="font-size:13px">Nome dell'avventura</label><input id="vavn-${esc(x.id)}" value="${esc(x.nome)}" maxlength="80" required><div class="vrow"><button type="submit" class="vbtn sm pri">Salva</button><button type="button" class="vbtn sm" data-v="avvann">Annulla</button></div></form>`
+      : `<div class="vavc"><button class="vcard" data-v="avv" data-ed="${ed}" data-id="${esc(x.id)}" data-nome="${esc(x.nome)}" style="width:100%">${esc(x.nome)}</button>${M ? `<div class="vrow" style="margin-top:6px"><button class="vbtn sm" data-v="avvren" data-id="${esc(x.id)}">✎ Rinomina</button>${x.id !== 'base' ? `<button class="vbtn sm" data-v="avvdel" data-id="${esc(x.id)}" style="color:var(--bad)">${V.avvDelS === x.id ? 'Conferma elimina' : '🗑 Elimina'}</button>` : ''}</div>` : ''}</div>`).join('')}
+    ${M ? (V.avvEdS === 'nuova'
+      ? `<form class="vcard vavf" data-avvf="nuova"><label for="vavn-nuova" class="muted" style="font-size:13px">Nome della nuova avventura</label><input id="vavn-nuova" maxlength="80" required placeholder="Es. La Luce di Valcenere"><div class="vrow"><button type="submit" class="vbtn sm pri">Crea</button><button type="button" class="vbtn sm" data-v="avvann">Annulla</button></div></form>`
+      : `<button class="vcard" data-v="avvnew" style="border-style:dashed;color:var(--acc);font-size:18px">＋ Nuova avventura</button>`) : ''}</div>
+    ${V.avvDelS ? '<p class="muted" style="font-size:13px">Eliminando l\'avventura sparisce il pulsante: scene, gruppo e schede restano salvati ma non si vedono più.</p>' : ''}
+    ${M ? '' : '<p class="muted" style="font-size:13px">Solo il Master può creare e rinominare le avventure.</p>'}</div>`;
+  const f = document.querySelector('.vavf input'); if (f) { f.focus(); f.select(); }
+}
+async function salvaAvvList(){
+  try { await V.db.doc('avventure/' + V.avvEdN).set({lista: V.avvL.map(x => ({id: x.id, nome: x.nome}))}); } catch (e) { console.error(e); toast(errMsg(e)); }
+}
+document.addEventListener('submit', async e => {
+  const f = e.target.closest && e.target.closest('[data-avvf]'); if (!f || !V.master) return; e.preventDefault();
+  const k = f.dataset.avvf, nome = (f.querySelector('input').value || '').trim().slice(0, 80); if (!nome) return;
+  if (k === 'nuova') V.avvL.push({id: 'a' + Date.now().toString(36), nome}); else { const x = V.avvL.find(y => y.id === k); if (x) x.nome = nome; }
+  V.avvEdS = null; drawAvvList(); await salvaAvvList(); toast(k === 'nuova' ? 'Avventura creata' : 'Nome salvato');
+});
 function entra(k){
   V.ed = k.ed; V.avv = k.avv; V.avvNome = k.nome || ''; V.K = k.ed + '_' + k.avv;
   ss.set('vtt-k', JSON.stringify(k));
@@ -1935,6 +1956,10 @@ document.addEventListener('click', async e => {
   const hpIn = v === 'hp' ? Number(($('#vhpv') || {}).value) : 0;
   { const ae = document.activeElement, pn = $('#vtpane'); if (ae && pn && pn.contains(ae) && ae !== b && ae.blur) ae.blur(); }
   if (v === 'menu') return vaiMenu();
+  if (v === 'avvren' && V.master) { V.avvEdS = b.dataset.id; V.avvDelS = null; drawAvvList(); return; }
+  if (v === 'avvnew' && V.master) { V.avvEdS = 'nuova'; V.avvDelS = null; drawAvvList(); return; }
+  if (v === 'avvann') { V.avvEdS = null; drawAvvList(); return; }
+  if (v === 'avvdel' && V.master) { const id = b.dataset.id; if (V.avvDelS !== id) { V.avvDelS = id; drawAvvList(); return; } V.avvDelS = null; V.avvL = V.avvL.filter(x => x.id !== id); drawAvvList(); await salvaAvvList(); toast('Avventura eliminata'); return; }
   if (v === 'invita') { invita(); return; }
   if (v === 'effnew') { effDialog(); return; }
   if (v === 'dispapri') { V.dispEd = null; dispDialog(); return; }
