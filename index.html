@@ -102,10 +102,16 @@ window.TAVOLO = (() => {
     get: () => r.get().then(wd),
     onSnapshot: (f, err) => r.onSnapshot(s => f(wd(s)), err) }; };
   const db = { doc, collection: c => ({ doc: id => doc(c + '/' + id), onSnapshot: (f, err) => fdb.collection(c).onSnapshot(q => f(wq(q)), err), get: () => fdb.collection(c).get().then(wq) }) };
-  const isM = u => !!(u && u.email && u.email.toLowerCase() === MASTER);
+  // Master: il proprietario (per email) oppure un accesso Master creato da lui (documento comaster/<uid>)
+  let CM = false;
+  const isOwn = u => !!(u && u.email && u.email.toLowerCase() === MASTER);
+  const isM = u => isOwn(u) || (CM && !!u);
+  const DOM = '@ospiti.tavolo-del-master.it';
   let pronto; const utente = new Promise(r => pronto = r);
   const membro = async u => {
-    if (isM(u)) return true;
+    if (isOwn(u)) return true;
+    try { const c = await fdb.doc('comaster/' + u.uid).get(); if (c.exists) { CM = true; return true; } } catch (e) { console.error(e); }
+    if (u.email && u.email.endsWith(DOM)) return false;
     try { const d = await fdb.doc('membri/' + u.uid).get(); return d.exists; } catch (e) { console.error(e); return false; }
   };
   const entra = u => { try { if (isM(u)) sessionStorage.setItem('tavolo-master', '1'); else sessionStorage.removeItem('tavolo-master'); } catch (_) {} pronto(u); window.dispatchEvent(new CustomEvent('tavolo-auth', {detail: u})); };
@@ -122,7 +128,20 @@ window.TAVOLO = (() => {
   };
   window.claude = { use: async n => { const u = await utente; return n === 'db' ? db : n === 'user' ? { isOwner: () => isM(u), canEdit: () => isM(u), can: () => isM(u), id: async () => u.uid, me: async () => ({id: u.uid, name: u.displayName || ''}) } : null; } };
   const accedi = async () => { const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({prompt: 'select_account'}); try { await auth.signInWithPopup(p); } catch (e) { if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) await auth.signInWithRedirect(p); else throw e; } };
-  return {ok: true, auth, accedi, password, esci: () => auth.signOut().then(() => { try { sessionStorage.clear(); } catch (_) {} location.reload(); }), isM, master: MASTER, email: () => (auth.currentUser && auth.currentUser.email) || ''};
+  const slug = n => String(n || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9._-]+/g, '');
+  const accediNome = async (nome, pw) => { const n = slug(nome); if (!n) { const x = new Error('nome'); x.code = 'nome'; throw x; } await auth.signInWithEmailAndPassword(n + DOM, pw); };
+  // il proprietario crea un accesso Master con un'app secondaria, così non perde il proprio accesso
+  const creaMaster = async (nome, pw) => {
+    if (!isOwn(auth.currentUser)) throw new Error('solo il proprietario');
+    const n = slug(nome); if (!n) { const x = new Error('nome'); x.code = 'nome'; throw x; }
+    const app2 = firebase.apps.find(a => a.name === 'crea') || firebase.initializeApp({"apiKey": "AIzaSyCvLT1urM5S8Q78ifllzFRJ37DST02wQOs", "authDomain": "tavolo-del-master.firebaseapp.com", "projectId": "tavolo-del-master", "storageBucket": "tavolo-del-master.firebasestorage.app", "messagingSenderId": "969908519696", "appId": "1:969908519696:web:04c771a8d4867bd84f9b95"}, 'crea');
+    const cr = await app2.auth().createUserWithEmailAndPassword(n + DOM, pw);
+    await fdb.doc('comaster/' + cr.user.uid).set({nome: String(nome).trim(), utente: n, quando: Date.now(), da: auth.currentUser.email});
+    await app2.auth().signOut(); return n;
+  };
+  const listaMaster = async () => (await fdb.collection('comaster').get()).docs.map(d => ({uid: d.id, ...d.data()}));
+  const togliMaster = uid => fdb.doc('comaster/' + uid).delete();
+  return {ok: true, auth, accedi, accediNome, creaMaster, listaMaster, togliMaster, isOwn: () => isOwn(auth.currentUser), slug, password, esci: () => auth.signOut().then(() => { try { sessionStorage.clear(); } catch (_) {} location.reload(); }), isM, master: MASTER, email: () => (auth.currentUser && auth.currentUser.email) || ''};
 })();
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.error(e)));
 </script>
@@ -216,7 +235,7 @@ window.D20 = (() => {
 
 <main class="band">
   <header>
-    <div class="rev" title="Numero della revisione dell'app">Revisione 118</div><div class="top"><h1>Il tavolo del Master</h1><button class="mbtn" id="mbtn" type="button">Master</button></div>
+    <div class="rev" title="Numero della revisione dell'app">Revisione 119</div><div class="top"><h1>Il tavolo del Master</h1><button class="mbtn" id="mbtn" type="button">Master</button></div>
     <p>Scegli l'edizione che giochi stasera: si apre la sua sala, con gruppo, generatore di incontri e bestiario. Dalla sala torni qui con «← Menu».</p>
   </header>
 
@@ -318,8 +337,12 @@ window.D20 = (() => {
 .lbox .err{color:#f08a4b;min-height:1.4em}.chi{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:12px;font-size:15px}
 </style><div class="lbox">
   <svg viewBox="0 0 120 120" width="88" height="88" aria-hidden="true"><g fill="rgba(240,138,75,.15)" stroke="#f08a4b" stroke-width="3.5" stroke-linejoin="round"><path d="M60 8 L105 34 V86 L60 112 L15 86 V34 Z"/><path d="M60 30 L88 78 H32 Z"/></g><text x="60" y="69" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="20" fill="#f3e3c1">20</text></svg>
-  <div class="rev">Revisione 118</div><h1>Il tavolo del Master</h1><p id="lmsg">Accedi con il tuo account Google per vedere il gruppo e compilare la tua scheda.</p>
+  <div class="rev">Revisione 119</div><h1>Il tavolo del Master</h1><p id="lmsg">Accedi con il tuo account Google per vedere il gruppo e compilare la tua scheda.</p>
   <button type="button" class="pri" id="lgo">Accedi con Google</button>
+  <p style="margin:14px 0 0"><button type="button" id="lnu" style="background:none;border:0;color:#f08a4b;text-decoration:underline;min-height:40px;font-weight:400;font-size:15px;padding:0 6px">Ho un accesso Master con nome utente</button></p>
+  <form id="lnf" hidden style="text-align:left;margin-top:10px"><label for="lnn" style="display:block;margin:6px 0">Nome utente</label><input id="lnn" autocomplete="username" autocapitalize="none" spellcheck="false" required style="width:100%;min-height:46px;border-radius:10px;border:1px solid #3a342c;background:#221f1b;color:#ece4d6;padding:0 12px;font-size:17px;margin-bottom:10px">
+  <label for="lnp" style="display:block;margin:6px 0">Password</label><input id="lnp" type="password" autocomplete="current-password" required style="width:100%;min-height:46px;border-radius:10px;border:1px solid #3a342c;background:#221f1b;color:#ece4d6;padding:0 12px;font-size:17px;margin-bottom:12px">
+  <button type="submit" class="pri" style="width:100%">Entra come Master</button></form>
   <form id="lpwf" hidden><label for="lpw" style="display:block;margin:6px 0">Password del gruppo</label><input id="lpw" type="password" autocomplete="current-password" required style="width:100%;min-height:46px;border-radius:10px;border:1px solid #3a342c;background:#221f1b;color:#ece4d6;padding:0 12px;font-size:17px;margin-bottom:12px">
   <button type="submit" class="pri">Entra</button> <button type="button" id="lout" style="background:none;border:1px solid #3a342c;color:#ece4d6">Cambia account</button></form>
   <p class="err" id="lerr" aria-live="polite"></p></div></div>
@@ -334,7 +357,7 @@ window.D20 = (() => {
     if (!u) { document.getElementById('lgo').hidden = false; document.getElementById('lpwf').hidden = true; show('Accedi con il tuo account Google per vedere il gruppo e compilare la tua scheda.'); return; }
     L.hidden = true;
     const st = document.getElementById('stato');
-    if (st && !document.getElementById('chi')) { const d = document.createElement('div'); d.className = 'chi'; d.id = 'chi'; d.innerHTML = '<span></span><button type="button" class="mbtn" id="esci">Esci</button>'; d.querySelector('span').textContent = 'Accesso: ' + (u.email || u.displayName || 'utente') + (T.isM(u) ? ' · Master' : ''); st.after(d); document.getElementById('esci').addEventListener('click', () => T.esci()); }
+    if (st && !document.getElementById('chi')) { const d = document.createElement('div'); d.className = 'chi'; d.id = 'chi'; d.innerHTML = '<span></span><button type="button" class="mbtn" id="esci">Esci</button>'; d.querySelector('span').textContent = 'Accesso: ' + ((u.email || '').endsWith('@ospiti.tavolo-del-master.it') ? u.email.split('@')[0] : (u.email || u.displayName || 'utente')) + (T.isM(u) ? ' · Master' : ''); st.after(d); document.getElementById('esci').addEventListener('click', () => T.esci()); }
   });
   window.addEventListener('tavolo-pw', e => {
     const u = e.detail; show('Ciao ' + (u.displayName || u.email || '') + '! Per entrare scrivi la password del gruppo: te la dà il Master. Serve solo la prima volta.');
@@ -346,6 +369,37 @@ window.D20 = (() => {
     catch (err) { el.textContent = err.code === 'sbagliata' ? 'Password sbagliata.' : 'Non riesco a controllare la password: verifica la connessione e riprova.'; document.getElementById('lpw').select(); }
   });
   document.getElementById('lout').addEventListener('click', () => T.esci());
+  document.getElementById('lnu').addEventListener('click', () => { const f = document.getElementById('lnf'); f.hidden = !f.hidden; if (!f.hidden) document.getElementById('lnn').focus(); });
+  document.getElementById('lnf').addEventListener('submit', async e => {
+    e.preventDefault(); const el = document.getElementById('lerr'); el.textContent = '';
+    try { await T.accediNome(document.getElementById('lnn').value, document.getElementById('lnp').value); }
+    catch (err) { const c = (err && err.code) || ''; el.textContent = c === 'auth/operation-not-allowed' ? 'L’accesso con nome utente non è ancora attivo in Firebase: chiedi al Master.' : (c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-login-credentials' || c === 'nome') ? 'Nome utente o password sbagliati.' : c === 'auth/too-many-requests' ? 'Troppi tentativi: aspetta qualche minuto.' : 'Accesso non riuscito: ' + (c || 'riprova'); document.getElementById('lnp').select(); }
+  });
+  // il proprietario gestisce gli accessi Master
+  const gestisci = async () => {
+    let D = document.getElementById('cmdlg'); if (D) D.remove();
+    D = document.createElement('div'); D.id = 'cmdlg'; D.className = 'login'; D.style.background = 'rgba(0,0,0,.65)';
+    D.innerHTML = '<div class="lbox" role="dialog" aria-modal="true" aria-labelledby="cmt" style="background:#1f1c18;border:1px solid #3a342c;border-radius:16px;padding:22px;text-align:left;max-width:460px;width:100%;max-height:90vh;overflow:auto"><h1 id="cmt" style="font-size:24px;margin:0 0 6px">Accessi Master</h1><p style="margin:0 0 12px;font-size:14px">Chi entra con questi accessi ha i tuoi stessi poteri, Diari segreti compresi: può anche modificare o cancellare i dati. Non può creare altri accessi.</p><div id="cml"><p>Carico…</p></div><h2 style="font-size:17px;margin:16px 0 6px;color:#f3e3c1">Nuovo accesso</h2><form id="cmf"><label for="cmn" style="display:block;margin:4px 0">Nome utente</label><input id="cmn" required autocapitalize="none" spellcheck="false" style="width:100%;min-height:44px;border-radius:10px;border:1px solid #3a342c;background:#221f1b;color:#ece4d6;padding:0 12px;font-size:16px;margin-bottom:8px"><label for="cmp" style="display:block;margin:4px 0">Password (almeno 6 caratteri)</label><input id="cmp" required minlength="6" autocomplete="new-password" style="width:100%;min-height:44px;border-radius:10px;border:1px solid #3a342c;background:#221f1b;color:#ece4d6;padding:0 12px;font-size:16px;margin-bottom:12px"><button type="submit">＋ Crea accesso</button> <button type="button" id="cmx" style="background:none;border:1px solid #3a342c;color:#ece4d6">Chiudi</button></form><p class="err" id="cme" aria-live="polite"></p></div>';
+    document.documentElement.appendChild(D);
+    const err = m => { document.getElementById('cme').textContent = m; };
+    const lista = async () => {
+      const L2 = document.getElementById('cml');
+      try { const a = await T.listaMaster(); L2.innerHTML = a.length ? '' : '<p style="font-size:14px">Nessun accesso Master creato.</p>';
+        a.sort((x, y) => (x.quando || 0) - (y.quando || 0)).forEach(x => { const r = document.createElement('div'); r.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #3a342c'; r.innerHTML = '<span style="flex:1"><b></b><br><small style="color:#a99f8f"></small></span><button type="button" style="background:none;border:1px solid #6b2a24;color:#f0a090;min-height:40px;font-size:14px;padding:0 12px">Togli</button>'; r.querySelector('b').textContent = x.nome || x.utente; r.querySelector('small').textContent = 'utente: ' + x.utente + ' · creato il ' + new Date(x.quando || 0).toLocaleDateString('it-IT'); const b = r.querySelector('button'); b.addEventListener('click', async () => { if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Conferma'; return; } try { await T.togliMaster(x.uid); lista(); } catch (e) { err('Non riesco a togliere l’accesso: ' + ((e && e.code) || 'riprova')); } }); L2.appendChild(r); });
+      } catch (e) { console.error(e); L2.innerHTML = '<p style="font-size:14px;color:#f08a4b">Non riesco a leggere gli accessi: hai incollato le nuove regole in Firebase?</p>'; }
+    };
+    lista();
+    document.getElementById('cmx').addEventListener('click', () => D.remove());
+    D.addEventListener('keydown', e => { if (e.key === 'Escape') D.remove(); });
+    document.getElementById('cmf').addEventListener('submit', async e => {
+      e.preventDefault(); err('');
+      const n = document.getElementById('cmn').value, pw = document.getElementById('cmp').value;
+      try { const u = await T.creaMaster(n, pw); document.getElementById('cmn').value = ''; document.getElementById('cmp').value = ''; err('Creato! Nome utente: ' + u + ' · password: quella che hai scritto. Si entra con «Ho un accesso Master con nome utente».'); lista(); }
+      catch (x) { const c = (x && x.code) || ''; err(c === 'auth/operation-not-allowed' ? 'Prima attiva «Email/password» in Firebase › Authentication › Sign-in method.' : c === 'auth/email-already-in-use' ? 'Questo nome utente esiste già: scegline un altro.' : c === 'auth/weak-password' ? 'La password deve avere almeno 6 caratteri.' : c === 'nome' ? 'Scrivi un nome utente (lettere e numeri).' : c === 'permission-denied' ? 'Firebase non mi lascia salvare: incolla le nuove regole del database.' : 'Non riesco a creare l’accesso: ' + (c || 'riprova')); }
+    });
+    document.getElementById('cmn').focus();
+  };
+  window.addEventListener('tavolo-auth', e => { const u = e.detail; if (!u || !T.isOwn()) return; const c = document.getElementById('chi'); if (c && !document.getElementById('cmbtn')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'mbtn'; b.id = 'cmbtn'; b.textContent = '👥 Accessi Master'; b.addEventListener('click', gestisci); c.appendChild(b); } });
   document.getElementById('lgo').addEventListener('click', async () => {
     document.getElementById('lerr').textContent = '';
     try { await T.accedi(); } catch (e) { console.error(e); document.getElementById('lerr').textContent = e && e.code === 'auth/unauthorized-domain' ? 'Questo indirizzo non è autorizzato in Firebase (Authentication › domini autorizzati).' : 'Accesso non riuscito: ' + ((e && e.code) || 'riprova'); }
