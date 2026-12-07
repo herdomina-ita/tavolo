@@ -112,6 +112,7 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 .vtiri{margin:8px 0 10px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--pan2)}.vtiri summary{cursor:pointer;font-weight:700;color:var(--gold);padding:4px 0}
 .vtl{font-size:12px;color:var(--soft);text-transform:uppercase;letter-spacing:.08em;margin:8px 0 4px}.vtg{display:flex;flex-wrap:wrap;gap:5px}
 .vtb{flex-direction:column;align-items:flex-start;gap:0;min-height:44px;padding:4px 10px;line-height:1.15;white-space:normal;text-align:left;max-width:100%}.vtb small{font-size:11px;color:var(--soft)}
+.vtx{position:absolute;left:calc(-11px * var(--iz,1));top:calc(-11px * var(--iz,1));width:calc(24px * var(--iz,1));height:calc(24px * var(--iz,1));border-radius:50%;background:#b8322a;color:#fff;font-size:calc(13px * var(--iz,1));font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.6);z-index:4;line-height:1}.vtx:hover{background:#d8443a}
 .vcico.cl{pointer-events:auto;cursor:pointer}.vcico.cl:hover{transform:scale(1.15)}
 .vcghost{position:fixed;z-index:70;pointer-events:none;margin:-25px 0 0 -25px}
 .vtok.cdrop{outline:3px solid var(--acc);outline-offset:3px}
@@ -159,7 +160,19 @@ const EDN = {'35': 'D&D 3.5', '5': 'D&D 5 (2014)', '55': 'D&D 5.5 (2024)'};
 const COLORI = ['#d9b25a', '#e2604a', '#5f9fe0', '#7fbf6a', '#b67ae0', '#e08a3c', '#e0e0e0', '#3cc0b0'];
 const rid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const V = {db: null, master: false, uid: '', nomeU: '', ed: '', avv: '', avvNome: '', K: '', main: null, sid: '', view: '', sc: null, pv: {}, pg: {}, imgs: {}, cam: {x: 0, y: 0, z: 1}, tool: 'muovi', sel: '', fogMode: 1, brush: 1, tab: 'token', side: innerWidth > 760, unsub: [], scUnsub: null, fitted: '', meas: null, drag: null, seenRoll: Date.now(), monQ: ''};
-function toast(m){ const t = $('#vtoast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.k); toast.k = setTimeout(() => t.classList.remove('on'), 2600); }
+function eliminaTok(id){
+  const sc = V.sc, t = sc && sc.tok[id]; if (!t || !V.master) return;
+  const nm = tokNome(t); V.undoTok = {id, t: JSON.parse(JSON.stringify(t)), sid: V.sid};
+  delete sc.tok[id]; if (V.sel === id) V.sel = ''; V.delAsk = null; saveSc(); drawTok(); drawSide(true);
+  const el = $('#vtoast'); el.innerHTML = `${esc(nm)} eliminato. <button type="button" class="vbtn sm" style="margin-left:8px;min-height:32px">↶ Annulla</button>`; el.classList.add('on'); el.style.pointerEvents = 'auto';
+  el.querySelector('button').addEventListener('click', ripristinaTok);
+  clearTimeout(toast.k); toast.k = setTimeout(() => { el.classList.remove('on'); el.style.pointerEvents = ''; }, 6000);
+}
+function ripristinaTok(){
+  const u = V.undoTok; if (!u || !V.sc || u.sid !== V.sid || !V.master) return; V.undoTok = null;
+  V.sc.tok[u.id] = u.t; V.sel = u.id; saveSc(); drawTok(); drawSide(true); toast(tokNome(u.t) + ' è tornato sulla mappa.');
+}
+function toast(m){ $('#vtoast').style.pointerEvents = ''; const t = $('#vtoast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.k); toast.k = setTimeout(() => t.classList.remove('on'), 2600); }
 const errMsg = e => (e && (e.code === 'invalid_argument' || e.code === 'permission-denied')) ? 'Non hai i permessi per salvare questa modifica.' : 'Non sono riuscito a salvare: riprova.';
 
 // ---------- avvio
@@ -514,7 +527,7 @@ function drawTok(){
     const hp = tokHp(t), img = tokImg(t), nm = tokNome(t);
     const showHp = hp && hp.max && (V.master || hp.pg || t.owner === V.uid);
     const pct = hp && hp.max ? Math.max(0, Math.min(100, hp.cur / hp.max * 100)) : 0;
-    out.push(`<div class="vtok${t.hid ? ' hid' : ''}${V.sel === id ? ' sel' : ''}${turno === id ? ' turn' : ''}" data-tok="${esc(id)}" tabindex="0" role="button" aria-label="${esc(nm)}${showHp ? `, punti ferita ${hp.cur} su ${hp.max}` : ''}" style="--tc:${esc(t.col || '#d9b25a')};left:${G.ox + p.x * G.s + 3}px;top:${G.oy + p.y * G.s + 3}px;width:${n * G.s - 6}px;height:${n * G.s - 6}px;font-size:${Math.max(10, n * G.s * 0.32)}px;${img ? `background-image:url('${img}')` : ''}">${img ? '' : esc(nm.trim().slice(0, 2).toUpperCase())}${showHp ? `<span class="hp"><i style="width:${pct}%;background:${pct > 50 ? '#5fbf4f' : pct > 25 ? '#e0b43c' : '#e2604a'}"></i></span>` : ''}${!t.pg && hp && hp.max && hp.cur <= 10 && hp.cur < hp.max ? `<span class="vblood" title="Gravemente ferito" style="--bs:${Math.max(14, Math.min(30, (n * G.s - 6) * 0.34))}px"><svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 1.5C9 8 3 13.5 3 20.5a9 9 0 0 0 18 0C21 13.5 15 8 12 1.5Z" fill="#c4161c" stroke="#3a0406" stroke-width="1.6"/><path d="M7.5 20.5a4.5 4.5 0 0 0 3 4.3" fill="none" stroke="#ff9a9a" stroke-width="1.8" stroke-linecap="round" opacity=".8"/></svg></span>` : ''}${condIcons({...t, __id: id}, n * G.s - 6)}${V.master && V.sel === id && V.tool === 'muovi' ? `<span class="vtrs" title="Trascina per cambiare la grandezza" aria-label="Grandezza del token">⤡</span>` : ''}${V.sc.nomi === false && !V.master ? '' : `<span class="lab">${esc(nm)}${showHp ? ` · ${hp.cur}/${hp.max}` : ''}</span>`}</div>`);
+    out.push(`<div class="vtok${t.hid ? ' hid' : ''}${V.sel === id ? ' sel' : ''}${turno === id ? ' turn' : ''}" data-tok="${esc(id)}" tabindex="0" role="button" aria-label="${esc(nm)}${showHp ? `, punti ferita ${hp.cur} su ${hp.max}` : ''}" style="--tc:${esc(t.col || '#d9b25a')};left:${G.ox + p.x * G.s + 3}px;top:${G.oy + p.y * G.s + 3}px;width:${n * G.s - 6}px;height:${n * G.s - 6}px;font-size:${Math.max(10, n * G.s * 0.32)}px;${img ? `background-image:url('${img}')` : ''}">${img ? '' : esc(nm.trim().slice(0, 2).toUpperCase())}${showHp ? `<span class="hp"><i style="width:${pct}%;background:${pct > 50 ? '#5fbf4f' : pct > 25 ? '#e0b43c' : '#e2604a'}"></i></span>` : ''}${V.master && V.sel === id && !(V.drag && V.drag.id === id) ? `<span class="vtx" data-v="xtok" role="button" aria-label="Elimina ${esc(nm)}" title="Elimina (Canc)">✕</span>` : ''}${!(V.master && V.sel === id) && !t.pg && hp && hp.max && hp.cur <= 10 && hp.cur < hp.max ? `<span class="vblood" title="Gravemente ferito" style="--bs:${Math.max(14, Math.min(30, (n * G.s - 6) * 0.34))}px"><svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 1.5C9 8 3 13.5 3 20.5a9 9 0 0 0 18 0C21 13.5 15 8 12 1.5Z" fill="#c4161c" stroke="#3a0406" stroke-width="1.6"/><path d="M7.5 20.5a4.5 4.5 0 0 0 3 4.3" fill="none" stroke="#ff9a9a" stroke-width="1.8" stroke-linecap="round" opacity=".8"/></svg></span>` : ''}${condIcons({...t, __id: id}, n * G.s - 6)}${V.master && V.sel === id && V.tool === 'muovi' ? `<span class="vtrs" title="Trascina per cambiare la grandezza" aria-label="Grandezza del token">⤡</span>` : ''}${V.sc.nomi === false && !V.master ? '' : `<span class="lab">${esc(nm)}${showHp ? ` · ${hp.cur}/${hp.max}` : ''}</span>`}</div>`);
     if (V.master && V.cpop && V.cpop.id === id) { const c = condInfo(V.cpop.c); out.push(`<button class="vtelbtn vcpop" data-v="crem" style="left:${G.ox + (p.x + n / 2) * G.s}px;top:${G.oy + p.y * G.s - 6}px;border-color:${c[2]}">${c[1]} ✕ Rimuovi condizione «${esc(c[0])}»</button>`); }
     else if (V.master && (t.el || !t.pg) && V.sel === id && !V.trs && !(V.drag && V.drag.id === id)) out.push(`<button class="vtelbtn" data-v="hid" style="left:${G.ox + (p.x + n / 2) * G.s}px;top:${G.oy + p.y * G.s - 6}px">${t.hid ? '👁 Rendi visibile' : '🙈 Rendi invisibile'}</button>`);
   }
@@ -588,7 +601,7 @@ function bindStage(){
   const st = $('#vtstage'), P = new Map(); let pinch = null, act = null;
   st.addEventListener('wheel', e => { e.preventDefault(); const r = st.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top); }, {passive: false});
   st.addEventListener('pointerdown', e => {
-    if (e.target.closest('.vzoom, .vbanner, .vtelbtn, .vcico.cl, .vcpop, .vtadel')) return;
+    if (e.target.closest('.vzoom, .vbanner, .vtelbtn, .vcico.cl, .vcpop, .vtadel, .vtx')) return;
     if (e.button !== 2 && !V.drag && V.pthOn && V.pthOn.size) { V.pthOff = V.pthOff || new Set(); for (const k of V.pthOn) V.pthOff.add(k); V.pthOn.clear(); drawAree(); }
     if (V.cpop) { V.cpop = null; drawTok(); }
     if (P.size === 0 && d3hit(e.clientX, e.clientY)) { e.preventDefault(); return; }
@@ -1552,6 +1565,7 @@ document.addEventListener('click', async e => {
   if (v === 'menu') return vaiMenu();
   if (v === 'invita') { invita(); return; }
   if (v === 'ebar') { V.ebar = !V.ebar; const bar = $('#vtebar'); if (bar) bar.hidden = !V.ebar; b.classList.toggle('on', V.ebar); b.setAttribute('aria-expanded', V.ebar); if (V.ebar) toast('Trascina un elemento sulla mappa: entra nascosto ai giocatori.'); return; }
+  if (v === 'xtok') { if (V.sel) eliminaTok(V.sel); return; }
   if (v === 'ashape') { V.aShape = b.dataset.f; drawSub(); return; }
   if (v === 'adel') { const id = b.dataset.id; if (b.dataset.dove === 'sc' && V.master) { V.sc.aree = (V.sc.aree || []).filter(x => x.id !== id); saveSc(); } else await togliMie('aree', x => x.id === id); drawAree(); return; }
   if (v === 'aclr') { await togliMie('aree', () => true); drawAree(); toast('Le tue aree sono state tolte.'); return; }
@@ -1704,6 +1718,11 @@ document.addEventListener('change', async e => {
   if (el.dataset.v === 'brush') { V.brush = Number(el.value) || 1; return; }
 });
 document.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.g === 'op' && V.sc) { V.sc.grid.op = Number(el.value); drawWorld(); } });
+document.addEventListener('keydown', e => {
+  if (!$('#vroot') || (e.target.closest && e.target.closest('input,select,textarea,[contenteditable]'))) return;
+  if ((e.key === 'Delete' || e.key === 'Backspace') && V.master && V.sel && V.sc && V.sc.tok[V.sel] && !V.drag) { e.preventDefault(); eliminaTok(V.sel); }
+  else if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z') && V.undoTok) { e.preventDefault(); ripristinaTok(); }
+});
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && V.sel && !(e.target.closest && e.target.closest('input,select,textarea'))) { V.sel = ''; drawTok(); drawSide(); } });
 }
 </script>
