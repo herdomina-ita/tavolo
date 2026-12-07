@@ -950,7 +950,7 @@ function pgSave(id){
   pgT[id] = setTimeout(() => {
     pgT[id] = null;
     const d = S.pg[id]; if (!S.db || !d) return;
-    try { const R = pgCalc(d), h = pgHero(d); d.riep = {eroe: (h && h.nome) || d.eroe || '', specie: d.specie || '', classe: R.cls.map(x => x.n + ' ' + x.lv).join(' / '), liv: R.L, pf: R.pf, pfAtt: d.pfAtt === '' || d.pfAtt == null ? R.pf : Number(d.pfAtt), ca: R.ca, pe: h ? h.pe : null, giocatore: d.giocatore || '', ed: PGD.ed, t: Date.now(), v: 2, tiri: {car: Object.fromEntries(PCARK.map(k => [k, R.md[k]])), ts: Object.fromEntries(PCARK.map(k => [k, R.md[k] + (R.ts.has(k) ? R.pb : 0)])), ini: R.ini, ab: R.sk.map(x => [x.n, x.v]), att: (d.armi || []).map(a => { const r = pgAttack(d, R, a); return [a.n || 'Arma', sgn(r.bonus), r.danni || '', '']; })}}; } catch (e) {}
+    try { const R = pgCalc(d), h = pgHero(d); d.riep = {eroe: (h && h.nome) || d.eroe || '', specie: d.specie || '', classe: R.cls.map(x => x.n + ' ' + x.lv).join(' / '), liv: R.L, pf: R.pf, pfAtt: d.pfAtt === '' || d.pfAtt == null ? R.pf : Number(d.pfAtt), ca: R.ca, pe: h ? h.pe : null, giocatore: d.giocatore || '', ed: PGD.ed, t: Date.now(), v: 3, vel: R.vel, tiri: {car: Object.fromEntries(PCARK.map(k => [k, R.md[k]])), ts: Object.fromEntries(PCARK.map(k => [k, R.md[k] + (R.ts.has(k) ? R.pb : 0)])), ini: R.ini, ab: R.sk.map(x => [x.n, x.v]), att: (d.armi || []).map(a => { const r = pgAttack(d, R, a); return [a.n || 'Arma', sgn(r.bonus), r.danni || '', '']; })}}; } catch (e) {}
     pgFly[id] = (pgFly[id] || 0) + 1;
     S.db.doc(PGC + '/' + id).set(JSON.parse(JSON.stringify(d))).then(() => { pgFly[id]--; pgEdit[id] = Date.now(); }).catch(e => { pgFly[id]--; console.error(e); toast(e && e.code === 'invalid_argument' ? 'Non puoi salvare questa scheda: chiedi al Master di invitarti come Editor' : 'Salvataggio non riuscito'); });
   }, 700);
@@ -1056,7 +1056,7 @@ function pgSheetView(){
   const id = S.pgId, d = S.pg[id];
   if (!d) return `<div class="card"><p class="empty">${S.pgLoaded ? 'Questa scheda non esiste più.' : 'Apro la scheda…'}</p><a class="btnl" href="#pg">← Schede personaggi</a></div>`;
   loadSP();
-  { const T = window.pgRiepT = window.pgRiepT || {}; if (pgCanEd(id) && (!d.riep || d.riep.v !== 2) && !pgBusy(id) && !T[id]) { T[id] = 1; pgSave(id); } }
+  { const T = window.pgRiepT = window.pgRiepT || {}; if (pgCanEd(id) && (!d.riep || d.riep.v !== 3) && !pgBusy(id) && !T[id]) { T[id] = 1; pgSave(id); } }
   const ed = pgCanEd(id), dis = ed ? '' : 'disabled', R = pgCalc(d), c = R.c, sp = R.sp, bg = R.bg, L = R.L;
   const clsTxt = R.cls.map(x => `${x.n} ${x.lv}`).join(' / ');
   const h = pgHero(d);
