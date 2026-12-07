@@ -861,6 +861,7 @@ function pgWeaponProf(d, w){
   return false;
 }
 function pgAttack(d, R, a){
+  if (a.cw) return pgCWAttack(d, R, a);
   const w = PGD.armi.find(x => x[0] === a.n);
   if (!w) return {bonus: Number(a.bonus) || 0, danni: a.danni || '', w: null};
   const dist = w[4][1] === 'd', leggera = w[4].includes('l'), due = w[4].includes('2');
@@ -1068,13 +1069,13 @@ function pgSheetView(){
     <p class="muted" style="font-size:14px">«Automatici»: talenti (Tempra Possente, Riflessi Fulminei, Volontà di Ferro), Grazia divina del paladino, fortuna halfling. «Magici»: oggetti come il mantello della resistenza. «Temporanei»: incantesimi attivi, come benedizione o preghiera.${sp && sp.t.some(x => /TS|tiri salvezza/i.test(x[1])) ? ' Bonus razziali solo in certe situazioni: vedi i tratti della razza.' : ''}</p></div>`;
   // attacchi
   const ats = (d.armi || []).map((a, i) => { const r = pgAttack(d, R, a);
-    return `<tr><td>${esc(a.n)}${r.w ? `<div class="muted" style="font-size:13px">critico ${esc(r.crit)} · ${esc(r.tipo)}</div>` : ''}</td><td><b>${esc(r.iter || sgn(r.bonus))}</b></td><td>${esc(r.danni)}</td>
-      <td>${r.w ? `<label class="row" style="gap:4px;margin:0"><input type="checkbox" data-pga="${i}" data-pid="${esc(id)}" ${r.prof ? 'checked' : ''} ${dis} aria-label="Competenza"> comp.</label>` : ''}</td>
+    return `<tr><td>${esc(a.n)}${r.w ? `<div class="muted" style="font-size:13px">critico ${esc(r.crit)} · ${esc(r.tipo)}</div>` : ''}${a.cw ? pgCWInfo(a) : ''}</td><td><b>${esc(r.iter || sgn(r.bonus))}</b></td><td>${esc(r.danni)}</td>
+      <td>${a.cw && ed ? `<button class="sm" data-cwact="edit" data-i="${i}" data-pid="${esc(id)}" aria-label="Modifica ${esc(a.n)}">✎</button>` : ''}${r.w ? `<label class="row" style="gap:4px;margin:0"><input type="checkbox" data-pga="${i}" data-pid="${esc(id)}" ${r.prof ? 'checked' : ''} ${dis} aria-label="Competenza"> comp.</label>` : ''}</td>
       <td><input data-pgab="${i}" data-pid="${esc(id)}" id="pg-${esc(id)}-ab${i}" inputmode="numeric" value="${esc(a.bonus || '')}" placeholder="bonus" aria-label="Bonus a colpire (talenti, magia)" style="width:70px" ${dis}></td>
       <td>${ed ? `<button class="sm" data-act="pgdelw" data-i="${i}" aria-label="Togli ${esc(a.n)}">✕</button>` : ''}</td></tr>`; }).join('');
   out += `<div class="card"><h3>Attacchi</h3>${c ? `<p class="muted" style="font-size:14px;margin-top:0">Competenze nelle armi: ${esc(R.cls.map(x => x.c.armiTxt).join(' · '))}${sp && sp.armiP ? ' · ' + esc(sp.armiP.join(', ')) : ''}. Senza competenza: −4.</p>` : ''}
     <table class="pgt"><thead><tr><th>Arma</th><th>Colpire</th><th>Danni</th><th></th><th>Bonus</th><th></th></tr></thead><tbody>${ats || '<tr><td colspan="6" class="muted">Nessuna arma</td></tr>'}</tbody></table>
-    ${ed ? `<div class="row" style="margin-top:8px">${pgSel(id, '_addw', '', PGD.armi.map(w => w[0]), 'Aggiungi un\'arma…', '')}</div>` : ''}
+    ${ed ? `<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">${pgSel(id, '_addw', '', PGD.armi.map(w => w[0]), 'Aggiungi un\'arma…', '')}${pgCWf && pgCWf.id === id ? '' : `<button type="button" data-cwact="new" data-pid="${esc(id)}">⚒️ Crea arma</button>`}</div>${pgCWForm(id)}` : ''}
     <p class="muted" style="font-size:14px">I danni includono la Forza (×1,5 con le armi a due mani). Nella colonna Bonus scrivi Arma Focalizzata, armi magiche e simili.</p></div>`;
   // abilità
   out += `<div class="card"><h3>Abilità</h3>
@@ -1430,6 +1431,88 @@ function pgFamCard35(d, R, id, ed, dis){
     ${lv ? `<details style="margin-top:10px"><summary>Capacità del famiglio al ${lv}º livello</summary><ul style="margin:6px 0 0;padding-left:20px">${pr.filter(x => x[3]).map(x => `<li><b>${x[0]}º:</b> ${esc(x[3])}</li>`).join('')}<li>Armatura naturale +${na}, Intelligenza ${int}.</li></ul></details>` : ''}
     <p class="muted" style="font-size:13px;margin:8px 0 0">Famigli dall'SRD 3.5 (Manuale del Giocatore e Guida del Dungeon Master).</p></div>`;
 }
+
+// ---------- Armi create dall'eroe: nome, dadi, tipo di danni, attacco con modificatori, effetti
+const CW35 = String(PGD.ed) === '3.5';
+const CWTIPI = CW35 ? ['tagliente', 'perforante', 'contundente', 'fuoco', 'freddo', 'elettricità', 'acido', 'sonoro', 'forza', 'negativa', 'positiva']
+  : ['taglienti', 'perforanti', 'contundenti', 'fuoco', 'freddo', 'fulmine', 'acido', 'veleno', 'necrotici', 'radiosi', 'psichici', 'forza', 'tuono'];
+const CWCAR = [['auto', 'Automatica (FOR in mischia, DES a distanza)'], ['for', 'Forza'], ['des', 'Destrezza'], ['cos', 'Costituzione'], ['int', 'Intelligenza'], ['sag', 'Saggezza'], ['car', 'Carisma']];
+let pgCWf = null; // {id, i, v}
+const cwNum = v => Number(String(v ?? '').replace(',', '.').replace(/[^\d.-]/g, '')) || 0;
+function pgCWAttack(d, R, a){
+  const c = a.cw || {}, dist = c.tipoA === 'dist';
+  let car = c.car && c.car !== 'auto' ? c.car : (dist ? 'des' : 'for');
+  if ((!c.car || c.car === 'auto') && c.accurata) car = R.md.des >= R.md.for ? 'des' : 'for';
+  const mag = cwNum(c.mag), prof = c.prof !== false;
+  let bonus, dm;
+  if (CW35) {
+    bonus = (R.md[car] || 0) + (R.picc ? 1 : 0) + (prof ? 0 : -4) + mag + cwNum(c.batt) + (Number(a.bonus) || 0);
+    const fz = c.forDan === false ? 0 : dist ? (c.lancio ? R.md.for : Math.min(0, R.md.for)) : c.due ? Math.floor(R.md.for * 1.5) : R.md.for;
+    dm = fz + mag + cwNum(c.bdan);
+  } else {
+    bonus = (R.md[car] || 0) + (prof ? R.pb : 0) + mag + cwNum(c.batt) + (Number(a.bonus) || 0);
+    dm = (c.forDan === false ? 0 : (R.md[car] || 0)) + mag + cwNum(c.bdan);
+  }
+  const dado = String(c.dado || '1d6').replace(/\s+/g, '');
+  const danni = `${dado}${dm ? ' ' + sgn(dm) : ''} ${c.tipo || ''}`.trim() + (c.extra ? ' + ' + String(c.extra).trim() : '');
+  return {bonus, iter: CW35 && R.iter ? R.iter.map(b => sgn(b + bonus)).join('/') : '', danni, crit: c.crit || (CW35 ? '20/×2' : ''), tipo: c.tipo || '', w: null, cw: c, prof, car};
+}
+function pgCWInfo(a){
+  const c = a.cw || {}, p = [];
+  p.push(c.tipoA === 'dist' ? 'a distanza' + (c.gitt ? ' (' + c.gitt + ')' : '') : 'mischia');
+  if (CW35 && c.crit) p.push('critico ' + c.crit);
+  if (cwNum(c.mag)) p.push('magica ' + sgn(cwNum(c.mag)));
+  if (c.prop) p.push(c.prop);
+  return `<div class="muted" style="font-size:13px">⚒️ ${esc(p.join(' · '))}</div>${c.eff ? `<div style="font-size:13px;margin-top:2px">✨ ${esc(c.eff)}</div>` : ''}`;
+}
+function pgCWForm(id){
+  if (!pgCWf || pgCWf.id !== id) return '';
+  const v = pgCWf.v, f = (k, lab, ph, w, extra) => `<div style="flex:1 1 ${w || 140}px"><label for="pgcw-${k}">${lab}</label><input id="pgcw-${k}" data-cwf="${k}" data-pid="${esc(id)}" value="${esc(v[k] ?? '')}" placeholder="${esc(ph || '')}" ${extra || ''}></div>`;
+  const ck = (k, lab, def) => `<label class="row" style="gap:6px;margin:6px 12px 0 0"><input type="checkbox" data-cwf="${k}" data-pid="${esc(id)}" ${(v[k] ?? def) ? 'checked' : ''} style="width:auto"> ${lab}</label>`;
+  return `<div class="card" style="border:1px solid var(--line, #3a342c);margin-top:10px" role="group" aria-labelledby="pgcwt"><h4 id="pgcwt" style="margin:0 0 6px">${pgCWf.i >= 0 ? '✎ Modifica arma' : '⚒️ Crea la tua arma'}</h4>
+    <div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">
+      ${f('n', 'Nome dell\'arma', 'Es. Lama del Crepuscolo', 220, 'maxlength="60"')}
+      ${f('dado', 'Dadi di danno', 'Es. 1d8 o 2d6', 110)}
+      <div style="flex:1 1 150px"><label for="pgcw-tipo">Tipo di danni</label><input id="pgcw-tipo" list="pgcwtl" data-cwf="tipo" data-pid="${esc(id)}" value="${esc(v.tipo ?? '')}" placeholder="${CWTIPI[0]}"><datalist id="pgcwtl">${CWTIPI.map(x => `<option value="${x}">`).join('')}</datalist></div>
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:6px">
+      <div style="flex:1 1 140px"><label for="pgcw-tipoA">Attacco</label><select id="pgcw-tipoA" data-cwf="tipoA" data-pid="${esc(id)}"><option value="mis" ${v.tipoA !== 'dist' ? 'selected' : ''}>In mischia</option><option value="dist" ${v.tipoA === 'dist' ? 'selected' : ''}>A distanza</option></select></div>
+      <div style="flex:2 1 220px"><label for="pgcw-car">Caratteristica per colpire</label><select id="pgcw-car" data-cwf="car" data-pid="${esc(id)}">${CWCAR.map(([k, n]) => `<option value="${k}" ${(v.car || 'auto') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      ${v.tipoA === 'dist' ? f('gitt', 'Gittata', CW35 ? 'Es. 18 m' : 'Es. 24/96 m', 110) : ''}
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:6px">
+      ${f('mag', 'Bonus magico (colpire e danni)', 'Es. +1', 120, 'inputmode="numeric"')}
+      ${f('batt', 'Altro modificatore a colpire', 'Es. +2 o −1', 120, 'inputmode="numeric"')}
+      ${f('bdan', 'Altro modificatore ai danni', 'Es. +2', 120, 'inputmode="numeric"')}
+      ${CW35 ? f('crit', 'Critico', 'Es. 19-20/×2', 110) : ''}
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:6px">
+      ${f('extra', 'Danni aggiuntivi', CW35 ? 'Es. 1d6 fuoco' : 'Es. 1d6 radiosi', 160)}
+      ${f('prop', 'Proprietà', CW35 ? 'Es. portata, sbilanciare' : 'Es. accurata, versatile (1d10)', 220)}
+    </div>
+    <div style="margin-top:6px"><label for="pgcw-eff">Effetti</label><textarea id="pgcw-eff" data-cwf="eff" data-pid="${esc(id)}" rows="2" placeholder="Es. Una volta al giorno può lanciare luce; brilla vicino ai non morti">${esc(v.eff ?? '')}</textarea></div>
+    <div class="row" style="flex-wrap:wrap;margin-top:4px">${ck('prof', 'Competente', true)}${ck('forDan', CW35 ? 'Somma la Forza ai danni' : 'Somma la caratteristica ai danni', true)}${!CW35 ? ck('accurata', 'Accurata (usa la migliore tra FOR e DES)', false) : ''}${CW35 ? ck('due', 'A due mani (Forza ×1,5)', false) + ck('lancio', 'Da lancio (Forza ai danni a distanza)', false) : ''}</div>
+    <div class="row" style="margin-top:10px;gap:8px"><button type="button" class="pri" data-cwact="save" data-pid="${esc(id)}">💾 Salva l'arma</button><button type="button" data-cwact="cancel" data-pid="${esc(id)}">Annulla</button></div></div>`;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-cwact]'); if (!t) return;
+  const id = t.dataset.pid, d = S.pg[id], a = t.dataset.cwact; if (!d || !pgCanEd(id)) return;
+  if (a === 'new') { pgCWf = {id, i: -1, v: {tipoA: 'mis', car: 'auto', prof: true, forDan: true, tipo: CWTIPI[0], dado: '1d8'}}; render(); setTimeout(() => { const x = document.getElementById('pgcw-n'); if (x) { x.scrollIntoView({block: 'center'}); x.focus(); } }, 30); return; }
+  if (a === 'edit') { const i = Number(t.dataset.i), w = (d.armi || [])[i]; if (!w || !w.cw) return; pgCWf = {id, i, v: {n: w.n, ...w.cw}}; render(); setTimeout(() => { const x = document.getElementById('pgcw-n'); if (x) x.scrollIntoView({block: 'center'}); }, 30); return; }
+  if (a === 'cancel') { pgCWf = null; render(); return; }
+  if (a === 'save') {
+    const v = pgCWf && pgCWf.v; if (!v) return;
+    const n = String(v.n || '').trim(); if (!n) { toast('Scrivi il nome dell\'arma'); const x = document.getElementById('pgcw-n'); if (x) x.focus(); return; }
+    if (!/^\s*\d*d\d+/i.test(String(v.dado || ''))) { toast('Scrivi i dadi di danno, per esempio 1d8'); const x = document.getElementById('pgcw-dado'); if (x) x.focus(); return; }
+    const cw = {}; for (const k of ['dado', 'tipo', 'tipoA', 'car', 'gitt', 'mag', 'batt', 'bdan', 'crit', 'extra', 'prop', 'eff']) if (v[k] != null && String(v[k]).trim() !== '') cw[k] = String(v[k]).trim();
+    for (const k of ['prof', 'forDan', 'accurata', 'due', 'lancio']) if (v[k] != null) cw[k] = !!v[k];
+    d.armi = d.armi || [];
+    if (pgCWf.i >= 0 && d.armi[pgCWf.i]) d.armi[pgCWf.i] = {...d.armi[pgCWf.i], n, cw}; else d.armi.push({n, cw});
+    pgCWf = null; pgSave(id); render(); toast('Arma «' + n + '» salvata.'); return;
+  }
+});
+const pgCWin = e => { const t = e.target; if (!t.dataset || !t.dataset.cwf || !pgCWf) return; pgCWf.v[t.dataset.cwf] = t.type === 'checkbox' ? t.checked : t.value; if (t.dataset.cwf === 'tipoA' && e.type === 'change') render(); };
+document.addEventListener('input', pgCWin); document.addEventListener('change', pgCWin);
 // ---------- Scheda in PDF: riempie il modulo compilabile scelto dal giocatore (resta solo sul suo dispositivo)
 const PDF_SP5 = [["Spells 1014", "Spells 1016", "Spells 1017", "Spells 1018", "Spells 1019", "Spells 1020", "Spells 1021", "Spells 1022"], ["Spells 101014", "Spells 1015", "Spells 1023", "Spells 1024", "Spells 1025", "Spells 1026", "Spells 1027", "Spells 1028", "Spells 1029", "Spells 1030", "Spells 1031", "Spells 1032", "Spells 1033"], ["Spells 1046", "Spells 1034", "Spells 1035", "Spells 1036", "Spells 1037", "Spells 1038", "Spells 1039", "Spells 1040", "Spells 1041", "Spells 1042", "Spells 1043", "Spells 1044", "Spells 1045"], ["Spells 1048", "Spells 1047", "Spells 1049", "Spells 1050", "Spells 1051", "Spells 1052", "Spells 1053", "Spells 1054", "Spells 1055", "Spells 1056", "Spells 1057", "Spells 1058", "Spells 1059"], ["Spells 1061", "Spells 1060", "Spells 1062", "Spells 1063", "Spells 1064", "Spells 1065", "Spells 1066", "Spells 1067", "Spells 1068", "Spells 1069", "Spells 1070", "Spells 1071", "Spells 1072"], ["Spells 1074", "Spells 1073", "Spells 1075", "Spells 1076", "Spells 1077", "Spells 1078", "Spells 1079", "Spells 1080", "Spells 1081"], ["Spells 1083", "Spells 1082", "Spells 1084", "Spells 1085", "Spells 1086", "Spells 1087", "Spells 1088", "Spells 1089", "Spells 1090"], ["Spells 1092", "Spells 1091", "Spells 1093", "Spells 1094", "Spells 1095", "Spells 1096", "Spells 1097", "Spells 1098", "Spells 1099"], ["Spells 10101", "Spells 10100", "Spells 10102", "Spells 10103", "Spells 10104", "Spells 10105", "Spells 10106"], ["Spells 10108", "Spells 10107", "Spells 10109", "Spells 101010", "Spells 101011", "Spells 101012", "Spells 101013"]];
 const PDFK = 'tpl' + PGD.ed, PDFCHK = {'3.5': 'a1', '5': 'CharacterName', '5.5': 'Forza punti'}[PGD.ed];
