@@ -505,8 +505,38 @@ async function dispSalva(){
 }
 // ---------- Meteo animato sopra la mappa
 const METEO = [['', 'Nessuno'], ['pioggia', '🌧️ Pioggia'], ['tempesta', '⛈️ Tempesta'], ['neve', '❄️ Neve'], ['nebbia', '🌫️ Foschia'], ['braci', '🔥 Braci e cenere'], ['foglie', '🍂 Foglie al vento']];
+// suono del meteo: pioggia e vento sono generati qui (Web Audio), tempesta e braci sono registrazioni libere
+const METEO_FILE = {tempesta: ['https://upload.wikimedia.org/wikipedia/commons/transcoded/4/42/Rain_and_thunder.ogg/Rain_and_thunder.ogg.mp3', 'https://upload.wikimedia.org/wikipedia/commons/4/42/Rain_and_thunder.ogg'], braci: ['https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b1/Campfire_sound_ambience.ogg/Campfire_sound_ambience.ogg.mp3', 'https://upload.wikimedia.org/wikipedia/commons/b/b1/Campfire_sound_ambience.ogg']};
+const AM = {k: '', ctx: null, out: null, nodes: [], el: null, need: false}; window.__AM = AM;
+function meteoVol(){ const sc = V.sc || {}, p = audPref(); if (p.mute || p.meteoMute || sc.meteoSuono === false || !sc.meteo) return 0; return (sc.meteoVol ?? 60) / 100 * (p.meteo ?? 80) / 100; }
+function meteoStopSuono(){ AM.nodes.forEach(n => { try { n.stop && n.stop(); } catch (_) {} try { n.disconnect(); } catch (_) {} }); AM.nodes = []; if (AM.el) { try { AM.el.pause(); } catch (_) {} AM.el.removeAttribute('src'); AM.el = null; } AM.need = false; }
+function meteoCtx(){ if (!AM.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AM.ctx = new C(); AM.out = AM.ctx.createGain(); AM.out.gain.value = 0; AM.out.connect(AM.ctx.destination); } return AM.ctx; }
+function meteoRumore(ctx){ const b = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; return s; }
+function meteoSintesi(k){
+  const ctx = meteoCtx(); if (!ctx) return; const N = AM.nodes, add = n => (N.push(n), n);
+  const strato = (tipo, f, q, g, lfo) => { const src = add(meteoRumore(ctx)), fl = add(ctx.createBiquadFilter()), ga = add(ctx.createGain()); fl.type = tipo; fl.frequency.value = f; fl.Q.value = q; ga.gain.value = g; src.connect(fl); fl.connect(ga); ga.connect(AM.out);
+    if (lfo) { const o = add(ctx.createOscillator()), og = add(ctx.createGain()); o.frequency.value = lfo[0]; og.gain.value = lfo[1]; o.connect(og); og.connect(fl.frequency); o.start(); const o2 = add(ctx.createOscillator()), og2 = add(ctx.createGain()); o2.frequency.value = lfo[0] * 1.7; og2.gain.value = g * .45; o2.connect(og2); og2.connect(ga.gain); o2.start(); }
+    src.start(0, Math.random() * 2); };
+  if (k === 'pioggia') { strato('highpass', 900, .5, .22); strato('bandpass', 2500, .6, .35); strato('lowpass', 350, .7, .45); }
+  else if (k === 'neve') { strato('bandpass', 380, 1.1, .55, [.07, 180]); strato('lowpass', 160, .7, .25); }
+  else if (k === 'nebbia') { strato('lowpass', 260, .9, .35, [.05, 90]); }
+  else if (k === 'foglie') { strato('bandpass', 650, .9, .5, [.09, 300]); strato('highpass', 3200, .5, .06, [.23, 900]); }
+}
+function meteoAudio(){
+  const sc = V.sc || {}, k = sc.meteo && sc.meteoSuono !== false ? sc.meteo : '', v = meteoVol();
+  if (k !== AM.k) { meteoStopSuono(); AM.k = k;
+    if (k && METEO_FILE[k]) { const [src, alt] = METEO_FILE[k], el = new Audio(); el.loop = true; el.preload = 'auto'; el.volume = 0; el.src = src; el.addEventListener('error', () => { if (el.src !== alt && AM.el === el) { el.src = alt; el.play().catch(() => {}); } }, {once: true}); AM.el = el; el.play().catch(() => { AM.need = true; audNeed(); }); }
+    else if (k) meteoSintesi(k);
+    drawAud();
+  }
+  if (AM.el) AM.el.volume = Math.max(0, Math.min(1, v));
+  if (AM.ctx && AM.out) { if (AM.nodes.length && v > 0 && AM.ctx.state === 'suspended') { AM.need = true; AM.ctx.resume().then(() => { AM.need = AM.ctx.state !== 'running'; audNeed(); }).catch(() => {}); } AM.out.gain.setTargetAtTime(AM.nodes.length ? v * 1.4 : 0, AM.ctx.currentTime, .6); }
+  audNeed();
+}
+function meteoSblocca(){ if (AM.ctx && AM.ctx.state === 'suspended') AM.ctx.resume().catch(() => {}); if (AM.el) AM.el.play().catch(() => {}); AM.need = false; }
 function meteoStart(){
   const cv = $('#vtmeteo'); const k = (V.sc && V.sc.meteo) || '';
+  meteoAudio();
   if (!cv) return; if (V.mt && V.mt.k === k && V.mt.cv === cv) return;
   if (V.mt) cancelAnimationFrame(V.mt.raf); V.mt = {k, cv, raf: 0, P: [], t0: performance.now(), flash: 0};
   const x = cv.getContext('2d'); if (!k) { x.clearRect(0, 0, cv.width, cv.height); return; }
@@ -525,6 +555,9 @@ function meteoStart(){
     const n = Math.round(W * H / ({pioggia: 5000, tempesta: 2600, neve: 4200, nebbia: 60000, braci: 9000, foglie: 30000}[k] || 6000));
     while (M.P.length < n) M.P.push(nuova(W, H, M.P.length < n && now - M.t0 < 50)); if (M.P.length > n) M.P.length = n;
     x.clearRect(0, 0, W, H);
+    const G = V.sc && geo(); if (!G) { M.raf = requestAnimationFrame(passo); return; }
+    const z = V.cam.z || 1, img = V.sc.map && V.sc.map.img, wx = img ? 0 : G.ox, wy = img ? 0 : G.oy, ww = img ? G.W : G.cols * G.s, wh = img ? G.H : G.rows * G.s;
+    x.save(); x.beginPath(); x.rect(V.cam.x + wx * z, V.cam.y + wy * z, ww * z, wh * z); x.clip();
     if (k === 'pioggia' || k === 'tempesta') { x.strokeStyle = 'rgb(120,150,195)'; x.lineWidth = 1.5; x.beginPath();
       for (const p of M.P) { x.globalAlpha = p.a; x.moveTo(p.x, p.y); x.lineTo(p.x + p.l * .28, p.y + p.l); p.x += p.v * .28; p.y += p.v; if (p.y > H) Object.assign(p, nuova(W, H, false)); } x.stroke(); x.globalAlpha = 1;
       if (k === 'tempesta') { x.fillStyle = 'rgba(20,25,40,.18)'; x.fillRect(0, 0, W, H); if (!lento && M.flash <= 0 && Math.random() < .004) M.flash = 14; if (M.flash > 0) { x.fillStyle = `rgba(235,240,255,${(M.flash % 7 > 3 ? .45 : .15) * M.flash / 14})`; x.fillRect(0, 0, W, H); M.flash--; } } }
@@ -532,6 +565,7 @@ function meteoStart(){
     else if (k === 'nebbia') { for (const p of M.P) { const g = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r); g.addColorStop(0, `rgba(215,215,220,${p.a})`); g.addColorStop(1, 'rgba(215,215,220,0)'); x.fillStyle = g; x.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); p.x += p.v; if (p.x - p.r > W) { p.x = -p.r; p.y = rnd(0, H); } } }
     else if (k === 'braci') { for (const p of M.P) { p.f += .08; const fl = .6 + .4 * Math.sin(p.f * 2); x.globalAlpha = p.a * fl; x.fillStyle = p.c ? '#ff8a2a' : '#9a9089'; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.29); x.fill(); p.x += Math.sin(p.f) * .5; p.y -= p.v; if (p.y < -6) Object.assign(p, nuova(W, H, false)); } x.globalAlpha = 1; }
     else if (k === 'foglie') { for (const p of M.P) { p.f += .03; p.rot += .04; x.save(); x.translate(p.x, p.y); x.rotate(p.rot); x.fillStyle = p.c; x.globalAlpha = .85; x.beginPath(); x.ellipse(0, 0, p.r, p.r * .45, 0, 0, 6.29); x.fill(); x.restore(); p.x += p.v; p.y += Math.sin(p.f) * 1.1 + .4; if (p.x > W + 20 || p.y > H + 20) Object.assign(p, nuova(W, H, false)); } }
+    x.restore();
     M.raf = requestAnimationFrame(lento ? (t => setTimeout(() => passo(t), 120)) : passo);
   };
   M.raf = requestAnimationFrame(passo);
@@ -1621,6 +1655,9 @@ function paneScena(){
     <h3>Meteo</h3>
     <label for="vmeteo" class="muted" style="font-size:13px">Effetto animato sopra la mappa, lo vedono tutti</label>
     <select id="vmeteo" data-v="meteo">${METEO.map(([k, n]) => `<option value="${k}"${(sc.meteo || '') === k ? ' selected' : ''}>${n}</option>`).join('')}</select>
+    ${sc.meteo ? `<label style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" data-v="meteosu" ${sc.meteoSuono !== false ? 'checked' : ''} style="width:auto;min-height:0"> 🔊 Suono del meteo per tutti</label>
+    ${sc.meteoSuono !== false ? `<label class="muted" for="vmetvol" style="font-size:13px">Volume per tutti</label><input id="vmetvol" type="range" min="0" max="100" value="${sc.meteoVol ?? 60}" data-av="metvol" style="width:100%">
+    <label style="display:flex;gap:6px;align-items:center;margin-top:4px;font-size:14px"><input type="checkbox" data-av="metmute" ${audPref().meteoMute ? 'checked' : ''} style="width:auto;min-height:0"> Escludilo solo per me</label>` : ''}` : ''}
     <h3>Nebbia di guerra</h3>
     <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-v="fogon" ${sc.fog && sc.fog.on ? 'checked' : ''} style="width:auto;min-height:0"> Attiva la nebbia</label>
     ${sc.fog && sc.fog.on ? `<p class="muted" style="font-size:13px">Scegli lo strumento 🌫️ Nebbia in alto e passa sulla mappa: tu vedi la nebbia trasparente, i giocatori nera.</p>
@@ -1758,7 +1795,7 @@ function ytApi(){
 }
 function audTraccia(id){ return ((V.aud && V.aud.lista) || []).find(x => x.id === id); }
 function audVolOf(ch){ const p = audPref(), st = V.aud && V.aud.play && V.aud.play[ch]; if (p.mute) return 0; return Math.round((st && st.vol != null ? st.vol : 80) * (p[ch] ?? 80) / 100); }
-function audVol(){ for (const [ch] of CANALI) { const v = audVolOf(ch); if (AU.el[ch]) AU.el[ch].volume = v / 100; if (AU.yt[ch] && AU.yt[ch].setVolume) try { AU.yt[ch].setVolume(v); if (v) AU.yt[ch].unMute(); } catch (_) {} } audNeed(); }
+function audVol(){ try { meteoAudio(); } catch (_) {} for (const [ch] of CANALI) { const v = audVolOf(ch); if (AU.el[ch]) AU.el[ch].volume = v / 100; if (AU.yt[ch] && AU.yt[ch].setVolume) try { AU.yt[ch].setVolume(v); if (v) AU.yt[ch].unMute(); } catch (_) {} } audNeed(); }
 function audStop(ch){
   if (AU.el[ch]) { try { AU.el[ch].pause(); } catch (_) {} AU.el[ch].remove(); AU.el[ch] = null; }
   if (AU.yt[ch]) { try { AU.yt[ch].destroy(); } catch (_) {} AU.yt[ch] = null; const d = document.getElementById('vtyt_' + ch); if (d) d.remove(); }
@@ -1796,7 +1833,7 @@ async function audStart(ch, st, tr){
   a.addEventListener('loadedmetadata', () => { let t = audElapsed(st); if (a.duration && t > a.duration) { if (tr.loop) t = t % a.duration; else return; } try { a.currentTime = t; } catch (_) {} a.play().then(() => { AU.unlocked = true; audNeed(); }).catch(() => { AU.need = true; audNeed(); }); }, {once: true});
 }
 function audCheck(ch){ const y = AU.yt[ch]; if (!y || !y.getPlayerState) return; const s = y.getPlayerState(); if (s !== 1 && s !== 3 && s !== 0) { AU.need = true; audNeed(); } else { AU.unlocked = true; audNeed(); } }
-function audNeed(){ const b = $('#vtaunlock'); if (!b) return; const p = audPref(), playing = CANALI.some(([ch]) => V.aud && V.aud.play && V.aud.play[ch] && V.aud.play[ch].stato === 'play'); b.hidden = !(AU.need && playing && !p.mute); }
+function audNeed(){ const b = $('#vtaunlock'); if (!b) return; const p = audPref(), playing = CANALI.some(([ch]) => V.aud && V.aud.play && V.aud.play[ch] && V.aud.play[ch].stato === 'play'); b.hidden = !(((AU.need && playing) || (AM.need && AM.k && meteoVol() > 0)) && !p.mute); }
 function audApply(){
   for (const [ch] of CANALI) {
     const st = V.aud && V.aud.play && V.aud.play[ch], tr = st && audTraccia(st.id), key = st && tr && st.stato === 'play' ? [st.id, st.t0, st.pos].join('|') : '';
@@ -1805,7 +1842,7 @@ function audApply(){
   }
   audVol();
 }
-function audSblocca(){ AU.need = false; AU.unlocked = true; for (const [ch] of CANALI) { if (AU.el[ch]) AU.el[ch].play().catch(() => {}); if (AU.yt[ch] && AU.yt[ch].playVideo) try { AU.yt[ch].unMute(); AU.yt[ch].setVolume(audVolOf(ch)); AU.yt[ch].playVideo(); } catch (_) {} } audNeed(); }
+function audSblocca(){ AU.need = false; AU.unlocked = true; meteoSblocca(); for (const [ch] of CANALI) { if (AU.el[ch]) AU.el[ch].play().catch(() => {}); if (AU.yt[ch] && AU.yt[ch].playVideo) try { AU.yt[ch].unMute(); AU.yt[ch].setVolume(audVolOf(ch)); AU.yt[ch].playVideo(); } catch (_) {} } audNeed(); }
 async function audSave(){ if (!V.master) return; try { await V.db.doc('vttaudio/' + V.K).set(JSON.parse(JSON.stringify(V.aud || {lista: [], play: {}}))); } catch (e) { console.error(e); toast(errMsg(e)); } }
 function audPlay(id){ const tr = audTraccia(id); if (!tr) return; V.aud.play = V.aud.play || {}; const ch = tr.canale || 'musica', old = V.aud.play[ch] || {}; V.aud.play[ch] = {id, t0: Date.now(), pos: 0, stato: 'play', vol: old.vol ?? 80}; AU.need = false; audApply(); drawAud(); audSave(); }
 function drawAud(){
@@ -1819,7 +1856,7 @@ function drawAud(){
       ${V.master ? `<label class="muted" style="grid-column:1/-1;margin:0;font-size:12px">Volume per tutti</label><input type="range" min="0" max="100" value="${st && st.vol != null ? st.vol : 80}" data-av="gvol" data-ch="${ch}" aria-label="Volume ${nome} per tutti">` : ''}</div>`;
   }
   h += `<h4>Solo per te</h4><label style="display:flex;gap:8px;align-items:center;margin:0 0 6px"><input type="checkbox" data-av="mute" ${pr.mute ? 'checked' : ''} style="width:auto;min-height:0"> Escludi l'audio per me</label>
-    ${CANALI.map(([ch, nome]) => `<label class="muted" style="font-size:13px;margin:4px 0 0">Il mio volume · ${nome}</label><input type="range" min="0" max="100" value="${pr[ch] ?? 80}" data-av="pvol" data-ch="${ch}" style="width:100%" ${pr.mute ? 'disabled' : ''} aria-label="Il mio volume ${nome}">`).join('')}`;
+    ${CANALI.map(([ch, nome]) => `<label class="muted" style="font-size:13px;margin:4px 0 0">Il mio volume · ${nome}</label><input type="range" min="0" max="100" value="${pr[ch] ?? 80}" data-av="pvol" data-ch="${ch}" style="width:100%" ${pr.mute ? 'disabled' : ''} aria-label="Il mio volume ${nome}">`).join('')}${V.sc && V.sc.meteo && V.sc.meteoSuono !== false ? `<label class="muted" style="font-size:13px;margin:4px 0 0">Il mio volume · Meteo</label><input type="range" min="0" max="100" value="${pr.meteo ?? 80}" data-av="pvol" data-ch="meteo" style="width:100%" ${pr.mute || pr.meteoMute ? 'disabled' : ''} aria-label="Il mio volume del meteo"><label style="display:flex;gap:8px;align-items:center;margin:4px 0 0;font-size:14px"><input type="checkbox" data-av="metmute" ${pr.meteoMute ? 'checked' : ''} style="width:auto;min-height:0"> Escludi il suono del meteo per me</label>` : ''}`;
   if (V.master) {
     for (const [ch, nome] of CANALI) {
       const T = L.filter(x => (x.canale || 'musica') === ch), st = A.play && A.play[ch];
@@ -1859,11 +1896,13 @@ async function audCarica(file){
 document.addEventListener('input', e => {
   const el = e.target; if (!el.dataset) return;
   if (el.dataset.af) { V.aForm = {...(V.aForm || {}), [el.dataset.af]: el.value}; return; }
+  if (el.dataset.av === 'metvol' && V.master && V.sc) { V.sc.meteoVol = Number(el.value); meteoAudio(); clearTimeout(AM.vt); AM.vt = setTimeout(saveSc, 400); return; }
   if (el.dataset.av === 'pvol') { const p = audPref(); p[el.dataset.ch] = Number(el.value); try { localStorage.setItem('tavolo-audio', JSON.stringify(p)); } catch (_) {} audVol(); return; }
   if (el.dataset.av === 'gvol' && V.master) { const st = V.aud && V.aud.play && V.aud.play[el.dataset.ch]; if (!st) { V.aud.play = V.aud.play || {}; V.aud.play[el.dataset.ch] = {stato: 'stop', vol: Number(el.value)}; } else st.vol = Number(el.value); audVol(); clearTimeout(AU.vt); AU.vt = setTimeout(audSave, 400); return; }
 });
 document.addEventListener('change', e => {
   const el = e.target; if (!el.dataset) return;
+  if (el.dataset.av === 'metmute') { audSetPref('meteoMute', el.checked); if (!el.checked) meteoSblocca(); meteoAudio(); return; }
   if (el.dataset.av === 'mute') { audSetPref('mute', el.checked); if (!el.checked) audSblocca(); return; }
   if (el.dataset.af === 'canale') { V.aForm = {...(V.aForm || {}), canale: el.value}; return; }
   if (el.dataset.aup) { const f = el.files && el.files[0]; el.value = ''; if (f) audCarica(f); }
@@ -2062,7 +2101,8 @@ document.addEventListener('change', async e => {
     if (k === 'cols' || k === 'rows') { sc[k] = Math.max(1, Math.min(200, Number(v) || 1)); } else sc.grid[k] = v; saveSc(); drawWorld(); return; }
   if (el.dataset.v === 'fogauto' && sc && sc.fog) { sc.fog.auto = el.checked; V.fogKey = ''; saveSc(); drawFog(); drawTok(); drawSide(); return; }
   if (el.dataset.v === 'fogon' && sc) { sc.fog = sc.fog || {on: false, r: ''}; sc.fog.on = el.checked; if (el.checked) { sc.luce = {...(sc.luce || {}), on: true, modo: 'buio'}; V.fogKey = ''; toast('Nebbia attiva: la luce della scena passa a Buio (dungeon).'); } saveSc(); drawWorld(); drawFog(); drawTok(); drawSide(); return; }
-  if (el.dataset.v === 'meteo' && sc) { sc.meteo = el.value; saveSc(); meteoStart(); return; }
+  if (el.dataset.v === 'meteo' && sc) { sc.meteo = el.value; saveSc(); meteoStart(); drawSide(true); return; }
+  if (el.dataset.v === 'meteosu' && sc) { sc.meteoSuono = el.checked; saveSc(); meteoAudio(); drawSide(true); return; }
   if (el.dataset.v === 'snap' && sc) { sc.snap = el.checked; saveSc(); return; }
   if (el.dataset.v === 'nomi' && sc) { sc.nomi = el.checked; saveSc(); return; }
   if (el.dataset.v === 'brush') { V.brush = Number(el.value) || 1; return; }
