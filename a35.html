@@ -2220,9 +2220,53 @@ function carteOut(sel){
       <div class="sft">${esc(x.classi.map(q => cs35() && typeof SPCLN !== 'undefined' && SPCLN[q] ? SPCLN[q] : q).join(', '))}${x.fonte ? ' · ' + esc(x.fonte) : ''}</div></article>`; };
   setTimeout(csAdatta, 30);
   return `<div class="card csbar noprint"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">🃏 ${sel.length} carte incantesimo</h2>
-    <span class="row" style="gap:6px;flex-wrap:wrap"><button type="button" data-csa="indietro">← Cambia il set</button><button type="button" class="pri" data-csa="stampa">🖨️ Stampa o salva in PDF</button></span></div>
-    <p class="muted" style="margin:6px 0 0">Formato carta da gioco 63 × 88 mm, nove per foglio A4. Per il PDF scegli «Salva come PDF» nella finestra di stampa. I testi lunghi sono rimpiccioliti; se non entrano, la carta lo segnala.</p></div>
+    <span class="row" style="gap:6px;flex-wrap:wrap"><button type="button" data-csa="indietro">← Cambia il set</button><button type="button" class="pri" data-csa="pdf">📄 Scarica il PDF</button></span></div>
+    <p class="muted" style="margin:6px 0 0">Formato carta da gioco 63 × 88 mm. Il PDF ha nove carte per foglio A4, pronte da stampare e ritagliare. I testi lunghi sono rimpiccioliti; se non entrano, la carta lo segnala.</p></div>
     <div id="carte-out" class="carte">${sel.map(card).join('')}</div>`;
+}
+// PDF vero e proprio (pdf-lib): A4, 3 × 3 carte da 63 × 88 mm
+async function csPdf(btn){
+  const DB = csDB(); if (!DB) return; const sel = csFiltro(DB).filter(x => !CS.no.includes(x.nome)).slice(0, 400); if (!sel.length) return;
+  const t0 = btn.textContent; btn.disabled = true; btn.textContent = 'Preparo il PDF…';
+  try {
+    const L = await pdfLib(), {PDFDocument, StandardFonts, rgb} = L, doc = await PDFDocument.create();
+    const F = {r: await doc.embedFont(StandardFonts.TimesRoman), b: await doc.embedFont(StandardFonts.TimesRomanBold), i: await doc.embedFont(StandardFonts.TimesRomanItalic), hb: await doc.embedFont(StandardFonts.HelveticaBold)};
+    const mm = 2.834645669, W = 63 * mm, H = 88 * mm, G = 2 * mm, PW = 595.28, PH = 841.89, X0 = (PW - 3 * W - 2 * G) / 2, Y0 = (PH - 3 * H - 2 * G) / 2;
+    const hex = h => { const n = parseInt(h.slice(1), 16); return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
+    const pulisci = (f, t) => { let o = ''; for (const ch of String(t ?? '').replace(/\*/g, '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ')) { try { f.widthOfTextAtSize(ch, 10); o += ch; } catch (_) { o += ch.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7E]/g, '') || '?'; } } return o; };
+    const righe = (f, t, size, w) => { const out = []; for (const par of [].concat(t)) { const parole = pulisci(f, par).split(' '); let r = ''; for (const p of parole) { const q = r ? r + ' ' + p : p; if (f.widthOfTextAtSize(q, size) <= w || !r) r = q; else { out.push(r); r = p; } } if (r) out.push(r); out.push(null); } if (out[out.length - 1] === null) out.pop(); return out; };
+    const tronca = (f, t, size, w) => { t = pulisci(f, t); if (f.widthOfTextAtSize(t, size) <= w) return t; while (t && f.widthOfTextAtSize(t + '…', size) > w) t = t.slice(0, -1); return t + '…'; };
+    let page = null;
+    sel.forEach((x, n) => {
+      if (n % 9 === 0) page = doc.addPage([PW, PH]);
+      const k = n % 9, cx = X0 + (k % 3) * (W + G), cy = PH - Y0 - (Math.floor(k / 3) + 1) * H - Math.floor(k / 3) * G, c = hex(CS_COL[x.scuola.split(' ')[0]] || '#a89a80'), ink = rgb(.16, .13, .09), b = 2.2 * mm, pad = 2.3 * mm;
+      page.drawRectangle({x: cx, y: cy, width: W, height: H, color: c});
+      page.drawRectangle({x: cx + b, y: cy + b, width: W - 2 * b, height: H - 2 * b, color: rgb(.984, .965, .918)});
+      const xl = cx + b + pad, xr = cx + W - b - pad, w = xr - xl; let y = cy + H - b - pad;
+      // livello nel cerchio
+      const lv = csLvDi(x, CS.cl), lvs = String(lv ?? ''), R = 3.1 * mm; page.drawCircle({x: xr - R, y: y - R, size: R, color: c}); page.drawText(lvs, {x: xr - R - F.hb.widthOfTextAtSize(lvs, 8) / 2, y: y - R - 2.8, size: 8, font: F.hb, color: rgb(1, 1, 1)});
+      // nome (fino a due righe)
+      let ns = 11, nr = righe(F.b, x.nome, ns, w - 2 * R - 3); while (nr.length > 2 && ns > 7) { ns -= .5; nr = righe(F.b, x.nome, ns, w - 2 * R - 3); }
+      nr.slice(0, 2).forEach((r, i) => page.drawText(r, {x: xl, y: y - ns * (i + 1) + 1, size: ns, font: F.b, color: ink})); y -= Math.max(2 * R, ns * Math.min(2, nr.length)) + 2;
+      page.drawLine({start: {x: xl, y}, end: {x: xr, y}, thickness: 1, color: c}); y -= 7.5;
+      const lvTxt = cs35() ? (CS.cl ? (typeof SPCLN !== 'undefined' && SPCLN[CS.cl] || CS.cl) + ' ' + lv : x.lvTxt) : x.lvTxt;
+      page.drawText(tronca(F.i, lvTxt + ' · ' + (x.scuolaTxt || ''), 6.8, w), {x: xl, y, size: 6.8, font: F.i, color: rgb(.35, .29, .21)}); y -= 4;
+      // dati in due colonne
+      const cw = (w - 4) / 2; for (let i = 0; i < x.info.length; i += 2) { let hRow = 0; for (let j = 0; j < 2 && i + j < x.info.length; j++) { const [kk, vv] = x.info[i + j], xx = xl + j * (cw + 4); page.drawText(pulisci(F.hb, kk.toUpperCase()), {x: xx, y: y - 5, size: 4.8, font: F.hb, color: c}); const vr = righe(F.r, vv, 6.2, cw).filter(q => q !== null).slice(0, 3); vr.forEach((r, q) => page.drawText(r, {x: xx, y: y - 11.5 - q * 6.6, size: 6.2, font: F.r, color: ink})); hRow = Math.max(hRow, 7 + vr.length * 6.6); } y -= hRow + 1.5; }
+      // piè di carta
+      const yf = cy + b + 2.2, piede = x.classi.map(q => cs35() && typeof SPCLN !== 'undefined' && SPCLN[q] ? SPCLN[q] : q).join(', ') + (x.fonte ? ' · ' + x.fonte : '');
+      page.drawLine({start: {x: xl, y: yf + 7}, end: {x: xr, y: yf + 7}, thickness: .5, color: rgb(.85, .8, .7)}); page.drawText(tronca(F.i, piede, 5.6, w), {x: xl, y: yf + 1.2, size: 5.6, font: F.i, color: rgb(.42, .35, .27)});
+      // descrizione: rimpicciolisce finché entra
+      const alto = y - (yf + 9); let fs = 7.8, L2, lh; for (;;) { lh = fs * 1.2; L2 = righe(F.r, x.desc.length ? x.desc : [''], fs, w); const hh = L2.reduce((a, r) => a + (r === null ? lh * .45 : lh), 0); if (hh <= alto || fs <= 5.2) break; fs -= .2; }
+      let yy = y - fs, lunga = false; for (const r of L2) { if (r === null) { yy -= lh * .45; continue; } if (yy < yf + 9 + (lunga ? 0 : 0)) { lunga = true; break; } page.drawText(r, {x: xl, y: yy, size: fs, font: F.r, color: ink}); yy -= lh; }
+      if (lunga) { const m = '… continua sul manuale'; page.drawRectangle({x: xr - F.i.widthOfTextAtSize(m, 5.8) - 2, y: yf + 8.2, width: F.i.widthOfTextAtSize(m, 5.8) + 2, height: 7, color: rgb(.984, .965, .918)}); page.drawText(m, {x: xr - F.i.widthOfTextAtSize(m, 5.8), y: yf + 9.6, size: 5.8, font: F.i, color: rgb(.6, .23, .12)}); }
+    });
+    const bytes = await doc.save(), url = URL.createObjectURL(new Blob([bytes], {type: 'application/pdf'})), a = document.createElement('a');
+    const nomeF = ['Carte incantesimo', CS.cl && (cs35() && typeof SPCLN !== 'undefined' && SPCLN[CS.cl] || CS.cl), CS.sc, CS.lv.length ? 'liv ' + CS.lv.sort((p, q) => p - q).join('-') : ''].filter(Boolean).join(' - ').replace(/\//g, '-').replace(/[\\:*?"<>|]/g, '');
+    a.href = url; a.download = nomeF + '.pdf'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast(`PDF pronto: ${sel.length} carte su ${Math.ceil(sel.length / 9)} fogli A4.`);
+  } catch (e) { console.error(e); toast('Non sono riuscito a creare il PDF.'); }
+  btn.disabled = false; btn.textContent = t0;
 }
 // rimpicciolisce il testo finché la carta non è piena; se ancora non basta, lo segnala
 function csAdatta(){
@@ -2240,7 +2284,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   else if (a === 'nessuno') { CS.no = [...new Set([...CS.no, ...csFiltro(DB).map(x => x.nome)])]; render(); }
   else if (a === 'genera') { CS.gen = true; render(); window.scrollTo(0, 0); }
   else if (a === 'indietro') { CS.gen = false; render(); }
-  else if (a === 'stampa') { csAdatta(); setTimeout(() => window.print(), 60); } });
+  else if (a === 'pdf') csPdf(b); });
 if (!document.getElementById('cs-css')) document.head.insertAdjacentHTML('beforeend', `<style id="cs-css">
 .cslv{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border:1px solid var(--line);border-radius:20px;font-size:14px;cursor:pointer}.cslv input{width:auto;min-height:0}
 .cslist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 12px;margin-top:8px;max-height:46vh;overflow:auto;padding:6px;border:1px solid var(--line);border-radius:10px}
