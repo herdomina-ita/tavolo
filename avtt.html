@@ -1255,7 +1255,19 @@ function tokHp(t){
   return null;
 }
 const tokNome = t => (t.pg && V.pg[t.pg] && ((V.pg[t.pg].riep && V.pg[t.pg].riep.eroe) || V.pg[t.pg].eroe)) || t.n || 'Token';
-const tokImg = t => (t.el && !t.img && elImg(t.el)) || (t.pg && V.pg[t.pg] && V.pg[t.pg].foto) || (t.img && V.imgs[t.img]) || (t.mimg ? ((window.PV_MAPS && window.PV_MAPS['mimg/' + t.mimg + '.webp']) || 'mimg/' + t.mimg + '.webp') : '');
+// immagini dei mostri caricate nella Sala d'Armi (o dal tavolo): stessa voce del Bestiario
+const SALAIMGC = {'35': 'immagini', '5': 'e5immagini', '55': 'e55immagini'};
+const monIdx = t => t && t.base && !t.pg && !t.el ? (MOSTRI[V.ed] || []).findIndex(x => x[0] === t.base) : -1;
+function salaImgDi(t){
+  const i = monIdx(t); if (i < 0 || !V.db) return ''; V.salaImg = V.salaImg || {};
+  if (V.salaImg[i] === undefined) { V.salaImg[i] = null; V.db.doc(SALAIMGC[V.ed] + '/m' + i).get().then(s => { const x = s.exists ? s.data() : null; V.salaImg[i] = x && typeof x.src === 'string' && x.src.startsWith('data:image/') ? x.src : ''; if (V.salaImg[i]) { drawTok(); if (V.tab === 'token') drawSide(true); } }).catch(() => { V.salaImg[i] = ''; }); }
+  return V.salaImg[i] || '';
+}
+async function salaImgSalva(t, url){
+  const i = monIdx(t); if (i < 0 || !V.master) return false;
+  try { await V.db.doc(SALAIMGC[V.ed] + '/m' + i).set({src: url, nome: t.base}); V.salaImg = V.salaImg || {}; V.salaImg[i] = url; return true; } catch (e) { console.error(e); return false; }
+}
+const tokImg = t => (t.el && !t.img && elImg(t.el)) || (t.pg && V.pg[t.pg] && V.pg[t.pg].foto) || (t.img && V.imgs[t.img]) || salaImgDi(t) || (t.mimg ? ((window.PV_MAPS && window.PV_MAPS['mimg/' + t.mimg + '.webp']) || 'mimg/' + t.mimg + '.webp') : '');
 const puoMuovere = t => V.master || (t.owner && t.owner === V.uid);
 
 // ---------- disegno
@@ -1873,6 +1885,14 @@ function d3hit(cx, cy){
   return false;
 }
 function d3clear(){ D3.rolls = []; if (D3.cv) d3render(); }
+// con i dadi sulla mappa il primo tocco li toglie (anche sopra il pannello), e non arriva a quello che c'è sotto
+document.addEventListener('pointerdown', e => {
+  if (!D3.rolls.length || !D3.cv || !document.body.contains(D3.cv)) return;
+  const b = D3.cv.getBoundingClientRect(); if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) return;
+  if (e.target.closest && e.target.closest('#vtcine, .vinv')) return;
+  e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); D3.swallow = Date.now(); d3clear();
+}, true);
+['click', 'pointerup', 'mousedown', 'touchend'].forEach(ev => document.addEventListener(ev, e => { if (D3.swallow && Date.now() - D3.swallow < 600) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); if (ev === 'click') D3.swallow = 0; } }, true));
 // ---------- pannello
 function toggleSide(v){ V.side = v == null ? !V.side : v; const s = $('#vtside'); if (s) s.hidden = !V.side; const b = document.querySelector('[data-v="side"]'); if (b) b.setAttribute('aria-expanded', V.side); }
 function drawSide(force){
@@ -2054,7 +2074,7 @@ function paneToken(){
         ${condList(t).length ? `<div style="margin:6px 0 2px">${condList(t).map(n => { const c = condInfo(n); return `<button type="button" class="vcchip" style="--cc:${c[2]}" data-v="cdel" data-c="${esc(n)}" aria-label="Togli ${esc(c[0])}">${c[1]} ${esc(c[0])} ✕</button>`; }).join('')}</div>` : ''}
         <label for="vtc">Condizioni (separate da virgola)</label><input id="vtc" data-f="cond" value="${esc(t.cond || '')}" placeholder="Es. prono, avvelenato">
         <label for="vto">Chi lo muove</label><select id="vto" data-f="owner"><option value="">Solo il Master</option>${Object.entries(V.pv || {}).filter(([u, d]) => d && d.K === V.K && !V.pg[u] && u !== V.uid && d.nome).map(([u, d]) => `<option value="${esc(u)}" ${t.owner === u ? 'selected' : ''}>${esc(d.nome)} (ospite)</option>`).join('')}${Object.entries(V.pg).filter(([id]) => !id.startsWith('m') && !id.startsWith('vh')).map(([id, d]) => `<option value="${esc(id)}" ${t.owner === id ? 'selected' : ''}>${esc((d.riep && d.riep.eroe) || d.eroe || d.giocatore || 'Giocatore')}${d.giocatore ? ' (' + esc(d.giocatore) + ')' : ''}</option>`).join('')}</select>
-        <div class="vrow" style="margin-top:10px"><button class="vbtn sm" data-v="hid">${t.hid ? '👁 Mostra ai giocatori' : '🙈 Nascondi ai giocatori'}</button><button class="vbtn sm" data-v="toinit">⚔ In iniziativa</button>${!t.pg ? `<label class="vbtn sm" style="margin:0;color:var(--ink)">🖼 Immagine<input type="file" accept="image/*" data-up="tok" class="vsr"></label>` : ''}<button class="vbtn sm" data-v="dup">⧉ Duplica</button><button class="vbtn sm" data-v="del" style="color:var(--bad)">${V.delAsk === V.sel ? 'Conferma: elimina' : '🗑 Elimina'}</button></div>`;
+        <div class="vrow" style="margin-top:10px"><button class="vbtn sm" data-v="hid">${t.hid ? '👁 Mostra ai giocatori' : '🙈 Nascondi ai giocatori'}</button><button class="vbtn sm" data-v="toinit">⚔ In iniziativa</button>${!t.pg ? `<label class="vbtn sm" style="margin:0;color:var(--ink)" title="${monIdx(t) >= 0 ? 'La salvo anche nel Bestiario della Sala d\'Armi per questo mostro' : ''}">🖼 ${monIdx(t) >= 0 ? (salaImgDi(t) || t.mimg ? 'Cambia immagine del mostro' : 'Immagine del mostro') : 'Immagine'}<input type="file" accept="image/*" data-up="tok" class="vsr"></label>` : ''}<button class="vbtn sm" data-v="dup">⧉ Duplica</button><button class="vbtn sm" data-v="del" style="color:var(--bad)">${V.delAsk === V.sel ? 'Conferma: elimina' : '🗑 Elimina'}</button></div>`;
     } else if (t.cond) h += `<p>Condizioni: ${condList(t).map(n => { const c = condInfo(n); return c[1] + ' ' + esc(c[0]); }).join(', ')}</p>`;
     h += `<p class="muted" style="font-size:13px">${puoMuovere(t) ? 'Trascinalo sulla mappa (o selezionalo e usa le frecce).' : 'Non puoi muovere questo token.'}</p><hr style="border:0;border-top:1px solid var(--line);margin:12px 0">`;
   } else if (!V.master) h += '<p class="muted">Tocca il tuo token per vederne i punti ferita. Trascinalo per muoverlo.</p>';
@@ -2580,7 +2600,7 @@ document.addEventListener('change', async e => {
       if (el.dataset.up === 'map') { toast('Riduco e salvo la mappa…'); const r = await riduci(f, 2600, 900000, false); const id = await salvaImg(r.url); sc.map = {img: id, w: r.w, h: r.h}; saveSc(); drawWorld(); centra(); drawSide(); toast('Mappa caricata: ora allinea la griglia.'); }
       else { const url = await ritaglia(f); if (!url) return; const id = await salvaImg(url);
         if (el.dataset.up === 'vh') { vhKeep(); V.vhImg = id; drawSide(true); toast('Immagine pronta: ricordati di salvare l\'eroe.'); }
-        else if (el.dataset.up === 'tok' && t) { t.img = id; saveSc(); drawTok(); }
+        else if (el.dataset.up === 'tok' && t) { if (monIdx(t) >= 0 && await salaImgSalva(t, url)) { for (const q of Object.values(sc.tok)) if (q.base === t.base && !q.pg) delete q.img; saveSc(); drawTok(); drawSide(true); toast('Immagine salvata anche nel Bestiario della Sala d\'Armi: ora vale per tutti i «' + t.base + '».'); } else { t.img = id; saveSc(); drawTok(); } }
         else await aggiungiTok({n: ($('#vcn').value || '').trim() || f.name.replace(/\.[^.]+$/, ''), img: id, size: 1, hpMax: Number($('#vcp').value) || undefined, hp: Number($('#vcp').value) || undefined, col: '#5f9fe0'}, 1); }
     } catch (er) { console.error(er); toast('Non sono riuscito a caricare l\'immagine (forse è troppo grande).'); }
     return;
