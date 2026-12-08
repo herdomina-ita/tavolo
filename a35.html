@@ -913,7 +913,7 @@ function pgSave(id){
   pgT[id] = setTimeout(() => {
     pgT[id] = null;
     const d = S.pg[id]; if (!S.db || !d) return;
-    try { const R = pgCalc(d), h = pgHero(d); d.riep = {eroe: (h && h.nome) || d.eroe || '', specie: d.specie || '', classe: R.cls.map(x => x.n + ' ' + x.lv).join(' / '), liv: R.L, pf: R.pf, pfAtt: d.pfAtt === '' || d.pfAtt == null ? R.pf : Number(d.pfAtt), ca: R.ca, pe: h ? h.pe : null, giocatore: d.giocatore || '', ed: PGD.ed, t: Date.now(), v: 3, vel: R.vel, tiri: {car: Object.fromEntries(PCARK.map(k => [k, R.md[k]])), ts: {f: R.ts.f, r: R.ts.r, v: R.ts.v}, ini: R.ini, lotta: R.lotta, ab: R.sk.filter(x => !x.no).map(x => [x.n, x.v]), att: (d.armi || []).map(a => { const r = pgAttack(d, R, a); return [a.n || 'Arma', r.iter || sgn(r.bonus), r.danni || '', r.crit || '']; })}}; } catch (e) {}
+    try { const R = pgCalc(d), h = pgHero(d); d.riep = {eroe: (h && h.nome) || d.eroe || '', specie: d.specie || '', classe: R.cls.map(x => x.n + ' ' + x.lv).join(' / '), liv: R.L, pf: R.pf, pfAtt: d.pfAtt === '' || d.pfAtt == null ? R.pf : Number(d.pfAtt), ca: R.ca, pe: h ? h.pe : null, giocatore: d.giocatore || '', ed: PGD.ed, t: Date.now(), v: 4, mag: pgMagR(d, R), vel: R.vel, tiri: {car: Object.fromEntries(PCARK.map(k => [k, R.md[k]])), ts: {f: R.ts.f, r: R.ts.r, v: R.ts.v}, ini: R.ini, lotta: R.lotta, ab: R.sk.filter(x => !x.no).map(x => [x.n, x.v]), att: (d.armi || []).map(a => { const r = pgAttack(d, R, a); return [a.n || 'Arma', r.iter || sgn(r.bonus), r.danni || '', r.crit || '']; })}}; } catch (e) {}
     pgFly[id] = (pgFly[id] || 0) + 1;
     S.db.doc(PGC + '/' + id).set(JSON.parse(JSON.stringify(d))).then(() => { pgFly[id]--; pgEdit[id] = Date.now(); }).catch(e => { pgFly[id]--; console.error(e); toast(e && e.code === 'invalid_argument' ? 'Non puoi salvare questa scheda: chiedi al Master di invitarti come Editor' : 'Salvataggio non riuscito'); });
   }, 700);
@@ -1020,7 +1020,7 @@ function pgBook(d, cl){
 function pgSheetView(){
   const id = S.pgId, d = S.pg[id];
   if (!d) return `<div class="card"><p class="empty">${S.pgLoaded ? 'Questa scheda non esiste più.' : 'Apro la scheda…'}</p><a class="btnl" href="#pg">← Schede personaggi</a></div>`;
-  { const T = window.pgRiepT = window.pgRiepT || {}; if (pgCanEd(id) && (!d.riep || d.riep.v !== 3) && !pgBusy(id) && !T[id]) { T[id] = 1; pgSave(id); } }
+  { const T = window.pgRiepT = window.pgRiepT || {}; if (pgCanEd(id) && (!d.riep || d.riep.v !== 4) && !pgBusy(id) && !T[id]) { T[id] = 1; pgSave(id); } else if (pgCanEd(id) && d.riep && d.riep.mag && !d.riep.mag.ok && typeof SP !== 'undefined' && SP && !pgBusy(id)) { const T2 = window.pgRiepT2 = window.pgRiepT2 || {}; if (!T2[id]) { T2[id] = 1; pgSave(id); } } }
   const ed = pgCanEd(id), dis = ed ? '' : 'disabled', R = pgCalc(d), c = R.c, sp = R.sp, L = R.L, h = pgHero(d);
   const clsTxt = R.cls.map(x => `${x.n} ${x.lv}`).join(' / ');
   const n = (p, v) => pgIn(id, p, v, dis, 'inputmode="numeric"');
@@ -1540,6 +1540,52 @@ document.addEventListener('click', e => {
 });
 const pgCWin = e => { const t = e.target; if (!t.dataset || !t.dataset.cwf || !pgCWf) return; pgCWf.v[t.dataset.cwf] = t.type === 'checkbox' ? t.checked : t.value; if (t.dataset.cwf === 'tipoA' && e.type === 'change') render(); };
 document.addEventListener('input', pgCWin); document.addEventListener('change', pgCWin);
+// ---------- Riepilogo degli incantesimi per il tavolo virtuale (scheda rapida dell'eroe)
+const MAGTS5 = {forza: 'for', destrezza: 'des', costituzione: 'cos', intelligenza: 'int', saggezza: 'sag', carisma: 'car'};
+function magParse5(s, L, mod){
+  const t = (s.desc || []).join(' '), o = {};
+  const ts = t.match(/tiro salvezza su (Forza|Destrezza|Costituzione|Intelligenza|Saggezza|Carisma)/i); if (ts) o.ts = MAGTS5[ts[1].toLowerCase()];
+  if (/attacc\w* (?:a distanza |in mischia )?con (?:un )?incantesimo|tiro per colpire con (?:un )?incantesimo/i.test(t)) o.at = 1;
+  const dn = t.match(/(\d+d\d+)(?:\s*\+\s*(\d+))?\s+danni\s+(?:da\s+|di\s+)?([a-zàèéìòù]+)/i);
+  if (dn && (o.ts || o.at || /colpisce|infligge|subisce/i.test(t))) { o.dn = dn[1] + (dn[2] ? '+' + dn[2] : ''); o.tp = dn[3].toLowerCase(); }
+  if (o.dn && /la metà dei danni|metà di questi danni|dimezza/i.test(t)) o.mz = 1;
+  const up = t.match(/aumentano di (\d+d\d+) per ogni (?:slot )?(?:di )?livello/i) || t.match(/aumentano di (\d+d\d+) per ogni slot/i); if (up && s.lv > 0) o.up = up[1];
+  if (s.lv === 0 && o.dn && /quando l'incantatore raggiunge il 5º livello|al 5º livello/i.test(t)) { const k = 1 + (L >= 5) + (L >= 11) + (L >= 17); o.dn = o.dn.replace(/^(\d+)d(\d+)/, (q, n, f) => (Number(n) * k) + 'd' + f); }
+  const cu = t.match(/recupera(?:no)?\s+(?:un (?:ammontare|numero) di\s+)?punti ferita pari a\s+(\d+d\d+)(\s*\+\s*il (?:suo |proprio )?modificatore)?/i);
+  if (cu) { o.cu = cu[1] + (cu[2] ? (mod >= 0 ? '+' + mod : String(mod)) : ''); const cup = t.match(/curati aumentano di (\d+d\d+)/i) || t.match(/guarigione aumenta di (\d+d\d+)/i); if (cup) o.up = cup[1]; delete o.dn; }
+  return o;
+}
+const MAGTS35 = {tempra: 'f', riflessi: 'r', 'volontà': 'v', volonta: 'v'};
+function magParse35(s, CL){
+  const o = {}, ts = String(s.ts || '').toLowerCase(), t = (s.x || []).join(' ');
+  for (const [k, v] of Object.entries(MAGTS35)) if (ts.startsWith(k)) { o.ts = v; break; }
+  if (o.ts && /dimezza/.test(ts)) o.mz = 1;
+  if (/attacco di contatto (?:a distanza|in mischia)/i.test(t)) o.at = 1;
+  let m = t.match(/(\d+)d(\d+) (?:danni|punti di danno)(?: da| di)? ?([a-zàèéìòù]*) per (?:ogni )?livello dell'incantatore(?: \(massimo (\d+)d\d+\))?/i);
+  if (m) { const n = Math.min(Number(m[1]) * CL, m[4] ? Number(m[4]) : 99); o.dn = n + 'd' + m[2]; o.tp = m[3] || ''; }
+  else if ((m = t.match(/(\d+d\d+(?:\s*\+\s*\d+)?) (?:danni|punti di danno)(?: da| di)? ?([a-zàèéìòù]*)/i)) && (o.ts || o.at || /infligge|subisce/i.test(t))) { o.dn = m[1].replace(/\s+/g, ''); o.tp = m[2] || ''; }
+  const c = t.match(/cura (\d+d\d+) (?:danni|punti ferita) \+ 1 (?:punto )?per livello dell'incantatore \(massimo \+(\d+)\)/i);
+  if (c) { o.cu = c[1] + '+' + Math.min(CL, Number(c[2])); delete o.dn; delete o.ts; delete o.mz; }
+  return o;
+}
+function pgMagR(d, R){
+  try {
+    if (!R.magie || !R.magie.length) return null;
+    if (String(PGD.ed) === '3.5') {
+      const DB = typeof SP35D !== 'undefined' ? SP35D : null, cl = [];
+      for (const m of R.magie) {
+        const sl = (d.slotUsati && !Array.isArray(d.slotUsati) ? d.slotUsati[m.cl] : null) || [], noti = m.lv.some(y => y && y.noti != null), sp = [];
+        for (const x of m.lv) { if (!x) continue; const names = noti ? (typeof pgBook === 'function' ? pgBook(d, m.cl).filter(b => b.lv === x.i).map(b => b.n) : []) : ((((d.libro || {})[m.cl] || {})[x.i]) || []);
+          for (const n of [...new Set(names)]) { const s = DB && DB.find(q => q.i === n), o = {n, lv: x.i, ...(s ? magParse35(s, m.lc) : {})}; if (o.ts) delete o.at; if (/^dardo incantato$/i.test(n)) { const k = Math.min(5, 1 + Math.floor((m.lc - 1) / 2)); o.dn = k + 'd4+' + k; o.tp = 'forza'; } sp.push(o); } }
+        cl.push({cl: m.cl, cd: 10 + R.md[m.car], lc: m.lc, att: (R.bab || 0) + R.md[m.car], slot: m.lv.map(x => x ? x.n + (x.dom || 0) : 0), usati: m.lv.map((x, i) => sl[i] || 0), sp});
+      }
+      return {ed: '35', cl, ok: !!DB, t: Date.now()};
+    }
+    const sp = [], visti = new Set(), m0 = R.magie[0];
+    for (const m of R.magie) for (const s of (typeof pgSpells === 'function' ? pgSpells(d, m.cl) : [])) { if (visti.has(s.nome)) continue; visti.add(s.nome); const o = {n: s.nome, lv: s.lv, ...magParse5(s, R.L, R.md[m.car])}; if (/^dardo incantato$/i.test(s.nome)) { o.dn = '3d4+3'; o.tp = 'forza'; o.up = '1d4+1'; delete o.ts; delete o.at; } sp.push(o); }
+    return {ed: '5', cd: m0.cd, att: m0.att, slot: R.slot || [], patto: R.patto || null, usati: d.slotUsati || [], sp, ok: typeof SP !== 'undefined' && !!SP, t: Date.now()};
+  } catch (e) { console.error(e); return null; }
+}
 // ---------- Scheda in PDF: riempie il modulo compilabile scelto dal giocatore (resta solo sul suo dispositivo)
 const PDF_SP5 = [["Spells 1014", "Spells 1016", "Spells 1017", "Spells 1018", "Spells 1019", "Spells 1020", "Spells 1021", "Spells 1022"], ["Spells 101014", "Spells 1015", "Spells 1023", "Spells 1024", "Spells 1025", "Spells 1026", "Spells 1027", "Spells 1028", "Spells 1029", "Spells 1030", "Spells 1031", "Spells 1032", "Spells 1033"], ["Spells 1046", "Spells 1034", "Spells 1035", "Spells 1036", "Spells 1037", "Spells 1038", "Spells 1039", "Spells 1040", "Spells 1041", "Spells 1042", "Spells 1043", "Spells 1044", "Spells 1045"], ["Spells 1048", "Spells 1047", "Spells 1049", "Spells 1050", "Spells 1051", "Spells 1052", "Spells 1053", "Spells 1054", "Spells 1055", "Spells 1056", "Spells 1057", "Spells 1058", "Spells 1059"], ["Spells 1061", "Spells 1060", "Spells 1062", "Spells 1063", "Spells 1064", "Spells 1065", "Spells 1066", "Spells 1067", "Spells 1068", "Spells 1069", "Spells 1070", "Spells 1071", "Spells 1072"], ["Spells 1074", "Spells 1073", "Spells 1075", "Spells 1076", "Spells 1077", "Spells 1078", "Spells 1079", "Spells 1080", "Spells 1081"], ["Spells 1083", "Spells 1082", "Spells 1084", "Spells 1085", "Spells 1086", "Spells 1087", "Spells 1088", "Spells 1089", "Spells 1090"], ["Spells 1092", "Spells 1091", "Spells 1093", "Spells 1094", "Spells 1095", "Spells 1096", "Spells 1097", "Spells 1098", "Spells 1099"], ["Spells 10101", "Spells 10100", "Spells 10102", "Spells 10103", "Spells 10104", "Spells 10105", "Spells 10106"], ["Spells 10108", "Spells 10107", "Spells 10109", "Spells 101010", "Spells 101011", "Spells 101012", "Spells 101013"]];
 const PDFK = 'tpl' + PGD.ed, PDFCHK = {'3.5': 'a1', '5': 'CharacterName', '5.5': 'Forza punti'}[PGD.ed];

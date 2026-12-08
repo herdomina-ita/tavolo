@@ -178,6 +178,10 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 .vthud .hbar{height:8px;border-radius:5px;background:#3b0f0b;overflow:hidden;margin-top:3px}.vthud .hbar i{display:block;height:100%}
 .vthud .hst{display:flex;gap:8px;font-size:12px;color:var(--soft);margin-top:2px}.vthud .hst b{color:var(--ink)}
 .vthud .hat{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.vthud .hat .vbtn{min-height:34px;font-size:13px}
+.vthud{max-height:62vh;overflow:auto}.vthud .hsp{margin-top:6px;display:flex;flex-direction:column;gap:5px}.vthud .hspg{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.vthud .hspg small{width:100%;font-size:11px;color:var(--gold);letter-spacing:.04em}.vthud .hspd{margin-top:6px;padding:6px 8px;border:1px solid rgba(217,178,90,.35);border-radius:10px;background:rgba(0,0,0,.25)}
+.vchatl{height:min(46vh,420px);overflow:auto;display:flex;flex-direction:column;gap:6px;padding:6px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.2);margin-bottom:8px}.vcm{align-self:flex-start;max-width:88%;background:#2a231b;border:1px solid #3a2e22;border-radius:12px 12px 12px 3px;padding:5px 9px;font-size:14px;line-height:1.35;word-wrap:break-word}.vcm.mio{align-self:flex-end;background:#3a2a17;border-radius:12px 12px 3px 12px}.vcm.sus{border-style:dashed;border-color:#8a6fd0;background:#231f2e}.vcm small{display:block;font-size:11px;color:var(--gold)}.vbadge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#e2604a;color:#fff;font-size:11px;font-weight:800;line-height:18px}
+.vguida{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.vguida > div{display:flex;gap:8px;align-items:flex-start;background:rgba(0,0,0,.2);border:1px solid var(--line);border-radius:10px;padding:6px 8px}.vguida span{font-size:22px;line-height:1}.vguida b{display:block;font-size:14px}.vguida small{display:block;font-size:12px;color:var(--soft);line-height:1.35}
+.vdset{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}.vdset .vbtn{gap:6px;min-height:34px;font-size:12px}.vdset i{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);font:800 9px system-ui;font-style:normal}
 .vthud .htabs{display:flex;gap:4px;margin-bottom:6px;overflow-x:auto}.vthud .hmin{min-height:30px;padding:0 8px}
 #vtstage.mira,#vtstage.mira .vtok{cursor:crosshair!important}
 #vtglow{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:screen}#vtshade{position:absolute;left:0;top:0;pointer-events:none}
@@ -199,7 +203,9 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 @media (max-width:760px){
   #vtside{position:absolute;left:0;right:0;bottom:0;width:auto;max-height:62%;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;z-index:6;box-shadow:0 -8px 30px rgba(0,0,0,.6)}
   .vtbar .tit{flex-basis:100%}
-  .vtbar .lbl{display:none}
+  .vttools{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;width:100%;padding-bottom:2px}.vttools::-webkit-scrollbar{display:none}
+  .vttools .vbtn{flex:0 0 auto;flex-direction:column;gap:1px;min-height:50px;min-width:56px;padding:4px 6px;font-size:19px;justify-content:center}
+  .vtbar .lbl{display:block;font-size:10px;line-height:1.1;font-weight:600;letter-spacing:.01em}
 }
 
 /* ---------- Tema illustrato: schermate iniziali del tavolo ---------- */
@@ -648,6 +654,121 @@ function sfx(tipo){
   else if (tipo === 'turno') { ton(T, 1.4, 880, .22, .005); ton(T, 1.1, 1320, .1, .005); ton(T, 1.6, 440, .12, .005); }
   else if (tipo === 'morte') { ton(T, 1.2, 180, .35, .02, 'triangle', 60); nz(T, .9, 'lowpass', 500, .7, .3, .02, 120); }
 }
+// ---------- Incantesimi nella scheda rapida
+const TSN = {for: 'Forza', des: 'Destrezza', cos: 'Costituzione', int: 'Intelligenza', sag: 'Saggezza', car: 'Carisma', f: 'Tempra', r: 'Riflessi', v: 'Volontà'};
+const TPFX = {fuoco: 'fuoco', freddo: 'gelo', fulmine: 'fulmine', elettricità: 'fulmine', elettricita: 'fulmine', acido: 'acido', veleno: 'veleno', necrotici: 'necrotico', necrotico: 'necrotico', negativa: 'necrotico', radiosi: 'radioso', radioso: 'radioso', tuono: 'tuono', forza: 'tuono', sonoro: 'tuono', psichici: 'necrotico'};
+function magDi(t){ const d = t && t.pg && V.pg[t.pg]; return d && d.riep && d.riep.mag || null; }
+// elenco piatto: [{s, cl, cd, att, lc}] con la classe giusta per la 3.5
+function magLista(M){ if (!M) return []; if (M.ed === '35') return (M.cl || []).flatMap((c, ci) => (c.sp || []).map(s => ({s, ci, cd: c.cd + s.lv, att: c.att, cl: c.cl}))); return (M.sp || []).map(s => ({s, cd: M.cd, att: M.att})); }
+function slotLiberi(M, lv, ci){ if (!M) return 0; if (M.ed === '35') { const c = M.cl[ci] || {}; return Math.max(0, ((c.slot || [])[lv] || 0) - ((c.usati || [])[lv] || 0)); } return Math.max(0, ((M.slot || [])[lv - 1] || 0) - ((M.usati || [])[lv - 1] || 0)); }
+function pattoLibero(M, lv){ return M && M.ed !== '35' && M.patto && M.patto[1] >= lv ? Math.max(0, M.patto[0] - ((M.usati || [])[9] || 0)) : 0; }
+function spDescr(x){ const s = x.s, p = [];
+  if (s.at) p.push('attacco ' + sgnN(x.att)); if (s.ts) p.push('TS ' + TSN[s.ts] + ' CD ' + x.cd); if (s.dn) p.push(s.dn + ' ' + (s.tp || '') + (s.mz ? ' (metà se supera)' : '')); if (s.cu) p.push('cura ' + s.cu); if (s.up) p.push('+' + s.up + ' per livello di slot in più');
+  return p.length ? p.join(' · ') : 'Nessun effetto automatico: lo lanci e lo racconti.'; }
+function hudSpHtml(id, t){
+  const M = magDi(t), L = magLista(M); if (!L.length) return '';
+  let h = `<div class="hat"><button class="vbtn sm${V.hudSp ? ' on' : ''}" data-v="hspt">✨ Incantesimi</button>${M.ed !== '35' ? `<span style="align-self:center;font-size:12px;color:var(--soft)">CD ${M.cd} · att ${sgnN(M.att)}</span>` : ''}</div>`;
+  if (!V.hudSp) return h;
+  const sel = V.hspSel && V.hspSel.id === id ? L[V.hspSel.k] : null;
+  const gruppi = {}; L.forEach((x, k) => { const g = (M.ed === '35' && M.cl.length > 1 ? x.cl + ' · ' : '') + (x.s.lv === 0 ? 'Trucchetti' : x.s.lv + 'º'); (gruppi[g] = gruppi[g] || {lv: x.s.lv, ci: x.ci, l: []}).l.push([x, k]); });
+  h += `<div class="hsp">${Object.entries(gruppi).map(([g, G]) => { const lib = G.lv ? slotLiberi(M, G.lv, G.ci) : null, tot = G.lv ? (M.ed === '35' ? ((M.cl[G.ci].slot || [])[G.lv] || 0) : ((M.slot || [])[G.lv - 1] || 0)) : 0;
+    return `<div class="hspg"><small>${esc(g)}${G.lv ? ' ' + '●'.repeat(lib) + '○'.repeat(Math.max(0, tot - lib)) : ''}</small>${G.l.map(([x, k]) => `<button class="vbtn sm${sel && V.hspSel.k === k ? ' on' : ''}" data-v="hsp" data-id="${esc(id)}" data-k="${k}">${esc(x.s.n)}</button>`).join('')}</div>`; }).join('')}
+    ${M.patto ? `<div class="hspg"><small>Patto (${M.patto[1]}º) ${'●'.repeat(pattoLibero(M, 0))}${'○'.repeat(Math.max(0, M.patto[0] - pattoLibero(M, 0)))}</small></div>` : ''}</div>`;
+  if (sel) { const s = sel.s, opz = [];
+    if (s.lv > 0) { for (let l = s.lv; l <= 9; l++) { const n = slotLiberi(M, l, sel.ci); if (n > 0) opz.push([String(l), l + 'º (' + n + ' liberi)']); } const pl = pattoLibero(M, s.lv); if (pl) opz.push(['p', 'Patto ' + M.patto[1] + 'º (' + pl + ')']); }
+    const auto = s.at || s.ts || s.dn || s.cu;
+    h += `<div class="hspd"><b>${esc(s.n)}</b><div style="font-size:12px;color:var(--soft)">${esc(spDescr(sel))}</div>
+      ${s.lv > 0 ? (opz.length ? `<label style="font-size:12px;margin:4px 0 0;display:block">Slot <select id="vhslv" style="width:auto;min-height:30px">${opz.map(([v, n]) => `<option value="${v}"${V.hspLv === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : '<div style="font-size:12px;color:#e2604a">Nessuno slot libero a questo livello.</div>') : ''}
+      <div class="hat">${(s.lv === 0 || opz.length) ? (auto ? `<button class="vbtn sm pri" data-v="hspmira" data-id="${esc(id)}">🎯 ${s.ts && !s.at ? 'Scegli i bersagli' : 'Scegli il bersaglio'}</button>` : `<button class="vbtn sm pri" data-v="hspgo" data-id="${esc(id)}">✨ Lancia</button>`) : ''}
+      ${V.mira && V.mira.sp && V.mira.id === id && V.mira.multi ? `<button class="vbtn sm pri" data-v="hspgo" data-id="${esc(id)}" ${V.mira.sel.length ? '' : 'disabled'}>✨ Lancia su ${V.mira.sel.length}</button>` : ''}</div></div>`; }
+  return h;
+}
+function tsMod(tok, k){ const t = V.sc && V.sc.tok[tok]; if (!t) return null; const d = t.pg && V.pg[t.pg]; if (d && d.riep && d.riep.tiri && d.riep.tiri.ts) { const v = d.riep.tiri.ts[k]; return v == null ? null : Number(v); } const m = !t.pg && (MTIRI[V.ed] || {})[t.base || t.n]; if (m && m.ts && m.ts[k] != null) return Number(m.ts[k]); if (m && m.car && m.car[k] != null) return Number(m.car[k]); return null; }
+const piuDadi = (e, up, n) => n > 0 && up ? e + '+' + Array(n).fill(up).join('+') : e;
+async function spendiSlot(t, M, s, ci, scelta){
+  if (!s.lv) return true; const d0 = t.pg && V.pg[t.pg]; if (!d0 || !(V.master || t.pg === V.uid)) { toast('Lo slot lo segna chi ha la scheda.'); return true; }
+  const d = JSON.parse(JSON.stringify(d0)), pgc = (V.ed === '35' ? 'pg35' : 'e' + V.ed + 'pg') + (V.avv !== 'base' ? '_' + V.avv : '');
+  if (M.ed === '35') { const cl = M.cl[ci].cl, su = (d.slotUsati && !Array.isArray(d.slotUsati)) ? d.slotUsati : {}; const a = [...(su[cl] || [])]; const lv = Number(scelta) || s.lv; for (let i = 0; i < lv; i++) if (a[i] == null) a[i] = 0; a[lv] = (a[lv] || 0) + 1; su[cl] = a; d.slotUsati = su; d.riep.mag.cl[ci].usati[lv] = a[lv]; }
+  else { const a = Array.isArray(d.slotUsati) ? [...d.slotUsati] : []; const idx = scelta === 'p' ? 9 : (Number(scelta) || s.lv) - 1; for (let i = 0; i < idx; i++) if (a[i] == null) a[i] = 0; a[idx] = (a[idx] || 0) + 1; d.slotUsati = a; d.riep.mag.usati = a; }
+  V.pg[t.pg] = d; try { await V.db.doc(pgc + '/' + t.pg).set(d); } catch (e) { console.error(e); toast(errMsg(e)); } return true;
+}
+async function lanciaSp(id, targets){
+  const t = V.sc && V.sc.tok[id], M = magDi(t), L = magLista(M), x = V.hspSel && L[V.hspSel.k]; if (!t || !x) return; const s = x.s, nm = tokNome(t), pre = V.master ? nm + ' · ' : '';
+  const scelta = ($('#vhslv') || {}).value || (s.lv ? String(s.lv) : ''), slv = scelta === 'p' ? M.patto[1] : Number(scelta) || s.lv, extra = Math.max(0, slv - s.lv);
+  if (s.lv && !(scelta === 'p' ? pattoLibero(M, s.lv) : slotLiberi(M, slv, x.ci))) { toast('Nessuno slot libero.'); return; }
+  await spendiSlot(t, M, s, x.ci, scelta);
+  const fx = TPFX[String(s.tp || '').toLowerCase()] || (s.cu ? 'radioso' : '');
+  fxManda({k: 's', fx: fx || 'radioso'}); for (const tid of targets) fxManda({k: 'l', a: id, b: tid});
+  if (!targets.length) { fxManda({tok: id, txt: '✨ ' + s.n, cls: 'c'}); await annuncia(`${pre}lancia ${s.n}${s.lv ? ' (slot ' + slv + 'º)' : ''}`); V.hspSel = null; V.hudH = ''; drawHud(); return; }
+  const tnm = tid => { const q = V.sc.tok[tid]; return q && q.hid && !V.master ? 'qualcuno' : tokNome(q); };
+  if (s.cu) { const y = await lancia(piuDadi(s.cu, s.up, extra), false, `${pre}${s.n} cura ${tnm(targets[0])}`); if (y) await applicaDanno(targets[0], -Math.max(0, y.tot)); }
+  else if (s.at) { for (const tid of targets) { const ca = caDi(V.sc.tok[tid]), a = await lancia(d20(x.att), false, `${pre}${s.n} contro ${tnm(tid)}`); if (!a) continue; const nat = ((a.d || []).find(q => q[0] === 20 && q[2]) || [])[1], hit = ca == null ? null : (nat === 20 || (nat !== 1 && a.tot >= ca));
+      if (hit === false) { fxManda({tok: tid, txt: 'Mancato!', cls: 'm'}); continue; } if (!s.dn) { fxManda({tok: tid, txt: 'Colpito!', cls: 'c'}); continue; }
+      let e = piuDadi(s.dn, s.up, extra); if (nat === 20) { e = e.replace(/(\d*)d(\d+)/g, (q, n, f) => (Number(n || 1) * 2) + 'd' + f); fxManda({tok: tid, txt: 'CRITICO!', cls: 'd k'}); }
+      const y = await lancia(e, false, `${pre}danni di ${s.n} a ${tnm(tid)}`, 1); if (y && hit !== null) await applicaDanno(tid, Math.max(0, y.tot)); } }
+  else if (s.ts) { const y = s.dn ? await lancia(piuDadi(s.dn, s.up, extra), false, `${pre}${s.n}: danni`) : null;
+    for (const tid of targets) { const mod = tsMod(tid, s.ts), r = await lancia('1d20' + (mod ? (mod > 0 ? '+' + mod : String(mod)) : ''), false, `${tnm(tid)} · TS ${TSN[s.ts]} contro ${s.n} (CD ${x.cd})`, 1); if (!r) continue; const ok = r.tot >= x.cd;
+      fxManda({tok: tid, txt: ok ? 'Salvato!' : 'Fallito!', cls: ok ? 'c' : 'd'}); if (y) { const n = ok ? (s.mz ? Math.floor(y.tot / 2) : 0) : y.tot; if (n > 0) await applicaDanno(tid, n); } } }
+  else if (s.dn) { for (const tid of targets) { const y = await lancia(piuDadi(s.dn, s.up, extra), false, `${pre}${s.n} colpisce ${tnm(tid)}`); if (y) await applicaDanno(tid, Math.max(0, y.tot)); } }
+  V.hspSel = null; V.hudH = ''; drawHud();
+}
+// ---------- Guida rapida (si apre da sola la prima volta)
+function guida(){
+  const old = $('#vinv'); if (old) old.remove(); V.invBack = document.activeElement;
+  const P = [['✋', 'Muovi', 'Trascina il tuo eroe sulla mappa. Tasto destro o spazio durante il trascinamento per fare una tappa.'], ['⚔', 'Scheda rapida', 'In basso: punti ferita, CA, armi e ✨ incantesimi. Tocca un\'arma o un incantesimo, poi il bersaglio: il tiro e i danni sono automatici.'],
+    ['🎲', 'Dadi', 'Nel pannello: tiri liberi e il tuo colore dei dadi.'], ['💬', 'Chat', 'Nel pannello: scrivi a tutti o sussurra al Master.'], ['📜', 'Dispense', 'Lettere, ritratti e indizi che il Master ti ha mostrato.'], ['🎵', 'Audio', 'Il tuo volume di musica, effetti e meteo, o escludili.'],
+    ['📏', 'Righello', 'Misura le distanze in metri.'], ['📐', 'Aree', 'Disegna coni, sfere e linee degli incantesimi.'], ['✏️', 'Disegna', 'Segni a mano libera sulla mappa.'], ['✨', 'Effetti', 'Incantesimi con durata in round, visibili a tutti.']];
+  const M = [['🧰', 'Elementi', 'Trappole, tesori, eventi, luci con fiamma o fisse, PNG: trascinali sulla mappa (entrano nascosti).'], ['🌀', 'Condizioni', 'Trascinale su un token.'], ['⬚', 'Seleziona', 'Riquadro per prendere più token insieme.'], ['📌', 'Note', 'Appunti sulla mappa visibili solo a te.'],
+    ['🌫️', 'Nebbia', 'Copri e scopri la mappa.'], ['🧱', 'Muri', 'Muri e porte che bloccano luce e vista.'], ['🔗', 'Invita', 'Il link per far entrare i giocatori.'], ['☰', 'Pannello', 'Token, Iniziativa (Turno successivo), Dadi, Chat, Scena (mappa, luce, meteo, musica).']];
+  const L = V.master ? [...M, ...P] : P;
+  const d = document.createElement('div'); d.className = 'vinv'; d.id = 'vinv';
+  d.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="vgt" style="width:min(560px,100%);max-height:90vh;overflow:auto"><h2 id="vgt">❓ Come si usa il tavolo</h2>
+    <p class="muted" style="margin:0 0 8px">${V.master ? 'Sei il Master: vedi tutto e prepari le scene.' : 'Benvenuto al tavolo! Ecco cosa fa ogni pulsante.'} Puoi riaprire questa guida con ❓ Aiuto.</p>
+    <div class="vguida">${L.map(([i, n, t]) => `<div><span>${i}</span><div><b>${esc(n)}</b><small>${esc(t)}</small></div></div>`).join('')}</div>
+    <div class="vrow" style="margin-top:10px"><button class="vbtn pri" data-v="invchiudi">Ho capito, si gioca!</button></div></div>`;
+  $('#vroot').appendChild(d);
+  d.addEventListener('click', e => { if (e.target === d) { d.remove(); if (V.invBack) V.invBack.focus(); } });
+  d.addEventListener('keydown', e => { if (e.key === 'Escape') { d.remove(); if (V.invBack) V.invBack.focus(); } });
+  try { localStorage.setItem('vtt-guida-' + (V.master ? 'm' : 'g'), '1'); } catch (_) {}
+  setTimeout(() => { const b = d.querySelector('[data-v=invchiudi]'); b && b.focus(); }, 30);
+}
+// ---------- Chat e sussurri
+V.chatSeen = Date.now();
+function chatTutti(){
+  const L = [...((V.main && V.main.chat) || []).map(m => ({...m, u: m.u || 'master'}))];
+  for (const [u, d] of Object.entries(V.pv || {})) if (d && d.K === V.K) for (const m of (d.chat || [])) L.push({...m, u});
+  return L.filter(m => m && m.id && (!m.a || V.master || m.u === V.uid || m.a === V.uid)).sort((a, b) => a.t - b.t).slice(-120);
+}
+function chatNomeDi(u){ if (u === 'master') return 'Master'; const d = V.pv[u]; return (d && d.nome) || 'Giocatore'; }
+function paneChat(){
+  const dest = V.master ? Object.entries(V.pv || {}).filter(([u, d]) => u !== V.uid && d && d.K === V.K).map(([u, d]) => [u, '🤫 Solo a ' + (d.nome || 'Giocatore')]) : [['master', '🤫 Solo al Master']];
+  setTimeout(drawChat, 0); V.chatUnread = 0; chatBadge();
+  return `<div id="vchatl" class="vchatl" role="log" aria-live="polite" aria-label="Messaggi"></div>
+    <label for="vchato" class="muted" style="font-size:12px">A chi</label><select id="vchato">${[['', '📢 Tutto il tavolo'], ...dest].map(([k, n]) => `<option value="${esc(k)}"${V.chatTo === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
+    <div class="vrow" style="margin-top:6px"><input id="vchati" maxlength="400" placeholder="Scrivi un messaggio…" autocomplete="off" aria-label="Messaggio"><button class="vbtn sm pri" data-v="chatsend" style="flex:0 0 auto">Invia</button></div>`;
+}
+function drawChat(){
+  const el = $('#vchatl'); if (!el) return; const L = chatTutti(), giu = el.scrollTop + el.clientHeight >= el.scrollHeight - 30;
+  el.innerHTML = L.length ? L.map(m => { const mio = m.u === V.uid, sus = !!m.a, a = sus ? (m.a === 'master' ? 'al Master' : 'a ' + chatNomeDi(m.a)) : '';
+    return `<div class="vcm${mio ? ' mio' : ''}${sus ? ' sus' : ''}"><small>${esc(m.n || chatNomeDi(m.u))}${sus ? ' 🤫 ' + esc(a) : ''} · ${new Date(m.t).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'})}</small>${esc(m.txt)}</div>`; }).join('') : '<p class="muted" style="font-size:13px">Nessun messaggio. Scrivi a tutto il tavolo, oppure sussurra al Master.</p>';
+  if (giu || !V.chatScrolled) { el.scrollTop = el.scrollHeight; V.chatScrolled = true; }
+}
+async function chatInvia(){
+  const i = $('#vchati'); if (!i) return; const txt = (i.value || '').trim().slice(0, 400); if (!txt) return; const a = ($('#vchato') || {}).value || ''; V.chatTo = a;
+  const m = {id: rid('c'), t: Date.now(), n: myName(), txt, a}; i.value = ''; V.chatSeen = Math.max(V.chatSeen, m.t);
+  if (V.master) { if (!V.main) return; V.main.chat = [...(V.main.chat || []), {...m, u: 'master'}].slice(-60); drawChat(); await saveMain(); }
+  else { const d = myPv(); d.chat = [...(d.chat || []), m].slice(-30); V.pv[V.uid] = d; drawChat(); await savePv(d); }
+  i.focus();
+}
+function chatBadge(){ const b = document.querySelector('[data-tab="chat"]'); if (b) b.innerHTML = '💬 Chat' + (V.chatUnread ? ` <span class="vbadge">${V.chatUnread}</span>` : ''); }
+function chatCheck(){
+  const L = chatTutti(), nuovi = L.filter(m => m.t > V.chatSeen && m.u !== V.uid); if (!nuovi.length) { if ($('#vchatl')) drawChat(); return; }
+  V.chatSeen = Math.max(V.chatSeen, ...nuovi.map(m => m.t));
+  const aperta = V.tab === 'chat' && V.side; if (!aperta) { V.chatUnread = (V.chatUnread || 0) + nuovi.length; chatBadge(); }
+  const u = nuovi[nuovi.length - 1]; toast(`${u.a ? '🤫' : '💬'} ${u.n || chatNomeDi(u.u)}: ${u.txt.slice(0, 90)}`); sfx('cura'); drawChat();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'vchati') { e.preventDefault(); chatInvia(); } });
+document.addEventListener('change', e => { if (e.target && e.target.id === 'vchato') V.chatTo = e.target.value; });
 // ---------- Barra dell'iniziativa con i ritratti e annuncio del turno
 function drawInitBar(){
   const el = $('#vtinitbar'); if (!el) return; const I = V.main && V.main.init;
@@ -703,7 +824,7 @@ async function fxManda(o){
   if (V.master) { if (!V.main) return; V.main.fxq = [...(V.main.fxq || []), o].slice(-8); await saveMain(); }
   else { const d = myPv(); d.fxq = [...(d.fxq || []), o].slice(-8); V.pv[V.uid] = d; await savePv(d); }
 }
-function fxMostra(o){ if (o.k === 'l') fxLinea(o.a, o.b, o.esito); else { fxTesto(o.tok, o.txt, o.cls); if (o.txt === 'Mancato!') sfx('mancato'); else if (o.txt === 'CRITICO!') sfx('critico'); } }
+function fxMostra(o){ if (o.k === 's') { sfx(o.fx); return; } if (o.k === 'l') fxLinea(o.a, o.b, o.esito); else { fxTesto(o.tok, o.txt, o.cls); if (o.txt === 'Mancato!') sfx('mancato'); else if (o.txt === 'CRITICO!') sfx('critico'); } }
 function fxqCheck(l){ for (const o of (l || [])) { if (!o || !o.id || V.fxSeen.has(o.id)) continue; V.fxSeen.add(o.id); if (o.t >= V.fxT0 - 2000 && o.sc === V.sid && Date.now() - o.t < 20000) fxMostra(o); } }
 // tiri salvezza contro la morte (5e / 5.5)
 function dsDi(id){ let best = (V.main && V.main.ds && V.main.ds[id]) || null; for (const d of Object.values(V.pv || {})) { const q = d.ds && d.ds[id]; if (q && (!best || q.t > best.t)) best = q; } return best; }
@@ -741,10 +862,11 @@ function drawHud(){
     if (hp && hp.pg && hp.cur <= 0 && !e35) h += `<div class="hat"><button class="vbtn sm pri" data-v="dstira" data-id="${esc(id)}">💀 Tiro salvezza contro la morte</button><span style="align-self:center;font-size:12px">${esc(dsTesto(id, hp))}</span></div>`;
     const A = T.att || [];
     if (A.length) h += `<div class="hat">${A.map((a, i) => `<button class="vbtn sm${V.mira && V.mira.id === id && V.mira.i === i ? ' on' : ''}" data-v="hatk" data-id="${esc(id)}" data-i="${i}" title="${esc(a[2] || '')}">⚔ ${esc(a[0])} <small>${esc(String(a[1]).replace(/-/g, '−'))}</small></button>`).join('')}</div>`;
-    else h += `<p class="muted" style="font-size:12px;margin:6px 0 0">${T.fonte === 'eroe' ? 'Eroe del tavolo senza scheda: usa i Dadi.' : 'Nessun attacco: aggiungi le armi nella scheda della Sala d\'Armi.'}</p>`;
-    if (V.mira && V.mira.id === id) h += `<p style="margin:6px 0 0;font-size:13px;color:var(--gold)">🎯 Tocca il bersaglio sulla mappa <button class="vbtn sm" data-v="miraann">Annulla</button></p>`;
+    else if (!magDi(t)) h += `<p class="muted" style="font-size:12px;margin:6px 0 0">${T.fonte === 'eroe' ? 'Eroe del tavolo senza scheda: usa i Dadi.' : 'Nessun attacco: aggiungi le armi nella scheda della Sala d\'Armi.'}</p>`;
+    h += hudSpHtml(id, t);
+    if (V.mira && V.mira.id === id) h += `<p style="margin:6px 0 0;font-size:13px;color:var(--gold)">🎯 ${V.mira.multi ? 'Tocca i bersagli sulla mappa, poi «Lancia»' : 'Tocca il bersaglio sulla mappa'} <button class="vbtn sm" data-v="miraann">Annulla</button></p>`;
   }
-  if (h !== V.hudH) { V.hudH = h; el.innerHTML = h; } el.hidden = false;
+  if (h !== V.hudH) { const lv = ($('#vhslv') || {}).value; V.hudH = h; el.innerHTML = h; const q = $('#vhslv'); if (q && (lv || V.hspLv)) q.value = lv || V.hspLv; } el.hidden = false;
 }
 async function risolviAttacco(m, tid){
   const t = V.sc && V.sc.tok[m.id], tg = V.sc && V.sc.tok[tid]; if (!t || !tg) return; const T = tiriDi(t), a = T && (T.att || [])[m.i]; if (!a) return;
@@ -766,14 +888,14 @@ async function risolviAttacco(m, tid){
 }
 async function applicaDanno(tid, n){
   const tg = V.sc && V.sc.tok[tid], hp = tg && tokHp(tg); if (!hp || !hp.max) { toast('Il bersaglio non ha punti ferita: applica i danni a mano.'); return; }
-  const nuovo = V.ed === '35' ? hp.cur - n : Math.max(0, hp.cur - n);
+  const nuovo = n < 0 ? Math.min(hp.max, Math.max(V.ed === '35' ? hp.cur : 0, hp.cur) - n) : V.ed === '35' ? hp.cur - n : Math.max(0, hp.cur - n);
   if (V.master || (tg.pg && tg.pg === V.uid)) return setHp(tid, nuovo);
   const d = myPv(); d.req = [...(d.req || []), {id: rid('q'), tok: tid, n, sc: V.sid, t: Date.now()}].slice(-20); V.pv[V.uid] = d; await savePv(d);
   if (!chiOnline().some(x => x.nome === 'Master')) toast('Danni inviati: il Master li applica appena è collegato.');
 }
 async function reqAdotta(){
   if (!V.master || !V.main || !V.sc) return; const off = V.main.reqOff || (V.main.reqOff = []); let ch = false;
-  for (const d of Object.values(V.pv || {})) for (const q of (d.req || [])) { if (!q || !q.id || off.includes(q.id) || q.sc !== V.sid) continue; off.push(q.id); ch = true; const tg = V.sc.tok[q.tok], hp = tg && tokHp(tg); if (hp && hp.max) await setHp(q.tok, V.ed === '35' ? hp.cur - q.n : Math.max(0, hp.cur - q.n)); }
+  for (const d of Object.values(V.pv || {})) for (const q of (d.req || [])) { if (!q || !q.id || off.includes(q.id) || q.sc !== V.sid) continue; off.push(q.id); ch = true; const tg = V.sc.tok[q.tok], hp = tg && tokHp(tg); if (hp && hp.max) await setHp(q.tok, q.n < 0 ? Math.min(hp.max, Math.max(V.ed === '35' ? hp.cur : 0, hp.cur) - q.n) : V.ed === '35' ? hp.cur - q.n : Math.max(0, hp.cur - q.n)); }
   if (ch) { V.main.reqOff = off.slice(-200); await saveMain(); }
 }
 // ---------- Effetti animati (aree degli incantesimi e linee d'attacco) su un livello sopra la mappa
@@ -968,6 +1090,7 @@ function entra(k){
         ${V.master ? '<button class="vbtn sm" data-tool="nebbia" aria-pressed="false">🌫️<span class="lbl"> Nebbia</span></button><button class="vbtn sm" data-tool="muri" aria-pressed="false">🧱<span class="lbl"> Muri</span></button><button class="vbtn sm" data-v="invita" aria-haspopup="dialog">🔗<span class="lbl"> Invita</span></button>' : ''}
         <button class="vbtn sm" data-v="centra" aria-label="Centra la mappa">⤢<span class="lbl"> Centra</span></button>
         <button class="vbtn sm" data-v="side" aria-expanded="${V.side}" aria-controls="vtside">☰<span class="lbl"> Pannello</span></button>
+        <button class="vbtn sm" data-v="guida" aria-haspopup="dialog">❓<span class="lbl"> Aiuto</span></button>
       </div>
     </header>
     <div id="vtapan" class="vtapan" ${V.apan ? '' : 'hidden'} role="region" aria-label="Audio"></div>
@@ -981,10 +1104,11 @@ function entra(k){
       <div id="vtstage" aria-label="Mappa"><div id="vtworld"></div><div id="vtban"></div><canvas id="vtmeteo" class="vtmeteo" aria-hidden="true"></canvas><canvas id="vtfxc" class="vtmeteo" style="z-index:5" aria-hidden="true"></canvas><div id="vtfx" aria-hidden="true"></div><div id="vtinitbar" class="vtinitbar" hidden role="list" aria-label="Ordine di iniziativa"></div><div id="vtturn" class="vtturn" role="status" aria-live="polite"></div><div id="vthud" class="vthud" hidden></div><div id="vtonline" class="vtonline" hidden role="status" aria-live="polite"></div><div id="vteff" class="vteff" role="status" aria-live="polite" aria-label="Effetti in corso"></div>
         <div class="vzoom"><button class="vbtn" data-v="zin" aria-label="Ingrandisci">+</button><button class="vbtn" data-v="zout" aria-label="Rimpicciolisci">−</button></div></div>
       <aside id="vtside" ${V.side ? '' : 'hidden'} aria-label="Pannello">
-        <div class="vtabs" role="tablist">${[['token', 'Token'], ['init', 'Iniziativa'], ['dadi', 'Dadi']].concat(V.master ? [['scena', 'Scena']] : []).map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${V.tab === k}" class="${V.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+        <div class="vtabs" role="tablist">${[['token', 'Token'], ['init', 'Iniziativa'], ['dadi', 'Dadi'], ['chat', '💬 Chat']].concat(V.master ? [['scena', 'Scena']] : []).map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${V.tab === k}" class="${V.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
         <div class="vtpane" id="vtpane"></div></aside>
     </div></div>`;
   ascolta(); bindStage(); drawSide();
+  try { if (!localStorage.getItem('vtt-guida-' + (V.master ? 'm' : 'g'))) setTimeout(guida, 1200); } catch (_) {}
 }
 function ascolta(){
   V.unsub.forEach(f => { try { f && f(); } catch (_) {} }); V.unsub = [];
@@ -1000,13 +1124,13 @@ function ascolta(){
     }
     scegliScena(); drawTit(); drawSide(); drawTok();
     { const ids = ((V.main && V.main.eff) || []).map(e => e.id); if (V.effPrev && !V.master) { const fin = V.effPrev.filter(e => !ids.includes(e.id)).map(e => e.n); if (fin.length) toast('✨ Terminato: ' + fin.join(', ')); } V.effPrev = ((V.main && V.main.eff) || []).map(e => ({id: e.id, n: e.n})); }
-    drawEff(); if (V.master) effAdotta(); dispCheck(); meteoStart(); drawMbar(); turnoCheck(); cineCheck(); fxqCheck(V.main.fxq);
+    drawEff(); if (V.master) effAdotta(); dispCheck(); meteoStart(); drawMbar(); turnoCheck(); cineCheck(); fxqCheck(V.main && V.main.fxq); chatCheck();
   }, e => { console.error(e); toast('Non riesco a leggere il tavolo.'); }));
   V.unsub.push(V.db.collection('vttp').onSnapshot(s => {
     const o = {}; for (const x of s.docs) { const d = x.data(); if (d && d.K === V.K) o[x.id] = d; }
     for (const [id, d] of Object.entries(o)) if (id !== V.uid) notifRoll(d.dadi || [], d.nome || 'Giocatore');
     if (!V.pvSeen) { V.pvSeen = true; V.seenPing = V.seenPing || {}; for (const [u, d] of Object.entries(o)) V.seenPing[u] = (d.ping || {}).t || 0; }
-    V.pv = o; drawTok(); controllaPing(); drawOnline(); drawEff(); if (V.master) { effAdotta(); reqAdotta(); } for (const d of Object.values(o)) fxqCheck(d.fxq);
+    V.pv = o; drawTok(); controllaPing(); drawOnline(); drawEff(); if (V.master) { effAdotta(); reqAdotta(); } for (const d of Object.values(o)) fxqCheck(d.fxq); chatCheck();
     if (!V.battT) { V.battT = setInterval(() => { batti(); drawOnline(); }, 30000); batti(); addEventListener('pagehide', () => { try { const d = myPv(); d.on = 0; V.db.doc('vttp/' + V.uid).set(JSON.parse(JSON.stringify({...d, nome: myName()}))); } catch (_) {} }); } if (V.tab === 'dadi') drawSide();
   }, e => console.error(e)));
   const pgc = (V.ed === '35' ? 'pg35' : 'e' + V.ed + 'pg') + (V.avv !== 'base' ? '_' + V.avv : '');
@@ -1044,6 +1168,11 @@ function vhForm(){
     <div class="vrow"><div><label for="vhl">Luce che porta</label><select id="vhl"><option value="">Nessuna</option>${Object.entries(LUCI).map(([k, l]) => `<option value="${k}" ${h.luce === k ? 'selected' : ''}>${l[0]} (${String(l[1]).replace('.', ',')} + ${String(l[2] - l[1]).replace('.', ',')} m)</option>`).join('')}<option value="pers" ${h.luce === 'pers' ? 'selected' : ''}>Personalizzata</option></select></div></div>
     <div class="vrow"><div><label for="vhlb">Luce intensa (m)</label><input id="vhlb" type="number" inputmode="decimal" step="1.5" min="0" value="${esc(h.lb ?? '')}" placeholder="solo se personalizzata"></div><div><label for="vhld">Fino a luce fioca (m)</label><input id="vhld" type="number" inputmode="decimal" step="1.5" min="0" value="${esc(h.ld ?? '')}" placeholder="solo se personalizzata"></div></div>
     <div class="vrow" style="margin-top:8px"><button class="vbtn sm pri" data-v="vhsave">💾 Salva</button><button class="vbtn sm" data-v="vhcancel">Annulla</button>${id !== 'new' ? `<button class="vbtn sm" data-v="vhdel" style="color:var(--bad)">${V.vhDel ? 'Conferma eliminazione' : '🗑 Elimina'}</button>` : ''}</div></div>`;
+}
+async function annuncia(txt){
+  const x = {t: Date.now(), n: myName(), e: txt, r: '', tot: '✨', h: false, d: [], u: V.uid}; V.seenRoll = Math.max(V.seenRoll, x.t);
+  if (V.master) { V.main.dadi = [x, ...(V.main.dadi || [])].slice(0, 30); drawSide(); await saveMain(); } else { const d = myPv(); d.dadi = [x, ...(d.dadi || [])].slice(0, 15); V.pv[V.uid] = d; drawSide(); await savePv(d); }
+  toast('✨ ' + txt);
 }
 function notifRoll(l, chi){
   for (const r of [...l].reverse()) if (r && r.t > V.seenRoll && !(r.h && !V.master)) { toast(`🎲 ${r.n || chi}: ${r.e} = ${r.tot}`); V.seenRoll = Math.max(V.seenRoll, r.t); dadi3d(r); }
@@ -1258,7 +1387,8 @@ function bindStage(){
   st.addEventListener('pointerdown', e => {
     if (e.target.closest('.vtlr') && V.master && V.sel && V.sc.tok[V.sel]) { st.setPointerCapture(e.pointerId); P.set(e.pointerId, {x: e.clientX, y: e.clientY}); act = 'lrad'; V.lr = V.sel; return; }
     if (e.target.closest('.vzoom, .vbanner, .vteff .ef, .vtnote, .vtinitbar, .vthud, .vtelbtn, .vcico.cl, .vcpop, .vtadel, .vtx, .vtwdel')) return;
-    if (V.mira) { const tk0 = e.target.closest('.vtok'); if (tk0 && tk0.dataset.tok !== V.mira.id) { const m = V.mira; V.mira = null; $('#vtstage').classList.remove('mira'); V.hudH = ''; drawHud(); risolviAttacco(m, tk0.dataset.tok); return; } if (!tk0) { V.mira = null; $('#vtstage').classList.remove('mira'); V.hudH = ''; drawHud(); toast('Attacco annullato.'); } }
+    if (V.mira && V.mira.sp) { const tk0 = e.target.closest('.vtok'); if (tk0) { const tid = tk0.dataset.tok; if (V.mira.multi) { V.mira.sel = V.mira.sel.includes(tid) ? V.mira.sel.filter(q => q !== tid) : [...V.mira.sel, tid]; V.msel = [...V.mira.sel]; drawTok(); V.hudH = ''; drawHud(); } else { const m = V.mira; V.mira = null; $('#vtstage').classList.remove('mira'); V.msel = []; lanciaSp(m.id, [tid]); } return; } }
+    if (V.mira && !V.mira.sp) { const tk0 = e.target.closest('.vtok'); if (tk0 && tk0.dataset.tok !== V.mira.id) { const m = V.mira; V.mira = null; $('#vtstage').classList.remove('mira'); V.hudH = ''; drawHud(); risolviAttacco(m, tk0.dataset.tok); return; } if (!tk0) { V.mira = null; $('#vtstage').classList.remove('mira'); V.hudH = ''; drawHud(); toast('Attacco annullato.'); } }
     if (e.button !== 2 && !V.drag && V.pthOn && V.pthOn.size) { V.pthOff = V.pthOff || new Set(); for (const k of V.pthOn) V.pthOff.add(k); V.pthOn.clear(); drawAree(); }
     if (V.cpop) { V.cpop = null; drawTok(); }
     if (P.size === 0 && d3hit(e.clientX, e.clientY)) { e.preventDefault(); return; }
@@ -1390,7 +1520,7 @@ function tira(expr){
 }
 async function lancia(expr, nascosto, lab, extra){
   const r = tira(expr); if (!r) { toast('Scrivi un tiro come 1d20+5 o 2d6.'); return; }
-  const x = {t: Date.now() + (extra || 0), n: myName(), e: lab ? lab + ': ' + r.e : r.e, r: r.det, tot: r.tot, h: !!(nascosto && V.master), d: r.d.slice(0, 12), u: V.uid};
+  const x = {t: Date.now() + (extra || 0), n: myName(), e: lab ? lab + ': ' + r.e : r.e, r: r.det, tot: r.tot, h: !!(nascosto && V.master), d: r.d.slice(0, 12), u: V.uid, ...(mioSet() ? {ds: mioSet()} : {})};
   if (lab && r.d.length && r.d[0][0] === 20) { const nat = r.d.filter(q => q[0] === 20 && q[2])[0]; if (nat && nat[1] === 20) x.r += ' · 20 naturale!'; else if (nat && nat[1] === 1) x.r += ' · 1 naturale'; }
   V.seenRoll = Math.max(V.seenRoll, x.t); dadi3d(x);
   if (V.master) { V.main.dadi = [x, ...(V.main.dadi || [])].slice(0, 30); drawSide(); await saveMain(); }
@@ -1661,6 +1791,8 @@ function d3simAll(items, W, H, R){
     return {f, R, fr, lab};
   });
 }
+const DSET = {rubino: ['Rubino', '#a82418', '#ffe9c9'], zaffiro: ['Zaffiro', '#1f4fa3', '#ffffff'], smeraldo: ['Smeraldo', '#1d7a46', '#f3f0c8'], ametista: ['Ametista', '#6b2fa3', '#ffd96a'], ossidiana: ['Ossidiana', '#1b1b1f', '#e2b860'], avorio: ['Avorio', '#e8dcc0', '#3a2412'], oro: ['Oro antico', '#c9962b', '#2a1806'], ghiaccio: ['Ghiaccio', '#8fd0f0', '#0d2a40']};
+const mioSet = () => { try { const k = localStorage.getItem('vtt-dadi'); return DSET[k] ? k : ''; } catch (_) { return ''; } };
 function d3draw(ctx, d, k, col){
   const G = d3geo(d.f), [p, q] = d.fr[Math.min(k, d.fr.length - 1)], R = d.R;
   const WV = G.V.map(x => v3.add(v3.mul(q4.rot(q, x), R), p)), SV = WV.map(d3proj);
@@ -1674,7 +1806,7 @@ function d3draw(ctx, d, k, col){
     ctx.fillStyle = `rgb(${rgb.map(c => Math.min(255, Math.round(c * lum + (lum > 1 ? (lum - 1) * 120 : 0)))).join(',')})`; ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.2; ctx.stroke();
     const vis = v3.dot(x.n, D3CAM); if (vis < 0.2) continue;
-    ctx.save(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.save(); ctx.fillStyle = d.num || '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const put = (c3, up, txt, sz) => {
       const upw = v3.norm(q4.rot(q, up)), rt = v3.cross(x.n, upw), o = d3proj(c3), a = d3proj(v3.add(c3, rt)), b = d3proj(v3.add(c3, v3.mul(upw, -1)));
       ctx.setTransform(1, 0, 0, 1, 0, 0); const dpr = ctx.__dpr || 1;
@@ -1721,10 +1853,10 @@ function d3render(){
 function dadi3d(r){
   if (!d3On() || !r || !Array.isArray(r.d) || !r.d.length) return;
   const st = $('#vtstage'); if (!st) return;
-  const W = st.clientWidth, H = st.clientHeight, col = r.u === 'master' || r.n === 'Master' ? '#a82418' : D3COL(r.n);
+  const W = st.clientWidth, H = st.clientHeight, ds = DSET[r.ds], col = ds ? ds[1] : r.u === 'master' || r.n === 'Master' ? '#a82418' : D3COL(r.n), num = ds ? ds[2] : '#fff';
   const R = Math.max(18, Math.min(34, Math.min(W, H) / 16)), lst = [];
   r.d.slice(0, 10).forEach(([f, v, kp]) => { if (f === 100) { lst.push({f: 10, v: Math.floor((v % 100) / 10) || 10, tens: true}, {f: 10, v: v % 10 || 10}); } else lst.push({f: [4, 6, 8, 10, 12, 20].includes(f) ? f : 20, v: [4, 6, 8, 10, 12, 20].includes(f) ? v : Math.min(20, v), kp}); });
-  const dice = d3simAll(lst, W, H, R).map((s, i) => { s.tens = lst[i].tens; s.col = lst[i].kp === 0 ? '#6b6b6b' : col; return s; });
+  const dice = d3simAll(lst, W, H, R).map((s, i) => { s.tens = lst[i].tens; s.col = lst[i].kp === 0 ? '#6b6b6b' : col; s.num = lst[i].kp === 0 ? '#fff' : num; return s; });
   D3.rolls.push({t0: performance.now(), dice, n: r.n, e: r.e, tot: r.tot, h: r.h});
   if (D3.rolls.length > 5) D3.rolls.shift();
   if (!D3.raf) D3.raf = requestAnimationFrame(d3render);
@@ -1749,7 +1881,7 @@ function drawSide(force){
   const p = $('#vtpane'); if (!p) return;
   const ae = document.activeElement; if (!force && ae && p.contains(ae) && ((ae.tagName === 'INPUT' && !['file', 'checkbox', 'range', 'color', 'button'].includes(ae.type)) || ae.tagName === 'TEXTAREA')) return;
   document.querySelectorAll('.vtabs button').forEach(b => { const on = b.dataset.tab === V.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-  p.innerHTML = V.tab === 'init' ? paneInit() : V.tab === 'dadi' ? paneDadi() : V.tab === 'scena' && V.master ? paneScena() : paneToken();
+  p.innerHTML = V.tab === 'init' ? paneInit() : V.tab === 'dadi' ? paneDadi() : V.tab === 'chat' ? paneChat() : V.tab === 'scena' && V.master ? paneScena() : paneToken();
 }
 // ---------- aree degli incantesimi, disegni e segnali
 const FORME = [['cerchio', '⭕ Cerchio/Sfera'], ['cono', '🔺 Cono'], ['linea', '➖ Linea'], ['cubo', '⬛ Cubo']];
@@ -1954,7 +2086,9 @@ function paneDadi(){
   const all = [...((V.main && V.main.dadi) || [])];
   for (const d of Object.values(V.pv)) for (const r of d.dadi || []) all.push(r);
   all.sort((a, b) => b.t - a.t);
-  return `<div class="vdie">${[4, 6, 8, 10, 12, 20, 100].map(f => `<button class="vbtn" data-v="die" data-e="1d${f}">d${f}</button>`).join('')}<button class="vbtn" data-v="die" data-e="2d20kh1" title="Vantaggio">d20 ▲</button></div>
+  const ms = mioSet();
+  return `<div class="vtl" style="margin-top:0">I tuoi dadi</div><div class="vdset">${Object.entries(DSET).map(([k, x]) => `<button class="vbtn sm${ms === k ? ' on' : ''}" data-v="dset" data-k="${k}" aria-pressed="${ms === k}" title="${x[0]}"><i style="background:${x[1]};color:${x[2]}">20</i>${x[0]}</button>`).join('')}</div>
+    <div class="vdie">${[4, 6, 8, 10, 12, 20, 100].map(f => `<button class="vbtn" data-v="die" data-e="1d${f}">d${f}</button>`).join('')}<button class="vbtn" data-v="die" data-e="2d20kh1" title="Vantaggio">d20 ▲</button></div>
     <div class="vrow"><button class="vbtn sm" data-v="die" data-e="2d20kl1" style="flex:0 0 auto">d20 ▼ svantaggio</button></div>
     <form class="vrow" data-f="dice" style="margin-top:8px"><div style="flex:3"><label for="vde">Tiro</label><input id="vde" placeholder="Es. 1d20+5 o 2d6+3" autocomplete="off"></div><button class="vbtn pri" type="submit" style="align-self:flex-end">Tira</button></form>
     ${V.master ? '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="vdh" style="width:auto;min-height:0"> Tiro nascosto (solo tu lo vedi)</label>' : ''}
@@ -2269,12 +2403,19 @@ document.addEventListener('click', async e => {
   if (v === 'avvann') { V.avvEdS = null; drawAvvList(); return; }
   if (v === 'avvdel' && V.master) { const id = b.dataset.id; if (V.avvDelS !== id) { V.avvDelS = id; drawAvvList(); return; } V.avvDelS = null; V.avvL = V.avvL.filter(x => x.id !== id); drawAvvList(); await salvaAvvList(); toast('Avventura eliminata'); return; }
   if (v === 'hatk') { const id = b.dataset.id, i = Number(b.dataset.i); if (V.mira && V.mira.id === id && V.mira.i === i) { V.mira = null; $('#vtstage').classList.remove('mira'); } else { V.mira = {id, i}; $('#vtstage').classList.add('mira'); toast('🎯 Tocca il bersaglio sulla mappa (Esc per annullare).'); } V.hudH = ''; drawHud(); return; }
+  if (v === 'hspt') { V.hudSp = !V.hudSp; V.hudH = ''; drawHud(); return; }
+  if (v === 'hsp') { const k = Number(b.dataset.k); V.hspSel = V.hspSel && V.hspSel.k === k && V.hspSel.id === b.dataset.id ? null : {id: b.dataset.id, k}; V.hspLv = ''; if (V.mira && V.mira.sp) { V.mira = null; V.msel = []; $('#vtstage').classList.remove('mira'); drawTok(); } V.hudH = ''; drawHud(); return; }
+  if (v === 'hspmira') { const t0 = V.sc.tok[b.dataset.id], x = magLista(magDi(t0))[V.hspSel ? V.hspSel.k : -1]; if (!x) return; V.hspLv = ($('#vhslv') || {}).value || ''; V.mira = {id: b.dataset.id, sp: 1, multi: !!(x.s.ts && !x.s.at), sel: []}; $('#vtstage').classList.add('mira'); toast(V.mira.multi ? '🎯 Tocca i bersagli, poi premi «Lancia».' : '🎯 Tocca il bersaglio.'); V.hudH = ''; drawHud(); return; }
+  if (v === 'hspgo') { const id = b.dataset.id, tg = V.mira && V.mira.sp ? V.mira.sel : []; V.hspLv = ($('#vhslv') || {}).value || V.hspLv || ''; V.mira = null; V.msel = []; $('#vtstage').classList.remove('mira'); drawTok(); await lanciaSp(id, tg); return; }
   if (v === 'miraann') { V.mira = null; $('#vtstage').classList.remove('mira'); V.hudH = ''; drawHud(); return; }
   if (v === 'hudsel') { V.hudSel = b.dataset.id; if (!V.master) V.sel = b.dataset.id; V.hudH = ''; drawHud(); drawTok(); return; }
   if (v === 'hudmin') { V.hudMin = !V.hudMin; V.hudH = ''; drawHud(); return; }
   if (v === 'dstira') { dsTira(b.dataset.id); return; }
   if (v === 'ibar') { const id = b.dataset.tok, tk = V.sc && V.sc.tok[id]; if (tk && !(tk.hid && !V.master)) { V.sel = id; centraSu(id); drawTok(); drawSide(); } return; }
   if (v === 'capsave' && V.master) { const x = scIdx(); if (!x) return; x.cap = (($('#vscap') || {}).value || '').trim().slice(0, 60); await saveMain(); toast('Titolo del capitolo salvato.'); return; }
+  if (v === 'chatsend') { chatInvia(); return; }
+  if (v === 'guida') { guida(); return; }
+  if (v === 'dset') { try { localStorage.setItem('vtt-dadi', b.dataset.k); } catch (_) {} drawSide(true); const r = tira('1d20'); dadi3d({d: r.d, ds: b.dataset.k, n: myName(), u: V.uid}); toast('🎲 Dadi ' + DSET[b.dataset.k][0] + ': li vedono tutti quando tiri.'); return; }
   if (v === 'invita') { invita(); return; }
   if (v === 'effnew') { effDialog(); return; }
   if (v === 'dispapri') { V.dispEd = null; dispDialog(); return; }
