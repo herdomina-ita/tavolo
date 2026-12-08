@@ -326,7 +326,7 @@ window.D20 = (() => {
 
 <main class="band">
   <header>
-    <div class="rev" title="Numero della revisione dell'app">Revisione 146</div><div class="top"><h1>Il tavolo del Master</h1><button class="mbtn" id="mbtn" type="button">Master</button></div>
+    <div class="rev" title="Numero della revisione dell'app">Revisione 147</div><div class="top"><h1>Il tavolo del Master</h1><button class="mbtn" id="mbtn" type="button">Master</button></div>
     <p>Scegli l'edizione che giochi stasera: si apre la sua sala, con gruppo, generatore di incontri e bestiario. Dalla sala torni qui con «← Menu».</p>
   </header>
 
@@ -428,7 +428,7 @@ window.D20 = (() => {
 .lbox .err{color:#f08a4b;min-height:1.4em}.chi{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:12px;font-size:15px}
 </style><div class="lbox">
   <svg viewBox="0 0 120 120" width="88" height="88" aria-hidden="true"><g fill="rgba(240,138,75,.15)" stroke="#f08a4b" stroke-width="3.5" stroke-linejoin="round"><path d="M60 8 L105 34 V86 L60 112 L15 86 V34 Z"/><path d="M60 30 L88 78 H32 Z"/></g><text x="60" y="69" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="20" fill="#f3e3c1">20</text></svg>
-  <div class="rev">Revisione 146</div><h1>Il tavolo del Master</h1><p id="lmsg">Accedi con il tuo account Google per vedere il gruppo e compilare la tua scheda.</p>
+  <div class="rev">Revisione 147</div><h1>Il tavolo del Master</h1><p id="lmsg">Accedi con il tuo account Google per vedere il gruppo e compilare la tua scheda.</p>
   <form id="lgf" hidden style="text-align:left;margin:6px 0 10px"><label for="lgn" style="display:block;margin:6px 0">Il tuo nome</label><input id="lgn" autocomplete="nickname" maxlength="30" required style="width:100%;min-height:46px;border-radius:10px;border:1px solid #3a342c;background:#221f1b;color:#ece4d6;padding:0 12px;font-size:17px;margin-bottom:12px"><button type="submit" class="pri" style="width:100%">Entra nella sessione</button></form>
   <button type="button" class="pri" id="lgo">Accedi con Google</button>
   <p style="margin:14px 0 0"><button type="button" id="lnu" style="background:none;border:0;color:#f08a4b;text-decoration:underline;min-height:40px;font-weight:400;font-size:15px;padding:0 6px">Ho un accesso Master con nome utente</button></p>
@@ -578,5 +578,114 @@ else {
 }
 </script>
 <script>(() => { const f = () => document.querySelectorAll('[data-img]').forEach(el => { const p = el.dataset.img; el.style.backgroundImage = 'url("' + ((window.PV_MAPS && window.PV_MAPS[p]) || p) + '")'; }); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f(); })();</script>
+<!--COPANIM--><script>/* Copertine animate: mantelli mossi dal vento, bagliori, pioggia, fulmini.
+   Si fermano con «Effetti leggeri» (vtt-leggero), con le animazioni ridotte del dispositivo e fuori dallo schermo. */
+(() => {
+  if (window.CopAnim) return;
+  const R = p => (window.PV_MAPS && window.PV_MAPS[p]) || p;
+  const CFG = {
+    'classi5/Copertina.jpg': {w: 1200, h: 675, cape: {anc: [[300, 105, 380], [440, 140, 1e9]], box: [0, 70, 600, 560], reach: 330, amp: 7}},
+    'classi5/Paladino.jpg': {cape: {anc: [[250, 170, 400], [440, 480, 1e9]], box: [0, 30, 900, 820], reach: 300, amp: 6}, fulmine: [[128, 455], [300, 880]]},
+    'classi5/Ranger.jpg': {cape: {anc: [[250, 270, 330], [440, 300, 1e9]], box: [30, 260, 540, 640], reach: 260, amp: 5}},
+    'classi5/Chierico.jpg': {cape: {anc: [[330, 330, 500], [640, 520, 1e9]], box: [20, 320, 760, 890], reach: 330, amp: 6}, luce: [[282, 55, 120, '190,215,255']]},
+    'classi5/Mago.jpg': {cape: {anc: [[280, 330, 420], [560, 300, 1e9]], box: [130, 280, 900, 900], reach: 330, amp: 6}, luce: [[745, 95, 95, '255,215,140']], scintille: [745, 95]},
+    'classi5/Guerriero.jpg': {pioggia: 1}
+  };
+  const fermo = () => { try { if (localStorage.getItem('vtt-leggero') === '1') return true; } catch (_) {} return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); };
+  const L = s => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = s; });
+  const cache = {};
+  // prepara l'immagine alla scala di lavoro sc (1 = originale)
+  function prepara(key, sc){
+    const k = key + '@' + sc; if (cache[k]) return cache[k];
+    return cache[k] = (async () => {
+      const c = CFG[key], base = key.replace(/\.jpg$/, ''), im = await L(R(key)), W0 = im.naturalWidth, H0 = im.naturalHeight, W = Math.round(W0 * sc), H = Math.round(H0 * sc);
+      const off = document.createElement('canvas'); off.width = W; off.height = H; const og = off.getContext('2d'); og.drawImage(im, 0, 0, W, H);
+      const st = {c, W, H, W0, H0, sc, off, og};
+      if (c.cape) {
+        const [bg, mk] = await Promise.all([L(R(base + '_fondo.jpg')), L(R(base + '_mantello.jpg'))]);
+        const px = i => { const q = document.createElement('canvas'); q.width = W; q.height = H; const g = q.getContext('2d'); g.drawImage(i, 0, 0, W, H); return g.getImageData(0, 0, W, H).data; };
+        const S = px(im), B = px(bg), M0 = px(mk), M = new Float32Array(W * H); for (let i = 0; i < W * H; i++) M[i] = M0[i * 4] / 255;
+        const [bx0, by0, bx1, by1] = c.cape.box.map(v => Math.round(v * sc)), st7 = Math.max(3, Math.round(7 * sc)), reg = [];
+        for (let y = Math.max(0, by0); y < Math.min(H, by1); y++) for (let X = Math.max(0, bx0); X < Math.min(W, bx1); X++) { let n = 0;
+          for (let a = -2; a <= 2 && !n; a++) for (let b = -2; b <= 2; b++) { const yy = y + a * st7, xx = X + b * st7; if (yy >= 0 && yy < H && xx >= 0 && xx < W && M[yy * W + xx] > 0.05) { n = 1; break; } }
+          if (n) reg.push(y * W + X); }
+        const out = og.createImageData(W, H); out.data.set(S);
+        Object.assign(st, {S, B, M, reg: Int32Array.from(reg), out});
+      }
+      return st;
+    })();
+  }
+  function mantello(st, t){
+    const {W, S, B, M, reg, out, sc} = st, cp = st.c.cape, D = out.data, A = cp.amp * sc, reach = cp.reach * sc, anc = cp.anc.map(a => [a[0] * sc, a[1] * sc, a[2] * sc]), kk = 0.034 / sc, kd = 0.029 / sc, ky = 0.012 / sc;
+    for (let q = 0; q < reg.length; q++) {
+      const i = reg[q], y = (i / W) | 0, X = i - y * W; let a = anc[anc.length - 1]; for (const z of anc) if (X < z[2]) { a = z; break; }
+      const ddx = X - a[0], ddy = y - a[1], d = Math.sqrt(ddx * ddx + ddy * ddy); let w = (d - 25 * sc) / reach; w = w < 0 ? 0 : w > 1 ? 1 : w; w = w * w * (3 - 2 * w);
+      const ph = kk * d - 2.3 * t + 0.6 * Math.sin(ky * y + 0.7 * t), dx = A * w * (Math.sin(ph) + 0.35 * Math.sin(2.1 * ph + 1.3)), dy = 0.45 * A * w * Math.cos(kd * d - 1.8 * t);
+      const sx = Math.round(X - dx), sy = Math.round(y - dy), o = i * 4; let wm = 0, j = 0; if (sx >= 0 && sx < W && sy >= 0 && sy < st.H) { j = sy * W + sx; wm = M[j]; }
+      const fo = M[i] > 0.3 ? B : S, sh = 1 + 0.13 * w * Math.cos(ph), j4 = j * 4;
+      for (let c = 0; c < 3; c++) { const v = S[j4 + c] * sh; D[o + c] = wm * (v > 255 ? 255 : v) + (1 - wm) * fo[o + c]; }
+    }
+    st.og.putImageData(out, 0, 0);
+  }
+  // effetti disegnati sopra, in coordinate dell'immagine originale
+  function effetti(g, st, t, an){
+    const c = st.c; g.save(); g.globalCompositeOperation = 'lighter';
+    for (const [x, y, r, col] of c.luce || []) { const p = 0.55 + 0.25 * Math.sin(2.2 * t) + 0.12 * Math.sin(7.3 * t + 1), rr = r * (1 + 0.12 * Math.sin(1.7 * t)), gr = g.createRadialGradient(x, y, 0, x, y, rr);
+      gr.addColorStop(0, `rgba(${col},${0.55 * p})`); gr.addColorStop(0.35, `rgba(${col},${0.22 * p})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
+    if (c.fulmine) { const [[x0, y0], [x1, y1]] = c.fulmine, seme = Math.floor(t * 9); let s = seme * 9301 + 49297; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+      const on = rnd() < 0.75; if (on) { g.lineCap = 'round'; g.lineJoin = 'round';
+        for (let k = 0; k < 2; k++) { g.beginPath(); const n = 12; for (let i = 0; i <= n; i++) { const u = i / n, px = x0 + (x1 - x0) * u + (rnd() - 0.5) * 34 * (i % n ? 1 : 0), py = y0 + (y1 - y0) * u + (rnd() - 0.5) * 14; i ? g.lineTo(px, py) : g.moveTo(px, py); }
+          g.strokeStyle = 'rgba(255,240,150,.85)'; g.lineWidth = 2.2; g.shadowColor = 'rgba(255,220,90,1)'; g.shadowBlur = 14; g.stroke(); }
+        g.shadowBlur = 0; const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, gr = g.createRadialGradient(mx, my, 0, mx, my, 260); gr.addColorStop(0, `rgba(255,220,110,${0.18 + 0.12 * rnd()})`); gr.addColorStop(1, 'rgba(255,220,110,0)'); g.fillStyle = gr; g.fillRect(mx - 260, my - 260, 520, 520); } }
+    if (c.scintille) { const [x, y] = c.scintille; an.sc = an.sc || []; if (an.sc.length < 26 && Math.random() < 0.5) an.sc.push({x: x + (Math.random() - 0.5) * 70, y: y + (Math.random() - 0.5) * 50, vx: (Math.random() - 0.5) * 18, vy: -12 - Math.random() * 22, v: 0, m: 1.6 + Math.random() * 1.8, r: 1.5 + Math.random() * 2.5});
+      for (const p of an.sc) { p.v += an.dt; p.x += p.vx * an.dt; p.y += p.vy * an.dt; const a = Math.sin(Math.PI * Math.min(1, p.v / p.m)); g.fillStyle = `rgba(255,220,140,${0.9 * a})`; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.3); g.fill(); }
+      an.sc = an.sc.filter(p => p.v < p.m); }
+    g.restore();
+    if (c.pioggia) { an.gocce = an.gocce || Array.from({length: 130}, () => ({x: Math.random() * st.W0, y: Math.random() * st.H0, v: 900 + Math.random() * 500, l: 14 + Math.random() * 18}));
+      g.save(); g.strokeStyle = 'rgba(205,220,240,.42)'; g.lineWidth = 1.3; g.beginPath();
+      for (const d of an.gocce) { d.y += d.v * an.dt; d.x -= d.v * 0.18 * an.dt; if (d.y > st.H0) { d.y = -20; d.x = Math.random() * st.W0 * 1.2; } g.moveTo(d.x, d.y); g.lineTo(d.x + d.l * 0.18, d.y - d.l); }
+      g.stroke(); g.restore(); }
+  }
+  const attivi = new Set();
+  // el: elemento che mostra l'immagine come sfondo «cover»; opt: {pos:[px,py], grad(g,w,h), scala}
+  function attach(el, key, opt = {}){
+    if (!CFG[key] || el.__copan) return; const an = {el, key, opt, t: Math.random() * 20, vis: true}; el.__copan = an; attivi.add(an);
+    if ('IntersectionObserver' in window) { an.io = new IntersectionObserver(e => { an.vis = e.some(x => x.isIntersecting); }); an.io.observe(el); }
+    avvia();
+  }
+  function stacca(an){ if (an.cv) an.cv.remove(); an.cv = null; an.el.classList.remove('copan'); }
+  let raf = 0, last = 0;
+  function posizione(an){
+    if (an.opt.pos) return an.opt.pos; const bp = getComputedStyle(an.el).backgroundPosition.split(',').pop().trim().split(/\s+/);
+    const f = v => /%$/.test(v) ? parseFloat(v) / 100 : v === 'left' || v === 'top' ? 0 : v === 'right' || v === 'bottom' ? 1 : 0.5; return [f(bp[0] || '50%'), f(bp[1] || '50%')];
+  }
+  async function frame(now){
+    raf = 0; const dt = Math.min(0.06, (now - (last || now)) / 1000); last = now; const ferma = fermo() || document.hidden;
+    for (const an of [...attivi]) {
+      if (!an.el.isConnected) { stacca(an); if (an.io) an.io.disconnect(); attivi.delete(an); continue; }
+      if (ferma || (an.opt.attivo && !an.opt.attivo())) { stacca(an); continue; } if (!an.vis) continue;
+      an.acc = (an.acc || 0) + dt; an.dt = (an.dt0 || 0) + dt; an.dt0 = an.dt; if (an.acc < 1 / 30) continue; an.acc = 0; an.dt = an.dt0; an.dt0 = 0; an.t += an.dt;
+      const el = an.el, bw = el.clientWidth, bh = an.opt.alto ? Math.max(el.scrollHeight, el.clientHeight) : el.clientHeight; if (!bw || !bh) continue;
+      const r = Math.min(window.devicePixelRatio || 1, 1.5), cw = Math.round(bw * r), ch = Math.round(bh * r);
+      if (!an.st) { if (!an.carica) { const C = CFG[an.key], w0 = C.w || 900, h0 = C.h || 900, s = an.opt.scala || Math.min(1, Math.max(0.4, 1.15 * Math.max(cw / w0, ch / h0))); an.carica = prepara(an.key, Math.round(s * 20) / 20).then(st => { an.st = st; }, e => { console.warn('copanim', e); attivi.delete(an); }); } continue; }
+      if (!an.cv || !an.cv.isConnected) { const cv = document.createElement('canvas'); cv.className = 'copanc'; cv.setAttribute('aria-hidden', 'true'); el.prepend(cv); an.cv = cv; el.classList.add('copan'); if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; an.nf = -1; }
+      if (an.nf !== el.children.length) { an.nf = el.children.length; for (const ch2 of el.children) if (ch2 !== an.cv && !ch2.style.position && getComputedStyle(ch2).position === 'static') ch2.style.position = 'relative'; }
+      const cv = an.cv; if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; cv.style.height = bh + 'px'; }
+      const st = an.st; if (st.c.cape) mantello(st, an.t);
+      const g = cv.getContext('2d'), k = Math.max(cw / st.W0, ch / st.H0), dw = st.W0 * k, dh = st.H0 * k, [px, py] = posizione(an), ox = (cw - dw) * px, oy = (ch - dh) * py;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#120e0b'; g.fillRect(0, 0, cw, ch); g.drawImage(st.off, ox, oy, dw, dh);
+      g.setTransform(k, 0, 0, k, ox, oy); effetti(g, st, an.t, an); g.setTransform(1, 0, 0, 1, 0, 0);
+      if (an.opt.grad) an.opt.grad(g, cw, ch);
+    }
+    if (attivi.size) raf = requestAnimationFrame(frame);
+  }
+  function avvia(){ if (!raf && attivi.size) { last = 0; raf = requestAnimationFrame(frame); } }
+  document.addEventListener('visibilitychange', avvia); setInterval(avvia, 1500);
+  const css = document.createElement('style'); css.textContent = '.copan>canvas.copanc{position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:0}.copan>*:not(canvas.copanc){z-index:1}';
+  (document.head || document.documentElement).appendChild(css);
+  window.CopAnim = {attach, CFG};
+})();
+</script><!--/COPANIM-->
+<script>(() => { const f = () => window.CopAnim && document.querySelectorAll('[data-img]').forEach(el => CopAnim.attach(el, el.dataset.img)); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f(); })();</script>
 </body>
 </html>
