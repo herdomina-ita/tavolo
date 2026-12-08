@@ -85,7 +85,7 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 .vach b{font-size:14px}.vach .muted{font-size:13px}.vach input[type=range]{grid-column:1/-1;width:100%}
 .vatr{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--line)}.vatr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vatr.on .nm{color:var(--acc);font-weight:700}
 #vtaunlock{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:46;box-shadow:0 8px 24px rgba(0,0,0,.5)}#vtaunlock[hidden]{display:none}
-.vtonline{position:fixed;left:12px;z-index:30;background:rgba(15,13,11,.88);border:1px solid var(--line);border-radius:20px;padding:5px 12px;font-size:13px;color:var(--ink);max-width:min(70vw,600px);pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.4)}.vtonline[hidden]{display:none}.vtonline .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#4fd17a;box-shadow:0 0 6px #4fd17a;vertical-align:middle}
+.vtonline{position:absolute;left:12px;top:8px;z-index:6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(15,13,11,.88);border:1px solid var(--line);border-radius:20px;padding:5px 12px;font-size:13px;color:var(--ink);max-width:min(28%,340px);pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.4)}.vtonline[hidden]{display:none}.vtonline .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#4fd17a;box-shadow:0 0 6px #4fd17a;vertical-align:middle}
 #vtsub{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 10px;background:var(--pan);border-bottom:1px solid var(--line)}#vtsub[hidden]{display:none}#vtsub .sep{width:1px;height:26px;background:var(--line);margin:0 4px}
 .vcol{width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;border:2px solid var(--line)}.vcol.on{outline:3px solid var(--ink);outline-offset:1px}
 #vtareas,#vtdraw{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}#vtareas .vtadel{pointer-events:auto;cursor:pointer}
@@ -181,7 +181,7 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 .vthud .htabs{display:flex;gap:4px;margin-bottom:6px;overflow-x:auto}.vthud .hmin{min-height:30px;padding:0 8px}
 #vtstage.mira,#vtstage.mira .vtok{cursor:crosshair!important}
 #vtglow{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:overlay}
-@media(max-width:700px){.vtinitbar{max-width:calc(100% - 20px);top:6px}.vthud{left:8px;bottom:8px;width:calc(100% - 70px)}.vib{width:40px}.vib .ph{width:34px;height:34px}.vib.cur{width:52px}.vib.cur .ph{width:46px;height:46px}}
+@media(max-width:700px){.vtonline{max-width:calc(100% - 24px)}.vtinitbar{max-width:calc(100% - 20px);top:44px}.vthud{left:8px;bottom:8px;width:calc(100% - 70px)}.vib{width:40px}.vib .ph{width:34px;height:34px}.vib.cur{width:52px}.vib.cur .ph{width:46px;height:46px}}
 #vtstage:has(.vtinitbar:not([hidden])) .vbanner{top:96px}
 .vbanner{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(23,21,19,.92);border:1px solid var(--gold);border-radius:10px;padding:6px 12px;font-size:14px;z-index:5;max-width:90%;text-align:center}
 .vtoast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#26221d;border:1px solid var(--gold);border-radius:12px;padding:10px 16px;opacity:0;transition:.25s;z-index:100;max-width:90vw;pointer-events:none}
@@ -900,14 +900,13 @@ function entra(k){
     </header>
     <div id="vtapan" class="vtapan" ${V.apan ? '' : 'hidden'} role="region" aria-label="Audio"></div>
     <button id="vtaunlock" class="vbtn pri" hidden data-v="aunlock">🔊 Tocca per attivare l'audio</button>
-    <div id="vtonline" class="vtonline" hidden role="status" aria-live="polite"></div>
     <div id="vtsub" hidden role="toolbar" aria-label="Opzioni dello strumento"></div>
     <div id="vtebar" ${V.ebar && V.master ? '' : 'hidden'} role="toolbar" aria-label="Elementi: trascinali sulla mappa">${V.master ? ebarHtml() : ''}</div>
     <div id="vtcbar" ${V.cbar && V.master ? '' : 'hidden'} role="toolbar" aria-label="Condizioni: trascinale su un token">${V.master ? cbarHtml() : ''}</div>
     <div id="vtcine" class="vtcine" aria-hidden="true"></div>
     <div id="vtmbar" class="vtmbar" hidden role="toolbar" aria-label="Token selezionati"></div>
     <div class="vtmain">
-      <div id="vtstage" aria-label="Mappa"><div id="vtworld"></div><div id="vtban"></div><canvas id="vtmeteo" class="vtmeteo" aria-hidden="true"></canvas><canvas id="vtfxc" class="vtmeteo" style="z-index:5" aria-hidden="true"></canvas><div id="vtfx" aria-hidden="true"></div><div id="vtinitbar" class="vtinitbar" hidden role="list" aria-label="Ordine di iniziativa"></div><div id="vtturn" class="vtturn" role="status" aria-live="polite"></div><div id="vthud" class="vthud" hidden></div><div id="vteff" class="vteff" role="status" aria-live="polite" aria-label="Effetti in corso"></div>
+      <div id="vtstage" aria-label="Mappa"><div id="vtworld"></div><div id="vtban"></div><canvas id="vtmeteo" class="vtmeteo" aria-hidden="true"></canvas><canvas id="vtfxc" class="vtmeteo" style="z-index:5" aria-hidden="true"></canvas><div id="vtfx" aria-hidden="true"></div><div id="vtinitbar" class="vtinitbar" hidden role="list" aria-label="Ordine di iniziativa"></div><div id="vtturn" class="vtturn" role="status" aria-live="polite"></div><div id="vthud" class="vthud" hidden></div><div id="vtonline" class="vtonline" hidden role="status" aria-live="polite"></div><div id="vteff" class="vteff" role="status" aria-live="polite" aria-label="Effetti in corso"></div>
         <div class="vzoom"><button class="vbtn" data-v="zin" aria-label="Ingrandisci">+</button><button class="vbtn" data-v="zout" aria-label="Rimpicciolisci">−</button></div></div>
       <aside id="vtside" ${V.side ? '' : 'hidden'} aria-label="Pannello">
         <div class="vtabs" role="tablist">${[['token', 'Token'], ['init', 'Iniziativa'], ['dadi', 'Dadi']].concat(V.master ? [['scena', 'Scena']] : []).map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${V.tab === k}" class="${V.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
@@ -1163,7 +1162,7 @@ const ONLINE_MS = 80000;
 function chiOnline(){ const now = Date.now(); return Object.entries(V.pv || {}).filter(([u, d]) => u !== V.uid && d && d.K === V.K && d.on && now - d.on < ONLINE_MS).map(([u, d]) => ({uid: u, nome: d.nome || 'Ospite'})); }
 function drawOnline(){
   const el = $('#vtonline'); if (!el) return; const L = chiOnline();
-  el.hidden = !V.master; if (!V.master) return; const st = $('#vtstage'); if (st) el.style.top = (st.getBoundingClientRect().top + 8) + 'px';
+  el.hidden = !V.master; if (!V.master) return;
   el.innerHTML = `<span class="dot"></span> <b>Online${L.length ? ' (' + L.length + ')' : ''}:</b> ${L.length ? L.map(x => esc(x.nome)).join(', ') : '<span class="muted">nessun giocatore collegato</span>'}`;
 }
 async function setHp(id, val){
