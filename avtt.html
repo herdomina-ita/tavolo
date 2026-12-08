@@ -2158,6 +2158,9 @@ function paneScena(){
   h += `<label for="vscn">Nome della scena</label><div class="vrow"><input id="vscn" value="${esc(scIdx() ? scIdx().nome : '')}"><button class="vbtn sm" data-v="rensc">Rinomina</button></div>
     <label for="vscap">Titolo del capitolo (compare quando mostri la scena)</label><div class="vrow"><input id="vscap" maxlength="60" placeholder="Es. Capitolo II" value="${esc(scIdx() && scIdx().cap || '')}"><button class="vbtn sm" data-v="capsave">Salva</button></div>
     <label for="vscmus">Musica della scena (parte da sola quando la mostri)</label><select id="vscmus" data-v="scmus"><option value="">— nessuna —</option>${((V.aud && V.aud.lista) || []).filter(x => (x.canale || 'musica') === 'musica').map(x => `<option value="${esc(x.id)}"${V.sc && V.sc.musica === x.id ? ' selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>
+    <div class="vrow" style="margin-top:6px"><input id="vscyt" placeholder="Incolla un link di YouTube…" inputmode="url" style="flex:2"><button class="vbtn sm pri" data-v="scmusyt">▶ Usa il link</button></div>
+    <div class="vrow" style="margin-top:6px"><label class="vbtn sm" style="margin:0;color:var(--ink);flex:0 0 auto;position:relative">📁 Carica un file audio dal PC<input type="file" accept="audio/*" data-scmup="1" style="position:absolute;width:1px;height:1px;opacity:0"></label></div>
+    <p class="muted" style="font-size:12px;margin:4px 0 0">Il brano finisce anche nella lista 🎵 Audio, da dove lo puoi riusare per altre scene. File fino a 15 MB; per musiche lunghe meglio YouTube.</p>
     <button class="vbtn sm" data-v="delsc" data-id="${esc(V.sid)}" style="margin-top:8px;color:var(--bad)">${V.delSc === V.sid ? 'Conferma: elimina la scena' : '🗑 Elimina questa scena'}</button>
     <h3>Mappa</h3>
     <label class="vdrop" style="display:block;cursor:pointer;color:var(--ink)">🖼 ${sc.map && sc.map.img ? 'Cambia l\'immagine della mappa' : 'Carica l\'immagine della mappa'}<input type="file" accept="image/*" data-up="map" class="vsr"><span class="muted" style="display:block;font-size:13px">JPG, PNG o WebP: la riduco da sola per il salvataggio.</span></label>
@@ -2409,7 +2412,7 @@ function drawAud(){
   const y = P.scrollTop; P.innerHTML = h; P.scrollTop = y;
 }
 function audPos(){ const P = $('#vtapan'), hd = document.querySelector('.vtbar'); if (P && hd) P.style.top = (hd.getBoundingClientRect().bottom + 6) + 'px'; }
-async function audCarica(file){
+async function audCarica(file, chF, nomeF){
   if (file.size > 15 * 1024 * 1024) { toast('Il file è troppo grande: massimo 15 MB. Per brani lunghi usa un link di YouTube.'); return; }
   const fid = rid('a'), buf = new Uint8Array(await file.arrayBuffer()), CH = 700000, n = Math.ceil(buf.length / CH);
   try {
@@ -2420,10 +2423,13 @@ async function audCarica(file){
     }
     await V.db.doc('vttaud/' + fid).set({n, mime: file.type || 'audio/mpeg', nome: file.name, size: file.size, t: Date.now()});
   } catch (e) { console.error(e); toast('Caricamento non riuscito: ' + errMsg(e)); return; }
-  const f = V.aForm || {}, ch = ($('#vac') || {}).value || f.canale || 'musica', nome = (($('#van') || {}).value || '').trim() || file.name.replace(/\.[^.]+$/, '');
-  V.aud = V.aud || {lista: [], play: {}}; V.aud.lista = [...(V.aud.lista || []), {id: rid('b'), nome, tipo: 'file', fid, canale: ch, loop: ch === 'musica'}];
-  V.aForm = {canale: ch}; drawAud(); await audSave(); toast('«' + nome + '» aggiunto: premi ▶ per farlo sentire a tutti.');
+  const f = V.aForm || {}, ch = chF || ($('#vac') || {}).value || f.canale || 'musica', nome = nomeF || (($('#van') || {}).value || '').trim() || file.name.replace(/\.[^.]+$/, ''), bid = rid('b');
+  V.aud = V.aud || {lista: [], play: {}}; V.aud.lista = [...(V.aud.lista || []), {id: bid, nome, tipo: 'file', fid, canale: ch, loop: ch === 'musica'}];
+  V.aForm = {canale: ch}; drawAud(); await audSave(); if (!chF) toast('«' + nome + '» aggiunto: premi ▶ per farlo sentire a tutti.');
+  return bid;
 }
+// musica della scena presa da un file o da YouTube: entra nella lista audio e diventa la musica della scena
+async function scMusImposta(bid, nome){ const sc = V.sc; if (!sc || !bid) return; sc.musica = bid; await saveSc(); drawSide(true); toast('🎼 «' + nome + '» è la musica di questa scena: partirà quando la mostri.'); if (V.main && V.main.scene === V.sid) audPlay(bid); }
 document.addEventListener('input', e => {
   const el = e.target; if (!el.dataset) return;
   if (el.dataset.af) { V.aForm = {...(V.aForm || {}), [el.dataset.af]: el.value}; return; }
@@ -2437,6 +2443,7 @@ document.addEventListener('change', e => {
   if (el.dataset.av === 'mute') { audSetPref('mute', el.checked); if (!el.checked) audSblocca(); return; }
   if (el.dataset.af === 'canale') { V.aForm = {...(V.aForm || {}), canale: el.value}; return; }
   if (el.dataset.aup) { const f = el.files && el.files[0]; el.value = ''; if (f) audCarica(f); }
+  if (el.dataset.scmup && V.master) { const f = el.files && el.files[0]; el.value = ''; if (f) { const nome = f.name.replace(/\.[^.]+$/, ''); audCarica(f, 'musica', nome).then(bid => scMusImposta(bid, nome)); } }
 });
 // ---------- eventi
 document.addEventListener('click', async e => {
@@ -2533,6 +2540,10 @@ document.addEventListener('click', async e => {
     const sel = v === 'aliball' ? LIBAUD.filter(x => !gia.has(x.src)) : [LIBAUD[Number(b.dataset.i)]].filter(x => x && !gia.has(x.src));
     V.aud.lista = [...(V.aud.lista || []), ...sel.map(x => ({id: rid('b'), nome: x.nome, tipo: 'url', src: x.src, alt: x.alt, cr: x.cr, canale: x.canale, loop: x.canale === 'musica'}))];
     drawAud(); await audSave(); toast(sel.length > 1 ? sel.length + ' brani aggiunti alla lista.' : '«' + (sel[0] || {}).nome + '» aggiunto: premi ▶ per farlo sentire a tutti.'); return; }
+  if (v === 'scmusyt' && V.master) { const id = ytId(($('#vscyt') || {}).value || ''); if (!id) { toast('Incolla un link di YouTube valido.'); return; }
+    V.aud = V.aud || {lista: [], play: {}}; const gia = (V.aud.lista || []).find(x => x.tipo === 'yt' && x.src === id), nome = gia ? gia.nome : 'Musica · ' + ((scIdx() && scIdx().nome) || 'scena'), bid = gia ? gia.id : rid('b');
+    if (!gia) { V.aud.lista = [...(V.aud.lista || []), {id: bid, nome, tipo: 'yt', src: id, canale: 'musica', loop: true}]; drawAud(); await audSave(); }
+    await scMusImposta(bid, nome); return; }
   if (v === 'aaddyt' && V.master) { const f = V.aForm || {}, id = ytId(($('#vayt') || {}).value || f.yt); if (!id) { toast('Incolla un link di YouTube valido.'); return; }
     const ch = ($('#vac') || {}).value || 'musica', nome = (($('#van') || {}).value || '').trim() || 'Brano YouTube';
     V.aud = V.aud || {lista: [], play: {}}; V.aud.lista = [...(V.aud.lista || []), {id: rid('b'), nome, tipo: 'yt', src: id, canale: ch, loop: ch === 'musica'}]; V.aForm = {canale: ch}; drawAud(); await audSave(); toast('«' + nome + '» aggiunto: premi ▶ per farlo sentire a tutti.'); return; }
@@ -2639,7 +2650,7 @@ document.addEventListener('change', async e => {
     } catch (er) { console.error(er); toast('Non sono riuscito a caricare l\'immagine (forse è troppo grande).'); }
     return;
   }
-  if (el.dataset.v === 'leggero') { try { localStorage.setItem('vtt-leggero', el.checked ? '1' : '0'); } catch (_) {} document.body.classList.toggle('vleg', el.checked); if (el.checked) d3clear(); if (V.mt) { cancelAnimationFrame(V.mt.raf); V.mt = null; } V.fxL = []; drawWorld(); drawSub(); toast(el.checked ? '🪶 Effetti leggeri attivi' : '✨ Effetti completi attivi'); return; }
+  if (el.dataset.v === 'leggero') { try { localStorage.setItem('vtt-leggero', el.checked ? '1' : '0'); } catch (_) {} document.body.classList.toggle('vleg', el.checked); if (el.checked) d3clear(); if (V.mt) { cancelAnimationFrame(V.mt.raf); V.mt = null; } V.fxL = []; drawWorld(); drawSide(true); toast(el.checked ? '🪶 Effetti leggeri attivi' : '✨ Effetti completi attivi'); return; }
   if (el.dataset.v === 'd3on') { try { localStorage.setItem('vtt-d3', el.checked ? '1' : '0'); } catch (_) {} if (!el.checked) d3clear(); return; }
   if (!V.master) return;
   if (el.dataset.lu && sc) { sc.luce = sc.luce || {on: false, modo: 'buio'}; const k = el.dataset.lu; sc.luce[k] = el.type === 'checkbox' ? el.checked : el.value; if (k === 'on' && el.checked && !sc.luce.modo) sc.luce.modo = 'buio'; saveSc(); drawTok(); drawMuri(); drawSide(true); return; }
