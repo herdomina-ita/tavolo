@@ -511,7 +511,7 @@ function render(){
 
 function groupView(){
   const pl = partyLevel(), t = soglie();
-  return `<div class="card"><h2>Il gruppo</h2><p class="muted">Scrivi i punti esperienza di ogni eroe: il livello e il livello del gruppo si calcolano da soli (tabella dei PE della quinta edizione). Se un eroe sale più lentamente, scegli il suo livello a mano dal menu «Livello»: i PE restano quelli.</p>
+  return `${impEroiBox()}<div class="card"><h2>Il gruppo</h2><p class="muted">Scrivi i punti esperienza di ogni eroe: il livello e il livello del gruppo si calcolano da soli (tabella dei PE della quinta edizione). Se un eroe sale più lentamente, scegli il suo livello a mano dal menu «Livello»: i PE restano quelli.</p>
   ${S.eroi.map((e,i)=>{ const l = livello(e.pe), next = l<20 ? peLivello(l+1)-(Number(e.pe)||0) : 0;
     return `<div class="hero"><div><label for="hn${i}">Eroe</label><input id="hn${i}" data-h="${i}" data-k="nome" value="${esc(e.nome)}" ${ED()?'':'readonly'}></div>
     <div><label for="hp${i}">Punti esperienza</label><input id="hp${i}" data-h="${i}" data-k="pe" inputmode="numeric" value="${esc(e.pe)}" ${ED()?'':'readonly'}></div>
@@ -1540,6 +1540,50 @@ document.addEventListener('click', async e => {
     if (!n) { toast('Nel testo non c\'erano campi della scheda da importare.'); return; }
     S.impAsk = null; await pgSave(id); const w = document.getElementById('work'); if (w) w.innerHTML = ''; render(); window.scrollTo(0, 0); toast(`Scheda importata: ${n} campi aggiornati. Controlla i dettagli e correggi a mano se serve.`); }
 });
+// ---------- Importa eroi (e le loro schede) da un'altra avventura
+const IE = {open: false, da: '', lista: null, sel: [], schede: true, busy: false};
+const ieStato = id => id === 'base' ? AVV_STATO : AVV_STATO + '_' + id, iePgc = id => id === 'base' ? PGC : PGC + '_' + id;
+function impEroiBox(){
+  if (typeof AVV === 'undefined' || !AVV.id || !ED()) return '';
+  const altre = avvList().filter(x => x.id !== AVV.id);
+  if (!altre.length) return '';
+  const vuoto = S.eroi.every(e => /^Eroe \d+$/.test(e.nome || '') && !Number(e.pe));
+  if (!IE.open) return `<div class="card"${vuoto ? ' style="border-color:var(--ottone)"' : ''}><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><h3 style="margin:0">${vuoto ? 'Nuova avventura?' : 'Eroi da un\'altra avventura'}</h3><p class="muted" style="margin:2px 0 0">Porta qui gli eroi di un'altra avventura, con PE e schede personaggio.</p></div><button type="button" ${vuoto ? 'class="pri"' : ''} data-ie="apri">📥 Importa eroi</button></div></div>`;
+  const L = IE.lista;
+  return `<div class="card"><h3 style="margin-top:0">📥 Importa eroi da un'altra avventura</h3>
+    <label for="ie-da">Da quale avventura</label><select id="ie-da" data-ie="da"><option value="">— scegli —</option>${altre.map(x => `<option value="${esc(x.id)}" ${IE.da === x.id ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>
+    ${!IE.da ? '' : !L ? '<p class="muted">Carico gli eroi…</p>' : !L.length ? '<p class="muted">In quell\'avventura non ci sono eroi.</p>' : `<div style="margin-top:8px">${L.map((e, i) => { const gia = S.eroi.some(q => (e.id && q.id === e.id) || q.nome === e.nome);
+      return `<label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" data-ie="sel" data-i="${i}" ${IE.sel.includes(i) ? 'checked' : ''} ${gia ? 'disabled' : ''} style="width:auto;min-height:0"><b>${esc(e.nome)}</b><span class="muted">${fmt(Number(e.pe) || 0)} PE${e.scheda ? ' · con scheda' : ''}${gia ? ' · già in questa avventura' : ''}</span></label>`; }).join('')}
+      <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-ie="schede" ${IE.schede ? 'checked' : ''} style="width:auto;min-height:0"> Copia anche le schede personaggio (equipaggiamento, incantesimi, punti ferita…)</label></div>`}
+    <p class="muted" style="margin:8px 0">Gli eroi vengono copiati: nell'altra avventura restano com'erano. Gli eroi segnaposto «Eroe 1, 2…» senza PE vengono tolti.</p>
+    <div class="row"><button type="button" class="pri" data-ie="go" ${IE.sel.length && !IE.busy ? '' : 'disabled'}>${IE.busy ? 'Copio…' : `📥 Importa ${IE.sel.length || ''} eroi`}</button><button type="button" data-ie="chiudi">Annulla</button></div></div>`;
+}
+async function ieCarica(){
+  IE.lista = null; IE.sel = []; render(); const db = AVVDB, da = IE.da; if (!db || !da) return;
+  try { const s = await db.doc(ieStato(da)).get(); const l = s.exists && Array.isArray(s.data().eroi) ? JSON.parse(JSON.stringify(s.data().eroi)) : [];
+    let sch = {}; try { const q = await db.collection(iePgc(da)).get(); for (const d of q.docs) sch[d.id] = d.data(); } catch (_) {}
+    for (const e of l) { const k = Object.keys(sch).find(id => (e.id && sch[id].hid === e.id) || sch[id].eroe === e.nome); if (k) e.scheda = k; }
+    IE.lista = l.filter(e => !/^Eroe \d+$/.test(e.nome || '') || Number(e.pe)); IE.sch = sch;
+    IE.sel = IE.lista.map((e, i) => i).filter(i => !S.eroi.some(q => (IE.lista[i].id && q.id === IE.lista[i].id) || q.nome === IE.lista[i].nome));
+  } catch (e) { console.error(e); IE.lista = []; toast('Non riesco a leggere quell\'avventura.'); }
+  render();
+}
+async function ieImporta(){
+  const db = AVVDB; if (!db || !IE.lista) return; IE.busy = true; render(); let n = 0, ns = 0;
+  try {
+    const nuovi = IE.sel.map(i => IE.lista[i]).filter(Boolean), base = S.eroi.filter(e => !(/^Eroe \d+$/.test(e.nome || '') && !Number(e.pe)));
+    for (const e of nuovi) { const {scheda, ...h} = e; if (!h.id) h.id = 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); base.push(h); n++;
+      if (IE.schede && scheda && IE.sch[scheda]) { const dst = db.doc(iePgc(AVV.id) + '/' + scheda); let esiste = false; try { esiste = (await dst.get()).exists; } catch (_) {}
+        if (!esiste) { const d = JSON.parse(JSON.stringify(IE.sch[scheda])); d.hid = h.id; d.hnome = h.nome; await dst.set(d); ns++; } } }
+    S.eroi = base.length ? base : S.eroi; await save('e5stato/gruppo', {eroi: S.eroi});
+    toast(`Importati ${n} eroi${ns ? ` e ${ns} schede` : ''}.`); IE.open = false; IE.lista = null; IE.sel = []; IE.da = '';
+  } catch (e) { console.error(e); toast('Importazione non riuscita: ' + (e.message || e)); }
+  IE.busy = false; const w = document.getElementById('work'); if (w) w.innerHTML = ''; render();
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ie]'); if (!b || b.tagName === 'SELECT' || b.type === 'checkbox') return; const a = b.dataset.ie;
+  if (a === 'apri') { IE.open = true; IE.da = ''; IE.lista = null; render(); } else if (a === 'chiudi') { IE.open = false; render(); } else if (a === 'go') ieImporta(); });
+document.addEventListener('change', e => { const t = e.target; if (!t.dataset || !t.dataset.ie) return; const a = t.dataset.ie;
+  if (a === 'da') { IE.da = t.value; ieCarica(); } else if (a === 'sel') { const i = Number(t.dataset.i); IE.sel = t.checked ? [...new Set([...IE.sel, i])] : IE.sel.filter(q => q !== i); render(); } else if (a === 'schede') { IE.schede = t.checked; } });
 
 // ---------- Incantesimi aggiunti a mano (Master e giocatori) ----------
 const SPXC = PGC + 'spx';
