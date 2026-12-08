@@ -712,7 +712,9 @@ async function lanciaSp(id, targets){
   else if (s.dn) { for (const tid of targets) { const y = await lancia(piuDadi(s.dn, s.up, extra), false, `${pre}${s.n} colpisce ${tnm(tid)}`); if (y) await applicaDanno(tid, Math.max(0, y.tot)); } }
   V.hspSel = null; V.hudH = ''; drawHud();
 }
-// ---------- Guida rapida (si apre da sola la prima volta)
+// ---------- Guida rapida (si apre all'avvio finché non spunti «Non mostrare più»)
+const guidaK = () => 'vtt-guida-no-' + (V.master ? 'm' : 'g');
+const guidaNo = () => { try { return !!localStorage.getItem(guidaK()); } catch (_) { return false; } };
 function guida(){
   const old = $('#vinv'); if (old) old.remove(); V.invBack = document.activeElement;
   const P = [['✋', 'Muovi', 'Trascina il tuo eroe sulla mappa. Tasto destro o spazio durante il trascinamento per fare una tappa.'], ['⚔', 'Scheda rapida', 'In basso: punti ferita, CA, armi e ✨ incantesimi. Tocca un\'arma o un incantesimo, poi il bersaglio: il tiro e i danni sono automatici.'],
@@ -725,11 +727,12 @@ function guida(){
   d.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="vgt" style="width:min(560px,100%);max-height:90vh;overflow:auto"><h2 id="vgt">❓ Come si usa il tavolo</h2>
     <p class="muted" style="margin:0 0 8px">${V.master ? 'Sei il Master: vedi tutto e prepari le scene.' : 'Benvenuto al tavolo! Ecco cosa fa ogni pulsante.'} Puoi riaprire questa guida con ❓ Aiuto.</p>
     <div class="vguida">${L.map(([i, n, t]) => `<div><span>${i}</span><div><b>${esc(n)}</b><small>${esc(t)}</small></div></div>`).join('')}</div>
-    <div class="vrow" style="margin-top:10px"><button class="vbtn pri" data-v="invchiudi">Ho capito, si gioca!</button></div></div>`;
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" id="vgno" ${guidaNo() ? 'checked' : ''} style="width:auto;min-height:0"> Non mostrare più all'avvio (la ritrovi sempre in ❓ Aiuto)</label>
+    <div class="vrow" style="margin-top:8px"><button class="vbtn pri" data-v="invchiudi">Ho capito, si gioca!</button></div></div>`;
   $('#vroot').appendChild(d);
   d.addEventListener('click', e => { if (e.target === d) { d.remove(); if (V.invBack) V.invBack.focus(); } });
   d.addEventListener('keydown', e => { if (e.key === 'Escape') { d.remove(); if (V.invBack) V.invBack.focus(); } });
-  try { localStorage.setItem('vtt-guida-' + (V.master ? 'm' : 'g'), '1'); } catch (_) {}
+  d.querySelector('#vgno').addEventListener('change', e => { try { e.target.checked ? localStorage.setItem(guidaK(), '1') : localStorage.removeItem(guidaK()); } catch (_) {} });
   setTimeout(() => { const b = d.querySelector('[data-v=invchiudi]'); b && b.focus(); }, 30);
 }
 // ---------- Chat e sussurri
@@ -1108,7 +1111,7 @@ function entra(k){
         <div class="vtpane" id="vtpane"></div></aside>
     </div></div>`;
   ascolta(); bindStage(); drawSide();
-  try { if (!localStorage.getItem('vtt-guida-' + (V.master ? 'm' : 'g'))) setTimeout(guida, 1200); } catch (_) {}
+  if (!guidaNo()) setTimeout(guida, 1200);
 }
 function ascolta(){
   V.unsub.forEach(f => { try { f && f(); } catch (_) {} }); V.unsub = [];
