@@ -52,7 +52,7 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 #vtworld img.map{position:absolute;left:0;top:0;pointer-events:none;-webkit-user-drag:none}
 #vtworld .blank{position:absolute;background:#e9e2d0}
 #vtworld svg{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
-#vtfog{position:absolute;image-rendering:pixelated;image-rendering:crisp-edges;pointer-events:none}
+#vtfog{position:absolute;image-rendering:auto;pointer-events:none}
 .vtok{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;background:#555 center/cover no-repeat;border:3px solid var(--tc,#d9b25a);box-shadow:0 2px 8px rgba(0,0,0,.6);touch-action:none}
 .vtok.hid{opacity:.45;border-style:dashed}
 .vtok.sel{box-shadow:0 0 0 3px #fff,0 0 18px 6px rgba(240,138,75,.9)}
@@ -148,6 +148,41 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 .vdisp .box{width:min(760px,100%);max-height:92vh;overflow:auto}.vdisp img.dimg{display:block;max-width:100%;max-height:62vh;margin:8px auto;border-radius:8px}
 .vdisp .dtxt{white-space:pre-wrap;font-family:Georgia,serif;font-size:17px;line-height:1.55;background:#efe5cf;color:#2a2116;border-radius:8px;padding:12px 14px;margin:8px 0}
 .vdl{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}.vdl img{width:48px;height:48px;object-fit:cover;border-radius:6px}.vdl .t{flex:1;min-width:0}.vdl .t b{display:block}
+.vtinitbar{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:6;display:flex;align-items:flex-start;gap:6px;max-width:calc(100% - 340px);overflow-x:auto;scrollbar-width:none;padding:4px 6px 2px;background:linear-gradient(180deg,rgba(15,12,9,.88),rgba(15,12,9,.6));border:1px solid rgba(217,178,90,.45);border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.45)}.vtinitbar[hidden]{display:none}.vtinitbar::-webkit-scrollbar{display:none}
+.vtinitbar .rnd{align-self:center;font:700 11px/1.1 Georgia,serif;color:var(--gold);text-align:center;padding:0 4px;white-space:nowrap}
+.vib{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;width:48px}
+.vib .ph{width:40px;height:40px;border-radius:50%;border:3px solid var(--tc,#d9b25a);background:#3a332b center/cover no-repeat;display:flex;align-items:center;justify-content:center;font:800 13px system-ui;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.6);transition:transform .25s}
+.vib.cur{width:64px}.vib.cur .ph{width:56px;height:56px;border-color:var(--gold);box-shadow:0 0 0 3px rgba(217,178,90,.35),0 0 18px rgba(240,170,80,.55)}
+.vib .nm{font-size:10px;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e8dcc4}.vib.cur .nm{font-weight:800;color:var(--gold);font-size:11px}
+.vib .hb{display:block;width:36px;height:4px;border-radius:3px;background:#3b0f0b;overflow:hidden}.vib .hb b{display:block;height:100%;background:#5fbf4f}
+.vib.ko .ph{filter:grayscale(1) brightness(.6)}
+.vtturn{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:7;pointer-events:none;text-align:center;opacity:0}
+.vtturn div{font:700 clamp(28px,5vw,52px)/1.1 Georgia,serif;color:#f6e3b4;text-shadow:0 0 18px rgba(240,138,75,.8),0 3px 10px #000;white-space:nowrap}.vtturn small{display:block;font:700 13px system-ui;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-bottom:4px}
+.vtturn.on{animation:vturn 1.9s ease forwards}@keyframes vturn{0%{opacity:0;transform:translate(-50%,-40%) scale(.9)}15%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-58%) scale(1.02)}}
+#vtfx{position:absolute;inset:0;pointer-events:none;z-index:6;overflow:hidden}
+.vtfl{position:absolute;transform:translate(-50%,-50%);font:900 26px/1 Georgia,serif;white-space:nowrap;text-shadow:0 2px 0 #000,0 0 10px rgba(0,0,0,.8);animation:vfl 1.5s ease-out forwards;z-index:9}
+.vtfl.d{color:#ff5a45}.vtfl.c{color:#7ee07a}.vtfl.m{color:#d8d2c8;font-size:20px}.vtfl.k{font-size:34px}
+@keyframes vfl{0%{opacity:0;margin-top:0}12%{opacity:1}100%{opacity:0;margin-top:-70px}}
+.vtok.colp{animation:vcolp .45s ease}@keyframes vcolp{0%,100%{translate:0 0}20%{translate:-6px 2px}40%{translate:6px -2px}60%{translate:-4px 0}80%{translate:3px 1px}}
+.vtok.ko{filter:grayscale(1) brightness(.55);opacity:.75}.vtok.ko::after{content:"💀";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--tsz,40px) * .55);filter:none;text-shadow:0 2px 6px #000}
+.vtok.terra{box-shadow:0 0 0 3px #e2604a,0 0 16px rgba(226,96,74,.8);filter:saturate(.4)}
+.vtdsb{position:absolute;transform:translate(-50%,0) scale(var(--iz,1));transform-origin:50% 0;background:rgba(20,8,6,.92);border:1px solid #e2604a;border-radius:8px;padding:1px 6px;font:700 11px system-ui;color:#ffd7cf;white-space:nowrap;pointer-events:none;z-index:8}
+.vtcine{position:fixed;inset:0;z-index:70;pointer-events:none;display:flex;align-items:center;justify-content:center;background:#000;opacity:0}
+.vtcine.on{animation:vcine 3.8s ease forwards}@keyframes vcine{0%{opacity:0}14%{opacity:1}70%{opacity:1}100%{opacity:0}}
+.vtcine .cin{text-align:center;opacity:0;animation:vcint 3.8s ease forwards;padding:0 20px}@keyframes vcint{0%,16%{opacity:0;transform:translateY(10px)}32%{opacity:1;transform:none}66%{opacity:1}82%,100%{opacity:0}}
+.vtcine small{display:block;font:700 14px system-ui;letter-spacing:.3em;text-transform:uppercase;color:#d9b25a;margin-bottom:10px}.vtcine h2{margin:0;font:700 clamp(34px,6vw,64px)/1.1 Georgia,serif;color:#f6e8cc;text-shadow:0 0 30px rgba(240,138,75,.35)}
+.vtcine .orn{display:block;width:min(360px,70vw);height:1px;margin:16px auto 0;background:linear-gradient(90deg,transparent,#d9b25a,transparent)}
+.vthud{position:absolute;left:64px;bottom:10px;z-index:6;width:min(330px,calc(100% - 80px));background:linear-gradient(180deg,rgba(31,24,18,.96),rgba(20,16,12,.96));border:1px solid rgba(217,178,90,.45);border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,.55);padding:8px 10px;color:var(--ink)}.vthud[hidden]{display:none}
+.vthud .hh{display:flex;align-items:center;gap:8px}.vthud .hp2{width:46px;height:46px;border-radius:50%;border:3px solid var(--tc,#d9b25a);background:#3a332b center/cover no-repeat;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-weight:800}
+.vthud .hn{flex:1;min-width:0}.vthud .hn > b{display:block;font-family:Georgia,serif;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vthud .hbar{height:8px;border-radius:5px;background:#3b0f0b;overflow:hidden;margin-top:3px}.vthud .hbar i{display:block;height:100%}
+.vthud .hst{display:flex;gap:8px;font-size:12px;color:var(--soft);margin-top:2px}.vthud .hst b{color:var(--ink)}
+.vthud .hat{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.vthud .hat .vbtn{min-height:34px;font-size:13px}
+.vthud .htabs{display:flex;gap:4px;margin-bottom:6px;overflow-x:auto}.vthud .hmin{min-height:30px;padding:0 8px}
+#vtstage.mira,#vtstage.mira .vtok{cursor:crosshair!important}
+#vtglow{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:overlay}
+@media(max-width:700px){.vtinitbar{max-width:calc(100% - 20px);top:6px}.vthud{left:8px;bottom:8px;width:calc(100% - 70px)}.vib{width:40px}.vib .ph{width:34px;height:34px}.vib.cur{width:52px}.vib.cur .ph{width:46px;height:46px}}
+#vtstage:has(.vtinitbar:not([hidden])) .vbanner{top:96px}
 .vbanner{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(23,21,19,.92);border:1px solid var(--gold);border-radius:10px;padding:6px 12px;font-size:14px;z-index:5;max-width:90%;text-align:center}
 .vtoast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#26221d;border:1px solid var(--gold);border-radius:12px;padding:10px 16px;opacity:0;transition:.25s;z-index:100;max-width:90vw;pointer-events:none}
 .vtoast.on{opacity:1;transform:translateX(-50%)}
@@ -195,7 +230,7 @@ const ss = {get(k){ try { return sessionStorage.getItem(k); } catch (_) { return
 const EDN = {'35': 'D&D 3.5', '5': 'D&D 5 (2014)', '55': 'D&D 5.5 (2024)'};
 const COLORI = ['#d9b25a', '#e2604a', '#5f9fe0', '#7fbf6a', '#b67ae0', '#e08a3c', '#e0e0e0', '#3cc0b0'];
 const rid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const V = {db: null, master: false, uid: '', nomeU: '', ed: '', avv: '', avvNome: '', K: '', main: null, sid: '', view: '', sc: null, pv: {}, pg: {}, imgs: {}, cam: {x: 0, y: 0, z: 1}, tool: 'muovi', sel: '', fogMode: 1, brush: 1, tab: 'token', side: innerWidth > 760, unsub: [], scUnsub: null, fitted: '', meas: null, drag: null, seenRoll: Date.now(), monQ: ''};
+const V = {db: null, master: false, uid: '', nomeU: '', ed: '', avv: '', avvNome: '', K: '', main: null, sid: '', view: '', sc: null, pv: {}, pg: {}, imgs: {}, cam: {x: 0, y: 0, z: 1}, tool: 'muovi', sel: '', fogMode: 1, brush: 1, tab: 'token', side: innerWidth > 760, unsub: [], scUnsub: null, fitted: '', meas: null, drag: null, seenRoll: Date.now(), monQ: ''}; window.__V = V;
 function eliminaTok(id){
   const sc = V.sc, t = sc && sc.tok[id]; if (!t || !V.master) return;
   const nm = tokNome(t); V.undoTok = {id, t: JSON.parse(JSON.stringify(t)), sid: V.sid};
@@ -584,6 +619,194 @@ function meteoStart(){
   };
   M.raf = requestAnimationFrame(passo);
 }
+document.addEventListener('change', e => { if (e.target && e.target.id === 'vafx') V.aFx = e.target.value; });
+// ---------- Barra dell'iniziativa con i ritratti e annuncio del turno
+function drawInitBar(){
+  const el = $('#vtinitbar'); if (!el) return; const I = V.main && V.main.init;
+  if (!I || !I.list || !I.list.length || !V.sc) { if (!el.hidden) { el.hidden = true; el.innerHTML = ''; V.ibH = ''; } return; }
+  const n = I.list.length, cur = Math.min(I.cur || 0, n - 1), it = [];
+  for (let k = 0; k < n; k++) { const i = (cur + k) % n, x = I.list[i], t = V.sc.tok[x.tok];
+    if (t && t.hid && !V.master) { if (k === 0) it.push(`<button class="vib cur" data-v="ibar" data-tok="" title="Turno dei nemici"><span class="ph" style="--tc:#e2604a">?</span><span class="nm">Nemici</span></button>`); continue; }
+    const img = t ? tokImg(t) : '', nm = t ? tokNome(t) : (x.n || '?'), hp = t ? tokHp(t) : null, show = hp && hp.max && (V.master || hp.pg || t.owner === V.uid), pct = show ? Math.max(0, Math.min(100, hp.cur / hp.max * 100)) : 0;
+    it.push(`<button class="vib${k === 0 ? ' cur' : ''}${hp && hp.max && hp.cur <= 0 ? ' ko' : ''}" data-v="ibar" data-tok="${esc(x.tok || '')}" title="${esc(nm)}${x.v !== '' && x.v != null ? ' · iniziativa ' + esc(x.v) : ''}" role="listitem"><span class="ph" style="--tc:${esc((t && t.col) || '#8a7f70')};${img ? `background-image:url('${img}')` : ''}">${img ? '' : esc(nm.trim().slice(0, 2).toUpperCase())}</span>${show ? `<i class="hb"><b style="width:${pct}%;background:${pct > 50 ? '#5fbf4f' : pct > 25 ? '#e0b43c' : '#e2604a'}"></b></i>` : ''}<span class="nm">${esc(nm)}</span></button>`); }
+  const h = `<span class="rnd">Round<br>${I.round || 1}</span>` + it.join('');
+  if (h !== V.ibH) { V.ibH = h; el.innerHTML = h; } el.hidden = false;
+}
+function centraSu(id){
+  const t = V.sc && V.sc.tok[id], st = $('#vtstage'); if (!t || !st) return;
+  const [x, y] = tokCenter(id, t), z = V.cam.z || 1, r = st.getBoundingClientRect(), tx = r.width / 2 - x * z, ty = r.height / 2 - y * z, x0 = V.cam.x, y0 = V.cam.y, t0 = performance.now();
+  const passo = now => { const k = Math.min(1, (now - t0) / 550), e = 1 - Math.pow(1 - k, 3); V.cam.x = x0 + (tx - x0) * e; V.cam.y = y0 + (ty - y0) * e; camApply(); if (k < 1) requestAnimationFrame(passo); };
+  requestAnimationFrame(passo);
+}
+function turnoCheck(){
+  const I = V.main && V.main.init, x = I && I.list && I.list.length ? I.list[Math.min(I.cur || 0, I.list.length - 1)] : null, key = x ? (I.round || 1) + '|' + (I.cur || 0) + '|' + x.tok : '';
+  if (V.turnKey !== undefined && key && key !== V.turnKey) {
+    const t = V.sc && V.sc.tok[x.tok], nasc = t && t.hid && !V.master, mio = t && (t.owner === V.uid || t.pg === V.uid) && !V.master, nm = t ? tokNome(t) : (x.n || '');
+    const el = $('#vtturn'); if (el) { el.innerHTML = `<div><small>Round ${I.round || 1}</small>${nasc ? 'Turno dei nemici' : mio ? 'Tocca a te, ' + esc(nm) + '!' : 'Tocca a ' + esc(nm)}</div>`; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); }
+    if (t && !nasc) centraSu(x.tok);
+  }
+  V.turnKey = key; drawInitBar();
+}
+// ---------- Apertura delle scene come al cinema
+function cineCheck(){ const sid = V.main && V.main.scene; if (V.lastSc !== undefined && sid && sid !== V.lastSc) cine(sid); V.lastSc = sid; }
+function cine(sid){
+  const x = ((V.main && V.main.scenes) || []).find(q => q.id === sid), el = $('#vtcine'); if (!el || !x) return;
+  el.innerHTML = `<div class="cin">${x.cap ? `<small>${esc(x.cap)}</small>` : ''}<h2>${esc(x.nome || '')}</h2><i class="orn"></i></div>`;
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); clearTimeout(V.cineT); V.cineT = setTimeout(() => el.classList.remove('on'), 4000);
+}
+// ---------- Danni e cure animati
+function fxTesto(id, txt, cls){
+  const t = V.sc && V.sc.tok[id], L = $('#vtfx'); if (!t || !L || (t.hid && !V.master)) return;
+  const [wx, wy] = tokCenter(id, t), z = V.cam.z || 1, d = document.createElement('div'); d.className = 'vtfl ' + cls; d.textContent = txt; d.style.left = (V.cam.x + wx * z) + 'px'; d.style.top = (V.cam.y + (wy - geo().s * 0.35) * z) + 'px'; L.appendChild(d); setTimeout(() => d.remove(), 1600);
+}
+function fxEventi(ev){
+  V.shake = V.shake || {};
+  for (const [id, dlt, pr, cu, pg] of ev) {
+    if (dlt < 0) { fxTesto(id, '−' + Math.abs(dlt), 'd' + (Math.abs(dlt) >= 15 ? ' k' : '')); V.shake[id] = Date.now() + 450; const el = document.querySelector(`.vtok[data-tok="${CSS.escape(id)}"]`); if (el) { el.classList.remove('colp'); void el.offsetWidth; el.classList.add('colp'); } }
+    else fxTesto(id, '+' + dlt, 'c');
+    if (cu <= 0 && pr > 0) setTimeout(() => fxTesto(id, pg ? 'A terra!' : '💀', pg ? 'm' : 'k'), 500);
+    if (pg && cu > 0 && pr <= 0) dsReset(id);
+  }
+}
+// eventi condivisi (mancato, critico, linea dell'attacco): ognuno li scrive nel proprio canale, gli altri li vedono una volta
+V.fxT0 = Date.now(); V.fxSeen = new Set();
+async function fxManda(o){
+  o = {...o, id: rid('f'), t: Date.now(), sc: V.sid}; V.fxSeen.add(o.id); fxMostra(o);
+  if (V.master) { if (!V.main) return; V.main.fxq = [...(V.main.fxq || []), o].slice(-8); await saveMain(); }
+  else { const d = myPv(); d.fxq = [...(d.fxq || []), o].slice(-8); V.pv[V.uid] = d; await savePv(d); }
+}
+function fxMostra(o){ if (o.k === 'l') fxLinea(o.a, o.b, o.esito); else fxTesto(o.tok, o.txt, o.cls); }
+function fxqCheck(l){ for (const o of (l || [])) { if (!o || !o.id || V.fxSeen.has(o.id)) continue; V.fxSeen.add(o.id); if (o.t >= V.fxT0 - 2000 && o.sc === V.sid && Date.now() - o.t < 20000) fxMostra(o); } }
+// tiri salvezza contro la morte (5e / 5.5)
+function dsDi(id){ let best = (V.main && V.main.ds && V.main.ds[id]) || null; for (const d of Object.values(V.pv || {})) { const q = d.ds && d.ds[id]; if (q && (!best || q.t > best.t)) best = q; } return best; }
+function dsTesto(id, hp){
+  if (V.ed === '35') return hp.cur <= -10 ? '☠ Morto' : hp.cur < 0 ? '🩸 Morente' : '⚠ Inerme';
+  const d = dsDi(id) || {s: 0, f: 0}; if (d.m) return '☠ Morto'; if (d.st) return '🛡 Stabile';
+  return `A terra · ${'✔'.repeat(d.s || 0)}${'○'.repeat(3 - (d.s || 0))} ${'✖'.repeat(d.f || 0)}${'○'.repeat(3 - (d.f || 0))}`;
+}
+async function dsSalva(id, o){
+  const t = V.sc && V.sc.tok[id]; if (!t) return;
+  if (V.master) { V.main.ds = {...(V.main.ds || {})}; if (o) V.main.ds[id] = o; else delete V.main.ds[id]; await saveMain(); }
+  else if (t.owner === V.uid || t.pg === V.uid) { const d = myPv(); d.ds = {...(d.ds || {})}; if (o) d.ds[id] = o; else delete d.ds[id]; V.pv[V.uid] = d; await savePv(d); }
+  drawTok();
+}
+function dsReset(id){ const t = V.sc && V.sc.tok[id]; if (!t || !dsDi(id)) return; if (V.master || t.owner === V.uid || t.pg === V.uid) dsSalva(id, null); }
+async function dsTira(id){
+  const t = V.sc && V.sc.tok[id]; if (!t) return; const x = await lancia('1d20', false, tokNome(t) + ' · tiro salvezza contro la morte'); if (!x) return;
+  const nat = (x.d[0] || [])[1], o = {...(dsDi(id) || {s: 0, f: 0}), t: Date.now()};
+  if (nat === 20) { await dsSalva(id, null); await setHp(id, 1); fxManda({tok: id, txt: '20! In piedi!', cls: 'c k'}); return; }
+  if (nat === 1) o.f = (o.f || 0) + 2; else if (nat >= 10) o.s = (o.s || 0) + 1; else o.f = (o.f || 0) + 1;
+  if (o.f >= 3) { o.f = 3; o.m = 1; fxManda({tok: id, txt: '☠ Morto', cls: 'm k'}); } else if (o.s >= 3) { o.s = 3; o.st = 1; fxManda({tok: id, txt: 'Stabile', cls: 'c'}); }
+  await dsSalva(id, o);
+}
+// ---------- Scheda rapida dell'eroe (in basso sulla mappa)
+function caDi(t){ if (!t) return null; const d = t.pg && V.pg[t.pg]; let v = d ? (d.vh ? (V.vh[t.pg] || {}).ca : d.riep && d.riep.ca) : t.ca; const n = parseInt(String(v ?? '').replace(/[^\d-]/g, ' ').trim()); return isFinite(n) && n > 0 ? n : null; }
+function hudToks(){ if (!V.sc) return []; return Object.entries(V.sc.tok || {}).filter(([id, t]) => !t.el && (V.master ? id === V.sel : (!t.hid && (t.owner === V.uid || t.pg === V.uid)))); }
+function drawHud(){
+  const el = $('#vthud'); if (!el) return; const L = hudToks();
+  if (!L.length) { if (!el.hidden) { el.hidden = true; el.innerHTML = ''; V.hudH = ''; } return; }
+  let id = L.some(([k]) => k === V.hudSel) ? V.hudSel : L[0][0]; if (!V.master && V.sel && L.some(([k]) => k === V.sel)) id = V.sel;
+  const t = V.sc.tok[id], T = tiriDi(t) || {}, hp = tokHp(t), img = tokImg(t), nm = tokNome(t), ca = caDi(t), e35 = V.ed === '35', pct = hp && hp.max ? Math.max(0, Math.min(100, hp.cur / hp.max * 100)) : 0;
+  let h = L.length > 1 ? `<div class="htabs">${L.map(([k, x]) => `<button class="vbtn sm ${k === id ? 'on' : ''}" data-v="hudsel" data-id="${esc(k)}">${esc(tokNome(x))}</button>`).join('')}</div>` : '';
+  h += `<div class="hh"><span class="hp2" style="--tc:${esc(t.col || '#d9b25a')};${img ? `background-image:url('${img}')` : ''}">${img ? '' : esc(nm.trim().slice(0, 2).toUpperCase())}</span><div class="hn"><b>${esc(nm)}</b>${hp && hp.max ? `<div class="hbar"><i style="width:${pct}%;background:${pct > 50 ? '#5fbf4f' : pct > 25 ? '#e0b43c' : '#e2604a'}"></i></div>` : ''}<div class="hst">${hp && hp.max ? `<span>PF <b>${hp.cur}/${hp.max}</b></span>` : ''}${ca != null ? `<span>CA <b>${ca}</b></span>` : ''}${T.ini != null ? `<span>Iniz. <b>${sgnN(T.ini)}</b></span>` : ''}</div></div><button class="vbtn sm hmin" data-v="hudmin" aria-label="${V.hudMin ? 'Apri' : 'Riduci'} la scheda rapida">${V.hudMin ? '▴' : '▾'}</button></div>`;
+  if (!V.hudMin) {
+    if (hp && hp.pg && hp.cur <= 0 && !e35) h += `<div class="hat"><button class="vbtn sm pri" data-v="dstira" data-id="${esc(id)}">💀 Tiro salvezza contro la morte</button><span style="align-self:center;font-size:12px">${esc(dsTesto(id, hp))}</span></div>`;
+    const A = T.att || [];
+    if (A.length) h += `<div class="hat">${A.map((a, i) => `<button class="vbtn sm${V.mira && V.mira.id === id && V.mira.i === i ? ' on' : ''}" data-v="hatk" data-id="${esc(id)}" data-i="${i}" title="${esc(a[2] || '')}">⚔ ${esc(a[0])} <small>${esc(String(a[1]).replace(/-/g, '−'))}</small></button>`).join('')}</div>`;
+    else h += `<p class="muted" style="font-size:12px;margin:6px 0 0">${T.fonte === 'eroe' ? 'Eroe del tavolo senza scheda: usa i Dadi.' : 'Nessun attacco: aggiungi le armi nella scheda della Sala d\'Armi.'}</p>`;
+    if (V.mira && V.mira.id === id) h += `<p style="margin:6px 0 0;font-size:13px;color:var(--gold)">🎯 Tocca il bersaglio sulla mappa <button class="vbtn sm" data-v="miraann">Annulla</button></p>`;
+  }
+  if (h !== V.hudH) { V.hudH = h; el.innerHTML = h; } el.hidden = false;
+}
+async function risolviAttacco(m, tid){
+  const t = V.sc && V.sc.tok[m.id], tg = V.sc && V.sc.tok[tid]; if (!t || !tg) return; const T = tiriDi(t), a = T && (T.att || [])[m.i]; if (!a) return;
+  const nm = tokNome(t), tn = tg.hid && !V.master ? 'qualcuno' : tokNome(tg), ca = caDi(tg), bon = numB(a[1]), e35 = V.ed === '35', nat20 = x => ((x.d || []).find(q => q[0] === 20 && q[2]) || [])[1];
+  fxManda({k: 'l', a: m.id, b: tid});
+  const x = await lancia(d20(bon), false, `${V.master ? nm + ' ' : ''}attacca ${tn} · ${a[0]}`); if (!x) return;
+  const nat = nat20(x); let crit = false, mult = 2;
+  if (e35) { const cs = String(a[3] || ''), cm = cs.match(/(\d+)\s*-\s*20/), mm = cs.match(/[×x]\s*(\d)/); const lo = cm ? Number(cm[1]) : 20; mult = mm ? Number(mm[1]) : 2;
+    if (nat >= lo && (ca == null || nat === 20 || x.tot >= ca)) { const c2 = await lancia(d20(bon), false, `${V.master ? nm + ' · ' : ''}conferma del critico`, 1); crit = !!c2 && (ca == null || nat20(c2) === 20 || (nat20(c2) !== 1 && c2.tot >= ca)); } }
+  else crit = nat === 20;
+  const hit = ca == null ? null : (nat === 20 || (nat !== 1 && x.tot >= ca));
+  if (hit === false) { fxManda({tok: tid, txt: 'Mancato!', cls: 'm'}); return; }
+  const de = dmgExpr(a[2] || a[3]); if (!de) { if (hit) fxManda({tok: tid, txt: 'Colpito!', cls: 'c'}); return; }
+  const ex = crit ? (e35 ? Array(mult).fill(de).join('+') : de.replace(/(\d*)d(\d+)/g, (q, n, f) => (Number(n || 1) * 2) + 'd' + f)) : de;
+  if (crit) fxManda({tok: tid, txt: 'CRITICO!', cls: 'd k'});
+  const y = await lancia(ex, false, `${V.master ? nm + ' · ' : ''}danni a ${tn}${crit ? ' · critico!' : ''}`, 2); if (!y) return;
+  if (hit === null) { toast('La CA del bersaglio non è nota: applica i danni a mano.'); return; }
+  await applicaDanno(tid, Math.max(0, y.tot));
+}
+async function applicaDanno(tid, n){
+  const tg = V.sc && V.sc.tok[tid], hp = tg && tokHp(tg); if (!hp || !hp.max) { toast('Il bersaglio non ha punti ferita: applica i danni a mano.'); return; }
+  const nuovo = V.ed === '35' ? hp.cur - n : Math.max(0, hp.cur - n);
+  if (V.master || (tg.pg && tg.pg === V.uid)) return setHp(tid, nuovo);
+  const d = myPv(); d.req = [...(d.req || []), {id: rid('q'), tok: tid, n, sc: V.sid, t: Date.now()}].slice(-20); V.pv[V.uid] = d; await savePv(d);
+  if (!chiOnline().some(x => x.nome === 'Master')) toast('Danni inviati: il Master li applica appena è collegato.');
+}
+async function reqAdotta(){
+  if (!V.master || !V.main || !V.sc) return; const off = V.main.reqOff || (V.main.reqOff = []); let ch = false;
+  for (const d of Object.values(V.pv || {})) for (const q of (d.req || [])) { if (!q || !q.id || off.includes(q.id) || q.sc !== V.sid) continue; off.push(q.id); ch = true; const tg = V.sc.tok[q.tok], hp = tg && tokHp(tg); if (hp && hp.max) await setHp(q.tok, V.ed === '35' ? hp.cur - q.n : Math.max(0, hp.cur - q.n)); }
+  if (ch) { V.main.reqOff = off.slice(-200); await saveMain(); }
+}
+// ---------- Effetti animati (aree degli incantesimi e linee d'attacco) su un livello sopra la mappa
+const FXA = [['', 'Nessun effetto'], ['fuoco', '🔥 Fuoco'], ['gelo', '❄️ Gelo'], ['fulmine', '⚡ Fulmine'], ['acido', '🧪 Acido'], ['veleno', '☠️ Veleno'], ['necrotico', '💀 Necrotico'], ['radioso', '✨ Radioso'], ['tuono', '💥 Tuono/Forza']];
+const FXC = {fuoco: '#f0702a', gelo: '#7fc8ff', fulmine: '#9fb8ff', acido: '#8fd43a', veleno: '#6fbf5a', necrotico: '#8a4fbf', radioso: '#ffd75a', tuono: '#c9d6ff'};
+function fxArea(a){
+  const g = areaGeo(a); if (!g) return; const P = [], n = {fuoco: 90, gelo: 70, fulmine: 0, acido: 60, veleno: 26, necrotico: 34, radioso: 50, tuono: 0}[a.fx] || 40;
+  let bx0 = g.c ? a.x - g.L : Math.min(...g.pts.map(q => q[0])), bx1 = g.c ? a.x + g.L : Math.max(...g.pts.map(q => q[0])), by0 = g.c ? a.y - g.L : Math.min(...g.pts.map(q => q[1])), by1 = g.c ? a.y + g.L : Math.max(...g.pts.map(q => q[1]));
+  for (let i = 0, tries = 0; i < n && tries < n * 30; tries++) { const x = bx0 + Math.random() * (bx1 - bx0), y = by0 + Math.random() * (by1 - by0); if (dentroArea(a, g, x, y)) { P.push({x, y, r: Math.random(), v: Math.random(), d: Math.random() * 600}); i++; } }
+  V.fxL = V.fxL || []; V.fxL.push({k: 'area', a, g, P, t0: performance.now(), dur: 2600, L: g.L || Math.hypot(a.x2 - a.x, a.y2 - a.y)}); fxAvvia();
+}
+function fxLinea(aid, bid){ V.fxL = V.fxL || []; V.fxL.push({k: 'lin', aid, bid, t0: performance.now(), dur: 700}); fxAvvia(); }
+function fxAvvia(){ if (V.fxRaf) return; V.fxRaf = requestAnimationFrame(fxFrame); }
+function fxFrame(now){
+  V.fxRaf = 0; const cv = $('#vtfxc'); if (!cv) { V.fxL = []; return; }
+  const W = cv.clientWidth, H = cv.clientHeight; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const x = cv.getContext('2d'), z = V.cam.z || 1, S = (wx, wy) => [V.cam.x + wx * z, V.cam.y + wy * z]; x.clearRect(0, 0, W, H);
+  V.fxL = (V.fxL || []).filter(f => now - f.t0 < f.dur);
+  for (const f of V.fxL) {
+    const k = (now - f.t0) / f.dur, env = k < .15 ? k / .15 : k > .7 ? (1 - k) / .3 : 1;
+    if (f.k === 'lin') { const ta = V.sc && V.sc.tok[f.aid], tb = V.sc && V.sc.tok[f.bid]; if (!ta || !tb) continue; const [ax, ay] = S(...tokCenter(f.aid, ta)), [bx, by] = S(...tokCenter(f.bid, tb)), e = Math.min(1, k * 2.2);
+      x.save(); x.strokeStyle = `rgba(255,215,150,${env})`; x.lineWidth = 3; x.shadowColor = '#f08a4b'; x.shadowBlur = 12; x.setLineDash([10, 6]); x.beginPath(); x.moveTo(ax, ay); x.lineTo(ax + (bx - ax) * e, ay + (by - ay) * e); x.stroke();
+      if (e >= 1) { x.setLineDash([]); x.beginPath(); x.arc(bx, by, 18 + 10 * Math.sin(k * 20), 0, 6.29); x.stroke(); } x.restore(); continue; }
+    const a = f.a, g = f.g, c = FXC[a.fx] || '#ffffff';
+    const path = new Path2D(); if (g.c) { const [cx, cy] = S(a.x, a.y); path.arc(cx, cy, g.L * z, 0, 6.29); } else g.pts.forEach((q, i) => { const [px, py] = S(q[0], q[1]); i ? path.lineTo(px, py) : path.moveTo(px, py); }); if (!g.c) path.closePath();
+    const [ox, oy] = S(a.x, a.y), RR = f.L * z;
+    x.save(); x.clip(path);
+    // bagliore di fondo
+    const gl = x.createRadialGradient(ox, oy, 0, ox, oy, Math.max(10, RR)); gl.addColorStop(0, c); gl.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = .55 * env; x.fillStyle = gl; x.fill(path); x.globalAlpha = 1;
+    const fx = a.fx, T = now - f.t0;
+    if (fx === 'fuoco') { const ring = Math.min(1, k * 2.5) * RR; x.strokeStyle = `rgba(255,220,120,${.8 * (1 - k)})`; x.lineWidth = 10 * z; x.beginPath(); x.arc(ox, oy, ring, 0, 6.29); x.stroke();
+      for (const p of f.P) { const [px, py] = S(p.x, p.y - (T / 1000) * (30 + 50 * p.v)), r = (5 + 12 * p.r) * z * (1 - k * .6); const gg = x.createRadialGradient(px, py, 0, px, py, r); gg.addColorStop(0, `rgba(255,240,170,${env})`); gg.addColorStop(.4, `rgba(255,140,40,${.8 * env})`); gg.addColorStop(1, 'rgba(200,40,10,0)'); x.fillStyle = gg; x.fillRect(px - r, py - r, r * 2, r * 2); } }
+    else if (fx === 'gelo') { x.strokeStyle = `rgba(235,248,255,${env})`; x.lineWidth = 2 * z; for (const p of f.P) { const [px, py] = S(p.x, p.y), L2 = (4 + 9 * p.r) * z, an = p.v * 6.28 + T / 600; x.beginPath(); for (let j = 0; j < 3; j++) { const aa = an + j * 1.047; x.moveTo(px - Math.cos(aa) * L2, py - Math.sin(aa) * L2); x.lineTo(px + Math.cos(aa) * L2, py + Math.sin(aa) * L2); } x.stroke(); } x.fillStyle = `rgba(220,240,255,${.18 * env})`; x.fill(path); }
+    else if (fx === 'fulmine') { if (!f.bolt || T - f.bt > 90) { f.bt = T; f.bolt = Array.from({length: 5}, () => { let px = a.x, py = a.y; const ang = Math.random() * 6.28, L = f.L * (.5 + Math.random() * .5), tx = g.c ? a.x + Math.cos(ang) * L : a.x + (a.x2 - a.x) * (.4 + Math.random() * .6) + (Math.random() - .5) * f.L * .3, ty = g.c ? a.y + Math.sin(ang) * L : a.y + (a.y2 - a.y) * (.4 + Math.random() * .6) + (Math.random() - .5) * f.L * .3, pts = [[px, py]]; for (let j = 1; j <= 7; j++) pts.push([a.x + (tx - a.x) * j / 7 + (Math.random() - .5) * f.L * .12, a.y + (ty - a.y) * j / 7 + (Math.random() - .5) * f.L * .12]); return pts; }); }
+      x.strokeStyle = `rgba(235,240,255,${env})`; x.shadowColor = '#7fa0ff'; x.shadowBlur = 16; x.lineWidth = 2.5 * z; for (const b of f.bolt) { x.beginPath(); b.forEach((q, i) => { const [px, py] = S(q[0], q[1]); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); } x.shadowBlur = 0; if (Math.random() < .25) { x.fillStyle = `rgba(220,230,255,${.25 * env})`; x.fill(path); } }
+    else if (fx === 'acido' || fx === 'veleno' || fx === 'necrotico') { for (const p of f.P) { const big = fx !== 'acido', [px, py] = S(p.x + Math.sin(T / 700 + p.d) * 8, p.y - (fx === 'acido' ? (T / 1000) * 25 * p.v : Math.cos(T / 900 + p.d) * 6)), r = (big ? 22 + 30 * p.r : 3 + 6 * p.r) * z;
+        if (big) { const gg = x.createRadialGradient(px, py, 0, px, py, r); gg.addColorStop(0, fx === 'veleno' ? `rgba(120,200,90,${.45 * env})` : `rgba(70,20,90,${.6 * env})`); gg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gg; x.fillRect(px - r, py - r, r * 2, r * 2); }
+        else { x.strokeStyle = `rgba(190,255,120,${env})`; x.lineWidth = 1.5 * z; x.beginPath(); x.arc(px, py, r, 0, 6.29); x.stroke(); } } }
+    else if (fx === 'radioso') { x.save(); x.translate(ox, oy); x.rotate(T / 2000); for (let j = 0; j < 12; j++) { x.rotate(Math.PI / 6); const gg = x.createLinearGradient(0, 0, RR, 0); gg.addColorStop(0, `rgba(255,245,200,${.7 * env})`); gg.addColorStop(1, 'rgba(255,215,90,0)'); x.fillStyle = gg; x.beginPath(); x.moveTo(0, 0); x.lineTo(RR, -RR * .06); x.lineTo(RR, RR * .06); x.fill(); } x.restore();
+      for (const p of f.P) { const [px, py] = S(p.x, p.y), tw = .5 + .5 * Math.sin(T / 120 + p.d); x.fillStyle = `rgba(255,250,220,${tw * env})`; x.beginPath(); x.arc(px, py, (1.5 + 2.5 * p.r) * z, 0, 6.29); x.fill(); } }
+    else if (fx === 'tuono') { for (let j = 0; j < 3; j++) { const kk = (k * 1.6 - j * .22); if (kk <= 0 || kk > 1) continue; x.strokeStyle = `rgba(220,230,255,${(1 - kk) * .9})`; x.lineWidth = (14 - j * 3) * z; x.beginPath(); x.arc(ox, oy, kk * RR * 1.1, 0, 6.29); x.stroke(); } }
+    x.restore();
+  }
+  if (V.fxL.length) V.fxRaf = requestAnimationFrame(fxFrame); else x.clearRect(0, 0, W, H);
+}
+// ---------- Luci che tremolano: bagliore caldo sotto il buio
+function glowStart(){
+  const c = $('#vtglow'); if (!c) return; const L = V.LS;
+  const fire = L && lightOn() ? L.lights.filter(l => { const t = l.t || {}; return t.luce !== 'luce' && t.luce !== 'luce_d'; }) : [];
+  V.glowL = fire; if (!fire.length) { c.style.display = 'none'; return; }
+  const G = geo(), k = Math.min(1, 900 / Math.max(G.W, G.H)); c.style.display = ''; if (c.width !== Math.round(G.W * k) || c.height !== Math.round(G.H * k)) { c.width = Math.round(G.W * k); c.height = Math.round(G.H * k); }
+  c.style.width = G.W + 'px'; c.style.height = G.H + 'px'; V.glowK = k; if (!V.glowT) glowLoop();
+}
+function glowLoop(){
+  V.glowT = setTimeout(() => { V.glowT = 0; const c = $('#vtglow'); if (!c || !document.body.contains(c) || !lightOn() || !(V.glowL || []).length) return;
+    const x = c.getContext('2d'), k = V.glowK || 1, now = performance.now() / 1000; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.setTransform(k, 0, 0, k, 0, 0);
+    V.glowL.forEach((l, i) => { if (!l.rd) return; const f = .8 + .1 * Math.sin(now * 7.3 + i * 1.7) + .07 * Math.sin(now * 13.1 + i) + .06 * (Math.random() - .5), r = l.rd * (.96 + .04 * Math.sin(now * 5 + i)), jx = Math.sin(now * 9 + i) * l.rd * .015, jy = Math.cos(now * 11 + i) * l.rd * .015;
+      x.save(); x.beginPath(); (l.poly || []).forEach(([px, py], j) => j ? x.lineTo(px, py) : x.moveTo(px, py)); x.closePath(); x.clip();
+      const g = x.createRadialGradient(l.x + jx, l.y + jy, 0, l.x + jx, l.y + jy, r); g.addColorStop(0, `rgba(255,150,60,${.55 * f})`); g.addColorStop(Math.max(.05, Math.min(.9, (l.rb || r * .5) / r)), `rgba(255,120,40,${.3 * f})`); g.addColorStop(1, 'rgba(255,110,30,0)'); x.fillStyle = g; x.fillRect(l.x - r, l.y - r, r * 2, r * 2); x.restore(); });
+    glowLoop(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 500 : 70);
+}
 async function invita(){
   await chiaveInvito(false);
   const old = $('#vinv'); if (old) old.remove(); V.invBack = document.activeElement;
@@ -681,9 +904,10 @@ function entra(k){
     <div id="vtsub" hidden role="toolbar" aria-label="Opzioni dello strumento"></div>
     <div id="vtebar" ${V.ebar && V.master ? '' : 'hidden'} role="toolbar" aria-label="Elementi: trascinali sulla mappa">${V.master ? ebarHtml() : ''}</div>
     <div id="vtcbar" ${V.cbar && V.master ? '' : 'hidden'} role="toolbar" aria-label="Condizioni: trascinale su un token">${V.master ? cbarHtml() : ''}</div>
+    <div id="vtcine" class="vtcine" aria-hidden="true"></div>
     <div id="vtmbar" class="vtmbar" hidden role="toolbar" aria-label="Token selezionati"></div>
     <div class="vtmain">
-      <div id="vtstage" aria-label="Mappa"><div id="vtworld"></div><div id="vtban"></div><canvas id="vtmeteo" class="vtmeteo" aria-hidden="true"></canvas><div id="vteff" class="vteff" role="status" aria-live="polite" aria-label="Effetti in corso"></div>
+      <div id="vtstage" aria-label="Mappa"><div id="vtworld"></div><div id="vtban"></div><canvas id="vtmeteo" class="vtmeteo" aria-hidden="true"></canvas><canvas id="vtfxc" class="vtmeteo" style="z-index:5" aria-hidden="true"></canvas><div id="vtfx" aria-hidden="true"></div><div id="vtinitbar" class="vtinitbar" hidden role="list" aria-label="Ordine di iniziativa"></div><div id="vtturn" class="vtturn" role="status" aria-live="polite"></div><div id="vthud" class="vthud" hidden></div><div id="vteff" class="vteff" role="status" aria-live="polite" aria-label="Effetti in corso"></div>
         <div class="vzoom"><button class="vbtn" data-v="zin" aria-label="Ingrandisci">+</button><button class="vbtn" data-v="zout" aria-label="Rimpicciolisci">−</button></div></div>
       <aside id="vtside" ${V.side ? '' : 'hidden'} aria-label="Pannello">
         <div class="vtabs" role="tablist">${[['token', 'Token'], ['init', 'Iniziativa'], ['dadi', 'Dadi']].concat(V.master ? [['scena', 'Scena']] : []).map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${V.tab === k}" class="${V.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
@@ -705,13 +929,13 @@ function ascolta(){
     }
     scegliScena(); drawTit(); drawSide(); drawTok();
     { const ids = ((V.main && V.main.eff) || []).map(e => e.id); if (V.effPrev && !V.master) { const fin = V.effPrev.filter(e => !ids.includes(e.id)).map(e => e.n); if (fin.length) toast('✨ Terminato: ' + fin.join(', ')); } V.effPrev = ((V.main && V.main.eff) || []).map(e => ({id: e.id, n: e.n})); }
-    drawEff(); if (V.master) effAdotta(); dispCheck(); meteoStart(); drawMbar();
+    drawEff(); if (V.master) effAdotta(); dispCheck(); meteoStart(); drawMbar(); turnoCheck(); cineCheck(); fxqCheck(V.main.fxq);
   }, e => { console.error(e); toast('Non riesco a leggere il tavolo.'); }));
   V.unsub.push(V.db.collection('vttp').onSnapshot(s => {
     const o = {}; for (const x of s.docs) { const d = x.data(); if (d && d.K === V.K) o[x.id] = d; }
     for (const [id, d] of Object.entries(o)) if (id !== V.uid) notifRoll(d.dadi || [], d.nome || 'Giocatore');
     if (!V.pvSeen) { V.pvSeen = true; V.seenPing = V.seenPing || {}; for (const [u, d] of Object.entries(o)) V.seenPing[u] = (d.ping || {}).t || 0; }
-    V.pv = o; drawTok(); controllaPing(); drawOnline(); drawEff(); if (V.master) effAdotta();
+    V.pv = o; drawTok(); controllaPing(); drawOnline(); drawEff(); if (V.master) { effAdotta(); reqAdotta(); } for (const d of Object.values(o)) fxqCheck(d.fxq);
     if (!V.battT) { V.battT = setInterval(() => { batti(); drawOnline(); }, 30000); batti(); addEventListener('pagehide', () => { try { const d = myPv(); d.on = 0; V.db.doc('vttp/' + V.uid).set(JSON.parse(JSON.stringify({...d, nome: myName()}))); } catch (_) {} }); } if (V.tab === 'dadi') drawSide();
   }, e => console.error(e)));
   const pgc = (V.ed === '35' ? 'pg35' : 'e' + V.ed + 'pg') + (V.avv !== 'base' ? '_' + V.avv : '');
@@ -846,7 +1070,7 @@ function drawWorld(){
   }
   w.style.width = G.W + 'px'; w.style.height = G.H + 'px';
   w.innerHTML = `${img ? `<img class="map" src="${img}" width="${G.W}" height="${G.H}" alt="">` : sc.map && sc.map.img ? `<div class="blank" style="left:0;top:0;width:${G.W}px;height:${G.H}px"></div>` : `<div class="blank" style="left:${G.ox}px;top:${G.oy}px;width:${G.cols * G.s}px;height:${G.rows * G.s}px"></div>`}
-    <canvas id="vtlight" style="position:absolute;left:0;top:0;pointer-events:none"></canvas><svg width="${G.W}" height="${G.H}" aria-hidden="true"><path d="${lines.join('')}" stroke="${esc(g.col || '#000')}" stroke-opacity="${Number(g.op ?? 0.4)}" stroke-width="${Math.max(1, G.s / 50)}" fill="none"/></svg>
+    <canvas id="vtglow"></canvas><canvas id="vtlight" style="position:absolute;left:0;top:0;pointer-events:none"></canvas><svg width="${G.W}" height="${G.H}" aria-hidden="true"><path d="${lines.join('')}" stroke="${esc(g.col || '#000')}" stroke-opacity="${Number(g.op ?? 0.4)}" stroke-width="${Math.max(1, G.s / 50)}" fill="none"/></svg>
     <svg id="vtwalls" width="${G.W}" height="${G.H}" aria-hidden="true"></svg><svg id="vtdraw" width="${G.W}" height="${G.H}" aria-hidden="true"></svg><svg id="vtareas" width="${G.W}" height="${G.H}"></svg><div id="vttoks"></div><div id="vtpings"></div><canvas id="vtfog"></canvas><svg id="vtmeas" width="${G.W}" height="${G.H}" aria-hidden="true"></svg><div id="vtmlab"></div>${V.master && img && V.tab === 'scena' ? `<div class="vtframe" style="width:${G.W}px;height:${G.H}px"></div><div class="vthandle" style="left:${G.W}px;top:${G.H}px" role="slider" tabindex="0" aria-label="Dimensione della mappa" aria-valuemin="10" aria-valuemax="800" aria-valuenow="${Math.round((Number(sc.map.k) || 1) * 100)}" aria-valuetext="${Math.round((Number(sc.map.k) || 1) * 1000) / 10} per cento"><span>⤡</span><b>${Math.round((Number(sc.map.k) || 1) * 1000) / 10}%</b></div>` : ''}`;
   drawFog(); drawTok(); drawMuri(); camApply(); drawNote(); meteoStart();
   const im = w.querySelector('img.map'); if (im && !im.complete) im.addEventListener('load', () => { GRAYCV = null; aggiornaLuce(); }, {once: true});
@@ -865,22 +1089,25 @@ function drawTok(){
   const L = $('#vttoks'); if (!L || !V.sc) return; const G = geo();
   if (calcFogVis()) drawFog();
   const fog = V.sc.fog && V.sc.fog.on ? fogArr() : null;
-  const turno = curTurnTok();
-  const out = []; calcLuce(); if (lightOn()) drawLuce(); else { const lc = $('#vtlight'); if (lc) lc.style.display = 'none'; }
+  const turno = curTurnTok(), ev = []; V.hpPrev = V.hpPrev || {};
+  const out = []; calcLuce(); if (lightOn()) drawLuce(); else { const lc = $('#vtlight'); if (lc) lc.style.display = 'none'; glowStart(); }
   for (const [id, t] of Object.entries(V.sc.tok || {})) {
     if (t.hid && !V.master) continue;
     const p = V.drag && V.drag.id === id ? V.drag.p : V.gdrag && V.gdrag.o[id] ? {x: V.gdrag.o[id].x + V.gdrag.d.x, y: V.gdrag.o[id].y + V.gdrag.d.y} : tokPos(id, t), n = Math.max(0.5, t.size || 1);
     if (V.LS && !V.master && t.owner !== V.uid && !t.pg) { const [cx, cy] = tokCenter(id, t); if (!puntoVisto(cx, cy)) continue; }
     if (fog && !V.master && t.owner !== V.uid) { let vis = false; for (let cx = Math.floor(p.x); cx < Math.ceil(p.x + n) && !vis; cx++) for (let cy = Math.floor(p.y); cy < Math.ceil(p.y + n); cy++) if (cx >= 0 && cy >= 0 && cx < G.cols && fog[cy * G.cols + cx]) { vis = true; break; } if (!vis) continue; }
     const hp = tokHp(t), img = tokImg(t), nm = tokNome(t);
+    if (hp && hp.max) { const pk = V.sid + ':' + id, pr = V.hpPrev[pk]; if (pr !== undefined && pr !== hp.cur) ev.push([id, hp.cur - pr, pr, hp.cur, !!hp.pg]); V.hpPrev[pk] = hp.cur; }
     const showHp = hp && hp.max && (V.master || hp.pg || t.owner === V.uid);
     const pct = hp && hp.max ? Math.max(0, Math.min(100, hp.cur / hp.max * 100)) : 0;
-    out.push(`<div class="vtok${t.hid ? ' hid' : ''}${(V.msel || []).includes(id) ? ' msel' : ''}${V.sel === id ? ' sel' : ''}${turno === id ? ' turn' : ''}" data-tok="${esc(id)}" tabindex="0" role="button" aria-label="${esc(nm)}${showHp ? `, punti ferita ${hp.cur} su ${hp.max}` : ''}" style="--tc:${esc(t.col || '#d9b25a')};left:${G.ox + p.x * G.s + 3}px;top:${G.oy + p.y * G.s + 3}px;width:${n * G.s - 6}px;height:${n * G.s - 6}px;font-size:${Math.max(10, n * G.s * 0.32)}px;${img ? `background-image:url('${img}')` : ''}">${img ? '' : esc(nm.trim().slice(0, 2).toUpperCase())}${showHp ? `<span class="hp"><i style="width:${pct}%;background:${pct > 50 ? '#5fbf4f' : pct > 25 ? '#e0b43c' : '#e2604a'}"></i></span>` : ''}${V.master && V.sel === id && !(V.drag && V.drag.id === id) ? `<span class="vtx" data-v="xtok" role="button" aria-label="Elimina ${esc(nm)}" title="Elimina (Canc)">✕</span>` : ''}${!(V.master && V.sel === id) && !t.pg && hp && hp.max && hp.cur <= 10 && hp.cur < hp.max ? `<span class="vblood" title="Gravemente ferito" style="--bs:${Math.max(14, Math.min(30, (n * G.s - 6) * 0.34))}px"><svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 1.5C9 8 3 13.5 3 20.5a9 9 0 0 0 18 0C21 13.5 15 8 12 1.5Z" fill="#c4161c" stroke="#3a0406" stroke-width="1.6"/><path d="M7.5 20.5a4.5 4.5 0 0 0 3 4.3" fill="none" stroke="#ff9a9a" stroke-width="1.8" stroke-linecap="round" opacity=".8"/></svg></span>` : ''}${condIcons({...t, __id: id}, n * G.s - 6)}${V.master && V.sel === id && V.tool === 'muovi' ? `<span class="vtrs" title="Trascina per cambiare la grandezza" aria-label="Grandezza del token">⤡</span>` : ''}${V.sc.nomi === false && !V.master ? '' : `<span class="lab">${esc(nm)}${showHp ? ` · ${hp.cur}/${hp.max}` : ''}</span>`}</div>`);
+    out.push(`<div class="vtok${t.hid ? ' hid' : ''}${hp && hp.max && hp.cur <= 0 ? (hp.pg ? ' terra' : ' ko') : ''}${V.shake && V.shake[id] > Date.now() ? ' colp' : ''}${(V.msel || []).includes(id) ? ' msel' : ''}${V.sel === id ? ' sel' : ''}${turno === id ? ' turn' : ''}" data-tok="${esc(id)}" tabindex="0" role="button" aria-label="${esc(nm)}${showHp ? `, punti ferita ${hp.cur} su ${hp.max}` : ''}" style="--tc:${esc(t.col || '#d9b25a')};--tsz:${n * G.s}px;left:${G.ox + p.x * G.s + 3}px;top:${G.oy + p.y * G.s + 3}px;width:${n * G.s - 6}px;height:${n * G.s - 6}px;font-size:${Math.max(10, n * G.s * 0.32)}px;${img ? `background-image:url('${img}')` : ''}">${img ? '' : esc(nm.trim().slice(0, 2).toUpperCase())}${showHp ? `<span class="hp"><i style="width:${pct}%;background:${pct > 50 ? '#5fbf4f' : pct > 25 ? '#e0b43c' : '#e2604a'}"></i></span>` : ''}${V.master && V.sel === id && !(V.drag && V.drag.id === id) ? `<span class="vtx" data-v="xtok" role="button" aria-label="Elimina ${esc(nm)}" title="Elimina (Canc)">✕</span>` : ''}${!(V.master && V.sel === id) && !t.pg && hp && hp.max && hp.cur <= 10 && hp.cur < hp.max ? `<span class="vblood" title="Gravemente ferito" style="--bs:${Math.max(14, Math.min(30, (n * G.s - 6) * 0.34))}px"><svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 1.5C9 8 3 13.5 3 20.5a9 9 0 0 0 18 0C21 13.5 15 8 12 1.5Z" fill="#c4161c" stroke="#3a0406" stroke-width="1.6"/><path d="M7.5 20.5a4.5 4.5 0 0 0 3 4.3" fill="none" stroke="#ff9a9a" stroke-width="1.8" stroke-linecap="round" opacity=".8"/></svg></span>` : ''}${condIcons({...t, __id: id}, n * G.s - 6)}${V.master && V.sel === id && V.tool === 'muovi' ? `<span class="vtrs" title="Trascina per cambiare la grandezza" aria-label="Grandezza del token">⤡</span>` : ''}${V.sc.nomi === false && !V.master ? '' : `<span class="lab">${esc(nm)}${showHp ? ` · ${hp.cur}/${hp.max}` : ''}</span>`}</div>`);
+    if (hp && hp.max && hp.pg && hp.cur <= 0) { const lb = dsTesto(id, hp); if (lb) out.push(`<div class="vtdsb" style="left:${G.ox + (p.x + n / 2) * G.s}px;top:${G.oy + (p.y + n) * G.s + 16}px">${lb}</div>`); }
     if (V.master && V.cpop && V.cpop.id === id) { const c = condInfo(V.cpop.c); out.push(`<button class="vtelbtn vcpop" data-v="crem" style="left:${G.ox + (p.x + n / 2) * G.s}px;top:${G.oy + p.y * G.s - 6}px;border-color:${c[2]}">${c[1]} ✕ Rimuovi condizione «${esc(c[0])}»</button>`); }
     else if (V.master && (t.el || !t.pg) && t.el !== 'luce' && V.sel === id && !V.trs && !(V.drag && V.drag.id === id)) out.push(`<button class="vtelbtn" data-v="hid" style="left:${G.ox + (p.x + n / 2) * G.s}px;top:${G.oy + p.y * G.s - 6}px">${t.hid ? '👁 Rendi visibile' : '🙈 Rendi invisibile'}</button>`);
   }
   L.innerHTML = out.join('');
   drawAree(); drawDis();
+  if (ev.length) fxEventi(ev); drawInitBar(); drawHud();
 }
 function camApply(){ const w = $('#vtworld'); if (w) { w.style.transform = `translate(${V.cam.x}px,${V.cam.y}px) scale(${V.cam.z})`; w.style.setProperty('--iz', 1 / V.cam.z); } }
 function centra(){
@@ -959,7 +1186,8 @@ function bindStage(){
   st.addEventListener('wheel', e => { e.preventDefault(); const r = st.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top); }, {passive: false});
   st.addEventListener('pointerdown', e => {
     if (e.target.closest('.vtlr') && V.master && V.sel && V.sc.tok[V.sel]) { st.setPointerCapture(e.pointerId); P.set(e.pointerId, {x: e.clientX, y: e.clientY}); act = 'lrad'; V.lr = V.sel; return; }
-    if (e.target.closest('.vzoom, .vbanner, .vteff .ef, .vtnote, .vtelbtn, .vcico.cl, .vcpop, .vtadel, .vtx, .vtwdel')) return;
+    if (e.target.closest('.vzoom, .vbanner, .vteff .ef, .vtnote, .vtinitbar, .vthud, .vtelbtn, .vcico.cl, .vcpop, .vtadel, .vtx, .vtwdel')) return;
+    if (V.mira) { const tk0 = e.target.closest('.vtok'); if (tk0 && tk0.dataset.tok !== V.mira.id) { const m = V.mira; V.mira = null; $('#vtstage').classList.remove('mira'); V.hudH = ''; drawHud(); risolviAttacco(m, tk0.dataset.tok); return; } if (!tk0) { V.mira = null; $('#vtstage').classList.remove('mira'); V.hudH = ''; drawHud(); toast('Attacco annullato.'); } }
     if (e.button !== 2 && !V.drag && V.pthOn && V.pthOn.size) { V.pthOff = V.pthOff || new Set(); for (const k of V.pthOn) V.pthOff.add(k); V.pthOn.clear(); drawAree(); }
     if (V.cpop) { V.cpop = null; drawTok(); }
     if (P.size === 0 && d3hit(e.clientX, e.clientY)) { e.preventDefault(); return; }
@@ -1041,7 +1269,7 @@ function bindStage(){
     if (act === 'fog' && V.fogA) { V.sc.fog.r = fogStr(V.fogA); V.fogA = null; saveSc(); }
     clearTimeout(V.lpT); V.lpXY = null;
     if (act === 'lrad' && V.lr) { const t = V.sc.tok[V.lr]; V.lr = null; if (t) { saveSc(); drawSide(true); toast('Luce: ' + String(t.lb).replace('.', ',') + ' m intensa e ' + String(t.ld).replace('.', ',') + ' m fioca.'); } }
-    if (act === 'area' && V.adraw) { const a = V.adraw; V.adraw = null; const G = geo(); if (Math.hypot(a.x2 - a.x, a.y2 - a.y) >= G.s * 0.5) { a.id = rid('a'); a.t = Date.now(); if (!V.master) a.sc = V.sid; aggiungiMia('aree', a); } drawAree(); }
+    if (act === 'area' && V.adraw) { const a = V.adraw; V.adraw = null; const G = geo(); if (Math.hypot(a.x2 - a.x, a.y2 - a.y) >= G.s * 0.5) { a.id = rid('a'); a.t = Date.now(); if (V.aFx) { a.fx = V.aFx; a.c = FXC[V.aFx] || a.c; } if (!V.master) a.sc = V.sid; aggiungiMia('aree', a); } drawAree(); }
     if (act === 'draw' && V.ddraw) { const d = V.ddraw; V.ddraw = null; if (d.p.length >= 4) { d.t = Date.now(); d.w = Math.round(d.w * 10) / 10; if (!V.master) d.sc = V.sid; aggiungiMia('dis', d); } drawDis(); }
     act = null;
   };
@@ -1183,7 +1411,7 @@ function calcLuce(){
   if (!lightOn()) { V.LS = null; return null; }
   const S = segmenti(), modo = V.sc.luce.modo || 'buio';
   const viewers = osservatori().map(([id, t]) => { const [x, y] = tokCenter(id, t), v = tokVis(t); return {id, x, y, ...v, poly: visPoly(x, y, S)}; });
-  const lights = Object.entries(V.sc.tok || {}).map(([id, t]) => ({id, t, v: tokVis(t)})).filter(x => x.v.ld > 0 || x.v.lb > 0).map(x => { const [lx, ly] = tokCenter(x.id, x.t); return {x: lx, y: ly, rb: m2px(x.v.lb), rd: m2px(Math.max(x.v.lb, x.v.ld)), poly: visPoly(lx, ly, S)}; });
+  const lights = Object.entries(V.sc.tok || {}).map(([id, t]) => ({id, t, v: tokVis(t)})).filter(x => x.v.ld > 0 || x.v.lb > 0).map(x => { const [lx, ly] = tokCenter(x.id, x.t); return {x: lx, y: ly, rb: m2px(x.v.lb), rd: m2px(Math.max(x.v.lb, x.v.ld)), poly: visPoly(lx, ly, S), t: x.t}; });
   V.LS = {viewers, lights, modo}; return V.LS;
 }
 function puntoVisto(x, y){
@@ -1225,12 +1453,14 @@ function drawLuce(){
     for (const l of L.lights) {
       const kk = v.ll ? 2 : 1;
       x.save(); path(v.poly); x.clip(); path(l.poly); x.clip();
-      x.globalAlpha = v.dv ? 0.92 : 0.6; x.beginPath(); x.arc(l.x, l.y, l.rd * kk, 0, Math.PI * 2); x.fill();
-      if (l.rb) { x.globalAlpha = 1; x.beginPath(); x.arc(l.x, l.y, l.rb * kk, 0, Math.PI * 2); x.fill(); }
+      { const R = Math.max(1, l.rd * kk), rb = (l.rb || 0) * kk, aD = v.dv ? 0.92 : 0.6, g = x.createRadialGradient(l.x, l.y, 0, l.x, l.y, R), q = Math.min(.9, rb / R);
+        g.addColorStop(0, `rgba(0,0,0,${rb ? 1 : aD})`); if (rb) { g.addColorStop(Math.max(0, q * .88), 'rgba(0,0,0,1)'); g.addColorStop(Math.min(.95, q * 1.12 + .01), `rgba(0,0,0,${aD})`); }
+        g.addColorStop(Math.max(Math.min(.95, q * 1.12 + .02), .86), `rgba(0,0,0,${aD})`); g.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = 1; x.fillStyle = g; x.beginPath(); x.arc(l.x, l.y, R, 0, Math.PI * 2); x.fill(); }
       x.restore();
     }
     x.restore();
   }
+  glowStart();
 }
 function drawMuri(){
   const sv = $('#vtwalls'); if (!sv || !V.sc) return;
@@ -1474,7 +1704,9 @@ function tutteAree(){
 function drawAree(){
   const sv = $('#vtareas'); if (!sv || !V.sc) return;
   const A = tutteAree(), G = geo(), zz = 1 / (V.cam.z || 1); let h = ''; const colpiti = new Set();
+  V.fxDone = V.fxDone || new Set();
   for (const a of A) {
+    if (a.fx && a.id && !a.tmp && !V.fxDone.has(a.id)) { V.fxDone.add(a.id); if (a.t && Math.abs(Date.now() - a.t) < 20000) fxArea(a); }
     const g = areaGeo(a), c = a.c || '#e2604a', m = String(Math.round(px2m(g.L) * 10) / 10).replace('.', ',');
     h += g.c ? `<circle cx="${a.x}" cy="${a.y}" r="${g.L}" fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width="${2.5 * zz}"/>` : `<polygon points="${g.pts.map(q => q.join(',')).join(' ')}" fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width="${2.5 * zz}" stroke-linejoin="round"/>`;
     h += `<circle cx="${a.x}" cy="${a.y}" r="${4 * zz}" fill="${c}"/>`;
@@ -1525,7 +1757,7 @@ function drawSub(){
   const b = $('#vtsub'); if (!b) return;
   if (V.tool === 'aree') {
     b.hidden = false; const f = V.aShape || 'cerchio';
-    b.innerHTML = FORME.map(([k, n]) => `<button class="vbtn sm ${f === k ? 'on' : ''}" data-v="ashape" data-f="${k}" aria-pressed="${f === k}">${n}</button>`).join('') + `<span class="sep"></span><button class="vbtn sm" data-v="aclr">🧹 Togli le mie aree</button>${V.master ? '<button class="vbtn sm" data-v="aclrall" style="color:var(--bad)">Togli tutte le aree</button>' : ''}<span class="muted" style="font-size:12px">Trascina dal punto di origine: la misura va a passi di 1,5 m.</span>`;
+    b.innerHTML = FORME.map(([k, n]) => `<button class="vbtn sm ${f === k ? 'on' : ''}" data-v="ashape" data-f="${k}" aria-pressed="${f === k}">${n}</button>`).join('') + `<span class="sep"></span><label class="muted" for="vafx" style="font-size:12px;margin:0">Effetto</label><select id="vafx" data-v="afx" style="width:auto;min-height:34px">${FXA.map(([k, n]) => `<option value="${k}"${(V.aFx || '') === k ? ' selected' : ''}>${n}</option>`).join('')}</select><span class="sep"></span><button class="vbtn sm" data-v="aclr">🧹 Togli le mie aree</button>${V.master ? '<button class="vbtn sm" data-v="aclrall" style="color:var(--bad)">Togli tutte le aree</button>' : ''}<span class="muted" style="font-size:12px">Trascina dal punto di origine: la misura va a passi di 1,5 m.</span>`;
   } else if (V.tool === 'disegno') {
     b.hidden = false; const c = V.dCol || COLDIS[0], w = V.dW || 4;
     b.innerHTML = COLDIS.map(x => `<button class="vbtn vcol ${!V.gomma && c === x ? 'on' : ''}" data-v="dcol" data-c="${x}" style="background:${x}" aria-label="Colore ${x}" aria-pressed="${!V.gomma && c === x}"></button>`).join('') + `<span class="sep"></span>${[[2, 'Sottile'], [4, 'Medio'], [8, 'Spesso']].map(([k, n]) => `<button class="vbtn sm ${w === k ? 'on' : ''}" data-v="dw" data-w="${k}">${n}</button>`).join('')}<span class="sep"></span><button class="vbtn sm ${V.gomma ? 'on' : ''}" data-v="dgomma" aria-pressed="${!!V.gomma}">🩹 Gomma</button><button class="vbtn sm" data-v="dclr">🧹 Cancella i miei</button>${V.master ? '<button class="vbtn sm" data-v="dclrall" style="color:var(--bad)">Cancella tutti</button>' : ''}`;
@@ -1664,6 +1896,8 @@ function paneScena(){
     <div class="vrow"><button class="vbtn sm" data-v="newsc">＋ Nuova scena</button>${V.sid !== V.main.scene ? '<button class="vbtn sm pri" data-v="mostra">Mostra ai giocatori</button>' : ''}</div>`;
   if (!sc) return h;
   h += `<label for="vscn">Nome della scena</label><div class="vrow"><input id="vscn" value="${esc(scIdx() ? scIdx().nome : '')}"><button class="vbtn sm" data-v="rensc">Rinomina</button></div>
+    <label for="vscap">Titolo del capitolo (compare quando mostri la scena)</label><div class="vrow"><input id="vscap" maxlength="60" placeholder="Es. Capitolo II" value="${esc(scIdx() && scIdx().cap || '')}"><button class="vbtn sm" data-v="capsave">Salva</button></div>
+    <label for="vscmus">Musica della scena (parte da sola quando la mostri)</label><select id="vscmus" data-v="scmus"><option value="">— nessuna —</option>${((V.aud && V.aud.lista) || []).filter(x => (x.canale || 'musica') === 'musica').map(x => `<option value="${esc(x.id)}"${V.sc && V.sc.musica === x.id ? ' selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>
     <button class="vbtn sm" data-v="delsc" data-id="${esc(V.sid)}" style="margin-top:8px;color:var(--bad)">${V.delSc === V.sid ? 'Conferma: elimina la scena' : '🗑 Elimina questa scena'}</button>
     <h3>Mappa</h3>
     <label class="vdrop" style="display:block;cursor:pointer;color:var(--ink)">🖼 ${sc.map && sc.map.img ? 'Cambia l\'immagine della mappa' : 'Carica l\'immagine della mappa'}<input type="file" accept="image/*" data-up="map" class="vsr"><span class="muted" style="display:block;font-size:13px">JPG, PNG o WebP: la riduco da sola per il salvataggio.</span></label>
@@ -1960,6 +2194,13 @@ document.addEventListener('click', async e => {
   if (v === 'avvnew' && V.master) { V.avvEdS = 'nuova'; V.avvDelS = null; drawAvvList(); return; }
   if (v === 'avvann') { V.avvEdS = null; drawAvvList(); return; }
   if (v === 'avvdel' && V.master) { const id = b.dataset.id; if (V.avvDelS !== id) { V.avvDelS = id; drawAvvList(); return; } V.avvDelS = null; V.avvL = V.avvL.filter(x => x.id !== id); drawAvvList(); await salvaAvvList(); toast('Avventura eliminata'); return; }
+  if (v === 'hatk') { const id = b.dataset.id, i = Number(b.dataset.i); if (V.mira && V.mira.id === id && V.mira.i === i) { V.mira = null; $('#vtstage').classList.remove('mira'); } else { V.mira = {id, i}; $('#vtstage').classList.add('mira'); toast('🎯 Tocca il bersaglio sulla mappa (Esc per annullare).'); } V.hudH = ''; drawHud(); return; }
+  if (v === 'miraann') { V.mira = null; $('#vtstage').classList.remove('mira'); V.hudH = ''; drawHud(); return; }
+  if (v === 'hudsel') { V.hudSel = b.dataset.id; if (!V.master) V.sel = b.dataset.id; V.hudH = ''; drawHud(); drawTok(); return; }
+  if (v === 'hudmin') { V.hudMin = !V.hudMin; V.hudH = ''; drawHud(); return; }
+  if (v === 'dstira') { dsTira(b.dataset.id); return; }
+  if (v === 'ibar') { const id = b.dataset.tok, tk = V.sc && V.sc.tok[id]; if (tk && !(tk.hid && !V.master)) { V.sel = id; centraSu(id); drawTok(); drawSide(); } return; }
+  if (v === 'capsave' && V.master) { const x = scIdx(); if (!x) return; x.cap = (($('#vscap') || {}).value || '').trim().slice(0, 60); await saveMain(); toast('Titolo del capitolo salvato.'); return; }
   if (v === 'invita') { invita(); return; }
   if (v === 'effnew') { effDialog(); return; }
   if (v === 'dispapri') { V.dispEd = null; dispDialog(); return; }
@@ -2063,7 +2304,7 @@ document.addEventListener('click', async e => {
   if (v === 'hp' && t) { const n = hpIn; if (!n) { toast('Scrivi prima quanti punti.'); return; } const hp = tokHp(t); if (!hp) return; return setHp(V.sel, Math.min(hp.max || Infinity, hp.cur + Number(b.dataset.k) * Math.abs(n))); }
   if (!V.master) return;
   // --- solo Master
-  if (v === 'mostra') { V.main.scene = V.sid; V.view = V.sid; drawTit(); drawSide(); await saveMain(); toast('I giocatori ora vedono questa scena.'); return; }
+  if (v === 'mostra') { V.main.scene = V.sid; V.view = V.sid; drawTit(); drawSide(); await saveMain(); if (sc && sc.musica && audTraccia(sc.musica)) audPlay(sc.musica); toast('I giocatori ora vedono questa scena.'); return; }
   if (v === 'apri') { V.view = b.dataset.id; scegliScena(); drawTit(); drawSide(); return; }
   if (v === 'newsc') { const id = rid('s'), nome = 'Scena ' + ((V.main.scenes || []).length + 1); try { await V.db.doc('vttsc/' + V.K + '_' + id).set(nuovaScena(nome)); } catch (er) { toast(errMsg(er)); return; } V.main.scenes = [...(V.main.scenes || []), {id, nome}]; V.view = id; await saveMain(); scegliScena(); V.tab = 'scena'; drawSide(); return; }
   if (v === 'rensc') { const n = ($('#vscn').value || '').trim(); const x = scIdx(); if (!n || !x) return; x.nome = n; sc.nome = n; await saveMain(); saveSc(); drawTit(); toast('Scena rinominata.'); return; }
@@ -2106,7 +2347,7 @@ document.addEventListener('click', async e => {
     return;
   }
   if (v === 'addcus') { const n = ($('#vcn').value || '').trim() || 'Token', hp = Number($('#vcp').value) || 0; await aggiungiTok({n, size: 1, hpMax: hp || undefined, hp: hp || undefined, col: '#5f9fe0'}, 1); return; }
-  if (v === 'next') { const I = V.main.init; if (!I || !I.list.length) return; await effAdotta(); let nr = false; I.cur = (I.cur || 0) + 1; if (I.cur >= I.list.length) { I.cur = 0; I.round = (I.round || 1) + 1; nr = true; } const fin = effTick(nr); await saveMain(); drawEff(); if (fin.length) setTimeout(() => toast('✨ Terminato: ' + fin.join(', ')), 1600); drawSide(); drawTok(); const x = I.list[I.cur]; toast(`Tocca a ${x ? x.n : ''}`); return; }
+  if (v === 'next') { const I = V.main.init; if (!I || !I.list.length) return; await effAdotta(); let nr = false; I.cur = (I.cur || 0) + 1; if (I.cur >= I.list.length) { I.cur = 0; I.round = (I.round || 1) + 1; nr = true; } const fin = effTick(nr); await saveMain(); drawEff(); if (fin.length) setTimeout(() => toast('✨ Terminato: ' + fin.join(', ')), 1600); drawSide(); drawTok(); const x = I.list[I.cur]; void x; return; }
   if (v === 'irm') { V.main.init.list.splice(Number(b.dataset.i), 1); V.main.init.cur = Math.min(V.main.init.cur || 0, Math.max(0, V.main.init.list.length - 1)); await saveMain(); drawSide(); drawTok(); return; }
   if (v === 'iall') { const I = V.main.init || (V.main.init = {list: [], cur: 0, round: 1}); for (const [id, x] of Object.entries(sc.tok)) if (!I.list.some(y => y.tok === id)) I.list.push({tok: id, n: tokNome(x), v: '', ini: x.ini || ''}); await saveMain(); drawSide(); return; }
   if (v === 'iroll') { const I = V.main.init; if (!I) return; for (const x of I.list) { const tk = sc.tok[x.tok]; if (tk && !tk.pg && (x.v === '' || x.v == null)) { const mm = String(x.ini || tk.ini || '+0').match(/^[+-]?\d+/), mod = mm ? (/^[+-]/.test(mm[0]) ? mm[0] : '+' + mm[0]) : ''; const r = tira('1d20' + mod); if (r) x.v = r.tot; } } ordinaInit(); await saveMain(); drawSide(); return; }
@@ -2140,6 +2381,7 @@ document.addEventListener('change', async e => {
     if (k === 'cols' || k === 'rows') { sc[k] = Math.max(1, Math.min(200, Number(v) || 1)); } else sc.grid[k] = v; saveSc(); drawWorld(); return; }
   if (el.dataset.v === 'fogauto' && sc && sc.fog) { sc.fog.auto = el.checked; V.fogKey = ''; saveSc(); drawFog(); drawTok(); drawSide(); return; }
   if (el.dataset.v === 'fogon' && sc) { sc.fog = sc.fog || {on: false, r: ''}; sc.fog.on = el.checked; if (el.checked) { sc.luce = {...(sc.luce || {}), on: true, modo: 'buio'}; V.fogKey = ''; toast('Nebbia attiva: la luce della scena passa a Buio (dungeon).'); } saveSc(); drawWorld(); drawFog(); drawTok(); drawSide(); return; }
+  if (el.dataset.v === 'scmus' && sc) { sc.musica = el.value; saveSc(); toast(el.value ? 'La musica partirà quando mostri questa scena.' : 'Nessuna musica per questa scena.'); return; }
   if (el.dataset.v === 'meteo' && sc) { sc.meteo = el.value; saveSc(); meteoStart(); drawSide(true); return; }
   if (el.dataset.v === 'meteosu' && sc) { sc.meteoSuono = el.checked; saveSc(); meteoAudio(); drawSide(true); return; }
   if (el.dataset.v === 'snap' && sc) { sc.snap = el.checked; saveSc(); return; }
@@ -2149,6 +2391,7 @@ document.addEventListener('change', async e => {
 document.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.g === 'op' && V.sc) { V.sc.grid.op = Number(el.value); drawWorld(); } });
 document.addEventListener('keydown', e => {
   if (!$('#vroot') || (e.target.closest && e.target.closest('input,select,textarea,[contenteditable]'))) return;
+  if (e.key === 'Escape' && V.mira) { V.mira = null; $('#vtstage').classList.remove('mira'); V.hudH = ''; drawHud(); toast('Attacco annullato.'); return; }
   if (e.key === 'Escape' && V.msel && V.msel.length) { V.msel = []; drawTok(); drawMbar(); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && V.master && V.msel && V.msel.length > 1 && V.sc && !V.drag && !V.gdrag) { e.preventDefault(); eliminaGruppo(); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && V.master && V.sel && V.sc && V.sc.tok[V.sel] && !V.drag) { e.preventDefault(); eliminaTok(V.sel); }
