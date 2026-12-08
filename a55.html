@@ -496,14 +496,14 @@ function saveDraft(){ try { localStorage.setItem(KEY+'-bozza', JSON.stringify(S.
 
 // ---------- viste
 function render(){
-  for (const a of document.querySelectorAll('#nav a')) a.classList.toggle('on', a.dataset.v===(S.view==='mostro'||S.view==='immagini'||S.view==='mxnew'?'bestiario':S.view==='incantesimo'?'spellbook':S.view==='pgscheda'?'pg':S.view));
+  for (const a of document.querySelectorAll('#nav a')) a.classList.toggle('on', a.dataset.v===(S.view==='mostro'||S.view==='immagini'||S.view==='mxnew'?'bestiario':S.view==='incantesimo'||S.view==='carte'?'spellbook':S.view==='pgscheda'?'pg':S.view));
   $('#pl').innerHTML = `Livello del gruppo <b>${partyLevel()}</b> · ${S.eroi.length} eroi`;
   document.body.classList.toggle('ed', ED());
   $('#mbtn').textContent = S.master ? '← Menu · Master' : '← Menu';
   $('#mbtn').classList.toggle('on', S.master);
   const keep = {}, act = document.activeElement && document.activeElement.id;
   for (const el of document.querySelectorAll('#work input[id]:not([type=file]), #work textarea[id]')) { if (el.dataset.h !== undefined && el.id !== act) continue; keep[el.id] = [el.value, el.selectionStart]; }
-  $('#work').innerHTML = S.view==='generatore' ? genView() : S.view==='bestiario' ? bestView() : S.view==='incontri' ? savedView() : S.view==='mostro' ? monsterView() : S.view==='immagini' ? bulkView() : S.view==='spellbook' ? spellView() : S.view==='incantesimo' ? spellPage() : S.view==='classi' ? cqClassi() : S.view==='prestigio' ? cqPrestigio() : S.view==='epici' ? cqEpici() : S.view==='mxnew' ? (ED() ? mxForm(null) : bestView()) : S.view==='pg' ? pgListView() : S.view==='pgscheda' ? pgSheetView() : groupView();
+  $('#work').innerHTML = S.view==='generatore' ? genView() : S.view==='bestiario' ? bestView() : S.view==='incontri' ? savedView() : S.view==='mostro' ? monsterView() : S.view==='immagini' ? bulkView() : S.view==='spellbook' ? spellView() : S.view==='carte' ? carteView() : S.view==='incantesimo' ? spellPage() : S.view==='classi' ? cqClassi() : S.view==='prestigio' ? cqPrestigio() : S.view==='epici' ? cqEpici() : S.view==='mxnew' ? (ED() ? mxForm(null) : bestView()) : S.view==='pg' ? pgListView() : S.view==='pgscheda' ? pgSheetView() : groupView();
   for (const [id,[v,p]] of Object.entries(keep)) { const el = document.getElementById(id); if (el && el.type!=='number') { el.value = v; } }
   if (act) { const el = document.getElementById(act); if (el) { el.focus(); try { if (keep[act]) el.setSelectionRange(keep[act][1], keep[act][1]); } catch(_){} } }
   $('#side').innerHTML = sideView();
@@ -757,7 +757,7 @@ function spellView(){
   if (!SP) return `<div class="card"><h2>Spellbook</h2><p class="empty">Apro il libro degli incantesimi…</p></div>`;
   const list = spFilter();
   const sel = (id, k, opts, all) => `<select id="${id}" data-b="${k}"><option value="">${all}</option>${opts.map(([v,l])=>`<option value="${v}" ${String(S[k]??'')===String(v)?'selected':''}>${l}</option>`).join('')}</select>`;
-  return `<div class="card"><h2>Spellbook</h2><p class="muted">${SP.filter(x=>!x.fonte).length} incantesimi ${ED5==='5' ? "dell'SRD 5.1 (regole 2014), tradotti in italiano" : "dell'SRD 5.2.1 (regole 2024), in italiano"}${SP.some(x=>x.fonte&&!x.cust) ? `, più ${SP.filter(x=>x.fonte&&!x.cust).length} da altri manuali: Manuale del Giocatore, Xanathar, Tasha, Fizban, Wildemount, Acquisitions Incorporated e Strixhaven (statistiche e riassunto)` : ''}. Cerca per nome o filtra, poi tocca un incantesimo per la scheda completa.</p>
+  return `<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Spellbook</h2><a class="btnl" href="#carte">🃏 Crea set incantesimi</a></div><p class="muted">${SP.filter(x=>!x.fonte).length} incantesimi ${ED5==='5' ? "dell'SRD 5.1 (regole 2014), tradotti in italiano" : "dell'SRD 5.2.1 (regole 2024), in italiano"}${SP.some(x=>x.fonte&&!x.cust) ? `, più ${SP.filter(x=>x.fonte&&!x.cust).length} da altri manuali: Manuale del Giocatore, Xanathar, Tasha, Fizban, Wildemount, Acquisitions Incorporated e Strixhaven (statistiche e riassunto)` : ''}. Cerca per nome o filtra, poi tocca un incantesimo per la scheda completa.</p>
   <div class="grid4 sp6"><div style="grid-column:span 2"><label for="sp-q">Cerca</label><input id="sp-q" data-b="spQ" value="${esc(S.spQ||'')}" placeholder="${ED5==='5'?'Nome italiano o inglese':'Per esempio: palla di fuoco'}"></div>
   <div><label for="sp-lv">Livello</label>${sel('sp-lv','spLv',[[0,'Trucchetti'],...[1,2,3,4,5,6,7,8,9].map(n=>[n,n+'º livello'])],'Tutti')}</div>
   <div><label for="sp-cl">Classe</label>${sel('sp-cl','spCl',CLASSI.map(c=>[c,c]),'Tutte')}</div>
@@ -1965,6 +1965,87 @@ if (!document.getElementById('cqbg-css')) document.head.insertAdjacentHTML('befo
 .cqbg::before{content:"";position:absolute;left:0;right:0;top:0;aspect-ratio:1/1;background:linear-gradient(to bottom,rgba(0,0,0,0) 0,rgba(0,0,0,0) 50%,var(--card,#fbf8f2) 92%);pointer-events:none}
 .cqbgin{position:relative;padding:62% 14px 14px}.cqbgin>table.sb:first-child{background:color-mix(in srgb,var(--card,#fbf8f2) 92%,transparent);border-radius:10px}
 <\/style>`);
+// ---------- Carte incantesimo: scegli un set e stampalo come carte da gioco (63 × 88 mm)
+const CS_COL = {abiurazione: '#4f86c6', ammaliamento: '#c65b9a', divinazione: '#9fb3c8', evocazione: '#d9a441', illusione: '#8a6fd0', invocazione: '#d9573b', necromanzia: '#5f8f5a', trasmutazione: '#3fa69a', universale: '#a89a80'};
+const CS = {cl: '', sc: '', lv: [], q: '', no: [], gen: false};
+const cs35 = () => typeof SP35D !== 'undefined' && typeof SP === 'undefined';
+function csDB(){
+  if (cs35()) return SP35D.map(x => ({nome: x.i, lv: null, lvs: x.l, lvTxt: x.lv, scuola: (x.s || '').toLowerCase(), scuolaTxt: x.s, classi: x.l.map(l => l[0]), info: [['Tempo', x.t], ['Raggio', x.r], ['Componenti', x.c], ['Durata', x.d], ['Tiro salvezza', x.ts], ['Resist. incantesimi', x.ri], ...(x.b || [])].filter(q => q[1]), desc: x.x || [], fonte: x.m ? (typeof SPMAN !== 'undefined' && SPMAN[spMan(x)]) || 'Altro manuale' : ''}));
+  if (typeof SP === 'undefined' || !SP) return null;
+  return SP.map(x => ({nome: x.nome, lv: x.lv, lvTxt: x.lv === 0 ? 'Trucchetto' : x.lv + 'º livello', scuola: (x.scuola || '').toLowerCase(), scuolaTxt: x.scuola, classi: x.classi || [], info: [['Tempo', x.tempo + (x.rit ? ' (rituale)' : '')], ['Gittata', x.gittata], ['Componenti', x.comp], ['Durata', x.durata]].filter(q => q[1]), desc: x.desc || [], fonte: x.fonte || ''}));
+}
+const csLvDi = (x, cl) => x.lv != null ? x.lv : (cl ? ((x.lvs.find(l => l[0] === cl) || [])[1]) : Math.min(...x.lvs.map(l => l[1])));
+const csNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function csFiltro(DB){
+  const q = csNorm(CS.q.trim());
+  return DB.filter(x => (!CS.cl || x.classi.includes(CS.cl)) && (!CS.sc || x.scuola.startsWith(CS.sc)) && (!CS.lv.length || CS.lv.includes(csLvDi(x, CS.cl))) && (!q || csNorm(x.nome).includes(q)))
+    .sort((a, b) => (csLvDi(a, CS.cl) ?? 0) - (csLvDi(b, CS.cl) ?? 0) || a.nome.localeCompare(b.nome, 'it'));
+}
+function carteView(){
+  if (!cs35() && typeof loadSP === 'function') loadSP();
+  const DB = csDB(); if (!DB) return `<div class="card"><h2>🃏 Crea set incantesimi</h2><p class="empty">Apro il libro degli incantesimi…</p></div>`;
+  const L = csFiltro(DB), sel = L.filter(x => !CS.no.includes(x.nome));
+  const classi = cs35() ? [...new Set(DB.flatMap(x => x.classi))].sort((a, b) => (SPCL.indexOf(a) + 99 * (SPCL.indexOf(a) < 0)) - (SPCL.indexOf(b) + 99 * (SPCL.indexOf(b) < 0)) || a.localeCompare(b)) : [...new Set(DB.flatMap(x => x.classi))].sort();
+  const nomeCl = c => cs35() && typeof SPCLN !== 'undefined' && SPCLN[c] ? SPCLN[c] : c, scuole = [...new Set(DB.map(x => x.scuola.split(' ')[0]))].filter(Boolean).sort();
+  if (CS.gen) return carteOut(sel);
+  return `<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">🃏 Crea set incantesimi</h2><a class="btnl" href="#${cs35() ? 'incantesimi' : 'spellbook'}">← Incantesimi</a></div>
+    <p class="muted">Scegli gli incantesimi per classe, scuola e livello, togli quelli che non ti servono e genera le carte: le consulti qui e le stampi o le salvi in PDF, nove per foglio A4.</p>
+    <div class="grid4" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+      <div><label for="cs-q">Cerca</label><input id="cs-q" data-cs="q" value="${esc(CS.q)}" placeholder="Nome dell'incantesimo"></div>
+      <div><label for="cs-cl">Classe${cs35() ? ' o dominio' : ''}</label><select id="cs-cl" data-cs="cl"><option value="">Tutte</option>${classi.map(c => `<option value="${esc(c)}" ${CS.cl === c ? 'selected' : ''}>${esc(nomeCl(c))}</option>`).join('')}</select></div>
+      <div><label for="cs-sc">Scuola</label><select id="cs-sc" data-cs="sc"><option value="">Tutte</option>${scuole.map(c => `<option value="${esc(c)}" ${CS.sc === c ? 'selected' : ''}>${esc(c[0].toUpperCase() + c.slice(1))}</option>`).join('')}</select></div></div>
+    <fieldset style="border:0;padding:0;margin:10px 0 0"><legend style="font-size:14px;margin-bottom:4px">Livello${CS.cl && cs35() ? ' (per la classe scelta)' : ''}</legend><div class="row" style="gap:6px;flex-wrap:wrap">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(l => `<label class="cslv"><input type="checkbox" data-cslv="${l}" ${CS.lv.includes(l) ? 'checked' : ''}> ${l === 0 ? (cs35() ? '0' : 'Trucchetti') : l + 'º'}</label>`).join('')}</div></fieldset>
+    <div class="row" style="justify-content:space-between;align-items:center;margin-top:12px;gap:8px;flex-wrap:wrap"><b>${sel.length} incantesimi scelti${L.length !== sel.length ? ` su ${L.length}` : ''}</b>
+      <span class="row" style="gap:6px"><button type="button" class="sm" data-csa="tutti">Seleziona tutti</button><button type="button" class="sm" data-csa="nessuno">Nessuno</button></span></div>
+    <div class="cslist">${L.slice(0, 400).map(x => `<label class="csit"><input type="checkbox" data-csn="${esc(x.nome)}" ${CS.no.includes(x.nome) ? '' : 'checked'}><span style="--cc:${CS_COL[x.scuola.split(' ')[0]] || '#a89a80'}">${esc(x.nome)}</span><small>${esc(csLvDi(x, CS.cl) === 0 && !cs35() ? 'trucchetto' : (csLvDi(x, CS.cl) ?? '') + 'º')} · ${esc(x.scuola.split(' ')[0])}</small></label>`).join('')}${L.length > 400 ? `<p class="muted">Ne mostro 400 su ${L.length}: restringi con i filtri.</p>` : ''}</div>
+    <div class="row" style="margin-top:14px"><button type="button" class="pri" data-csa="genera" ${sel.length ? '' : 'disabled'}>🃏 Genera carte incantesimo (${Math.min(sel.length, 400)})</button></div></div>`;
+}
+function carteOut(sel){
+  sel = sel.slice(0, 400);
+  const card = x => { const c = CS_COL[x.scuola.split(' ')[0]] || '#a89a80', lv = csLvDi(x, CS.cl), lvTxt = cs35() ? (CS.cl ? (typeof SPCLN !== 'undefined' && SPCLN[CS.cl] || CS.cl) + ' ' + lv : x.lvTxt) : x.lvTxt;
+    return `<article class="scard" style="--cc:${c}"><div class="shd"><h3>${esc(x.nome)}</h3><span class="slv">${esc(String(lv ?? ''))}</span></div>
+      <div class="ssub">${esc(lvTxt)} · ${esc(x.scuolaTxt || '')}</div>
+      <dl>${x.info.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      <div class="stxt">${x.desc.map(p => `<p>${esc(String(p).replace(/\*/g, ''))}</p>`).join('')}</div>
+      <div class="sft">${esc(x.classi.map(q => cs35() && typeof SPCLN !== 'undefined' && SPCLN[q] ? SPCLN[q] : q).join(', '))}${x.fonte ? ' · ' + esc(x.fonte) : ''}</div></article>`; };
+  setTimeout(csAdatta, 30);
+  return `<div class="card csbar noprint"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">🃏 ${sel.length} carte incantesimo</h2>
+    <span class="row" style="gap:6px;flex-wrap:wrap"><button type="button" data-csa="indietro">← Cambia il set</button><button type="button" class="pri" data-csa="stampa">🖨️ Stampa o salva in PDF</button></span></div>
+    <p class="muted" style="margin:6px 0 0">Formato carta da gioco 63 × 88 mm, nove per foglio A4. Per il PDF scegli «Salva come PDF» nella finestra di stampa. I testi lunghi sono rimpiccioliti; se non entrano, la carta lo segnala.</p></div>
+    <div id="carte-out" class="carte">${sel.map(card).join('')}</div>`;
+}
+// rimpicciolisce il testo finché la carta non è piena; se ancora non basta, lo segnala
+function csAdatta(){
+  document.querySelectorAll('#carte-out .scard').forEach(c => { const t = c.querySelector('.stxt'); let fs = 7.6; t.style.fontSize = fs + 'pt'; c.classList.remove('lunga');
+    while (t.scrollHeight > t.clientHeight + 1 && fs > 5.2) { fs -= .3; t.style.fontSize = fs + 'pt'; c.querySelectorAll('dl').forEach(d => d.style.fontSize = Math.max(5.6, fs - .9) + 'pt'); }
+    if (t.scrollHeight > t.clientHeight + 1) c.classList.add('lunga'); });
+}
+document.addEventListener('input', e => { const t = e.target; if (t.dataset && t.dataset.cs === 'q') { CS.q = t.value; render(); const i = document.getElementById('cs-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } });
+document.addEventListener('change', e => { const t = e.target; if (!t.dataset) return;
+  if (t.dataset.cs && t.dataset.cs !== 'q') { CS[t.dataset.cs] = t.value; render(); }
+  else if (t.dataset.cslv != null) { const l = Number(t.dataset.cslv); CS.lv = t.checked ? [...CS.lv, l] : CS.lv.filter(x => x !== l); render(); }
+  else if (t.dataset.csn != null) { const n = t.dataset.csn; CS.no = t.checked ? CS.no.filter(x => x !== n) : [...CS.no, n]; render(); } });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-csa]'); if (!b) return; const a = b.dataset.csa, DB = csDB(); if (!DB) return;
+  if (a === 'tutti') { const L = csFiltro(DB).map(x => x.nome); CS.no = CS.no.filter(n => !L.includes(n)); render(); }
+  else if (a === 'nessuno') { CS.no = [...new Set([...CS.no, ...csFiltro(DB).map(x => x.nome)])]; render(); }
+  else if (a === 'genera') { CS.gen = true; render(); window.scrollTo(0, 0); }
+  else if (a === 'indietro') { CS.gen = false; render(); }
+  else if (a === 'stampa') { csAdatta(); setTimeout(() => window.print(), 60); } });
+if (!document.getElementById('cs-css')) document.head.insertAdjacentHTML('beforeend', `<style id="cs-css">
+.cslv{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border:1px solid var(--line);border-radius:20px;font-size:14px;cursor:pointer}.cslv input{width:auto;min-height:0}
+.cslist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 12px;margin-top:8px;max-height:46vh;overflow:auto;padding:6px;border:1px solid var(--line);border-radius:10px}
+.csit{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;min-width:0}.csit input{width:auto;min-height:0;flex:0 0 auto}.csit span{border-left:4px solid var(--cc);padding-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}.csit small{color:var(--soft);font-size:12px;white-space:nowrap}
+.carte{display:flex;flex-wrap:wrap;gap:3mm;justify-content:center;padding:6px 0 30px}
+.scard{width:63mm;height:88mm;box-sizing:border-box;background:#fbf6ea;color:#2a2116;border:2.2mm solid var(--cc);border-radius:3.2mm;padding:2.2mm 2.4mm 1.8mm;display:flex;flex-direction:column;overflow:hidden;position:relative;font-family:Georgia,serif;box-shadow:0 4px 14px rgba(0,0,0,.35);break-inside:avoid;page-break-inside:avoid}
+.scard .shd{display:flex;align-items:flex-start;gap:2mm;border-bottom:.35mm solid var(--cc);padding-bottom:1mm}.scard h3{margin:0;font-size:10.5pt;line-height:1.1;flex:1;color:#1d150d;font-family:Georgia,serif!important}
+.scard .slv{flex:0 0 auto;min-width:6mm;height:6mm;border-radius:50%;background:var(--cc);color:#fff;font:700 8pt/6mm Georgia,serif;text-align:center}
+.scard .ssub{font-size:6.6pt;font-style:italic;color:#5a4a36;margin:.6mm 0 .8mm}
+.scard dl{margin:0 0 1mm;display:grid;grid-template-columns:1fr 1fr;gap:.4mm 1.6mm;font-size:6.4pt;line-height:1.15}.scard dl div{min-width:0}.scard dt{font-weight:700;color:var(--cc);filter:brightness(.7);font-size:.9em;text-transform:uppercase;letter-spacing:.02em}.scard dd{margin:0}
+.scard .stxt{flex:1;font-size:7.6pt;line-height:1.22;overflow:hidden;text-align:justify;hyphens:auto}.scard .stxt p{margin:0 0 .9mm}
+.scard .sft{font-size:5.6pt;color:#6b5a44;border-top:.25mm solid #d8ccb4;padding-top:.6mm;margin-top:.6mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scard.lunga::after{content:"… continua sul manuale";position:absolute;right:2mm;bottom:5.2mm;background:#fbf6ea;font-size:5.6pt;font-style:italic;color:#9a3b1f;padding:0 1mm}
+@media print{@page{size:A4;margin:8mm}html,body{background:#fff!important}body *{visibility:hidden!important}#carte-out,#carte-out *{visibility:visible!important}#carte-out{position:absolute;left:0;top:0;width:100%;padding:0;gap:2mm}.scard{box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>`);
 
 function savedView(){
   const ents = Object.entries(S.saved).sort((a,b)=>(b[1].creato||0)-(a[1].creato||0));
@@ -2125,12 +2206,12 @@ document.addEventListener('change', e => {
 });
 function route(){
   const h = location.hash.slice(1), m = /^m-(\d+)$/.exec(h), sm = /^s-(\d+)$/.exec(h), pm = /^pg-(.+)$/.exec(h);
-  document.body.classList.toggle('wide', h === 'classi' || h === 'prestigio' || h === 'epici' || h === 'spellbook' || !!sm || h === 'pg' || !!pm);
+  document.body.classList.toggle('wide', h === 'classi' || h === 'prestigio' || h === 'epici' || h === 'spellbook' || h === 'carte' || !!sm || h === 'pg' || !!pm);
   if (h === 'nuovo-mostro') { S.view = 'mxnew'; S.edsch = null; render(); window.scrollTo(0,0); return; }
   if (pm) { S.view = 'pgscheda'; S.pgId = decodeURIComponent(pm[1]); render(); window.scrollTo(0,0); return; }
   if (sm) { S.view = 'incantesimo'; S.sid = Number(sm[1]); render(); window.scrollTo(0,0); return; }
   if (m && B[Number(m[1])]) { S.view = 'mostro'; S.mid = Number(m[1]); loadImg(S.mid); render(); window.scrollTo(0,0); return; }
-  S.view = ['gruppo','generatore','bestiario','incontri','immagini','spellbook','pg','classi','prestigio','epici'].includes(h) ? h : 'gruppo'; render();
+  S.view = ['gruppo','generatore','bestiario','incontri','immagini','spellbook','pg','classi','prestigio','epici','carte'].includes(h) ? h : 'gruppo'; render();
 }
 window.addEventListener('hashchange', route);
 async function sha(s){ const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2,'0')).join(''); }
