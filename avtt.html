@@ -582,7 +582,7 @@ function meteoAudio(){
   if (AM.ctx && AM.out) { if (AM.nodes.length && v > 0 && AM.ctx.state === 'suspended') { AM.need = true; AM.ctx.resume().then(() => { AM.need = AM.ctx.state !== 'running'; audNeed(); }).catch(() => {}); } AM.out.gain.setTargetAtTime(AM.nodes.length ? v * 1.4 : 0, AM.ctx.currentTime, .6); }
   audNeed();
 }
-function meteoSblocca(){ if (AM.ctx && AM.ctx.state === 'suspended') AM.ctx.resume().catch(() => {}); if (AM.el) AM.el.play().catch(() => {}); AM.need = false; }
+function meteoSblocca(){ if (!AM.ctx && AM.sfxNeed) meteoCtx(); if (AM.ctx && AM.ctx.state === 'suspended') AM.ctx.resume().catch(() => {}); if (AM.el) AM.el.play().catch(() => {}); AM.need = false; AM.sfxNeed = false; audNeed(); }
 function meteoStart(){
   const cv = $('#vtmeteo'); const k = (V.sc && V.sc.meteo) || '';
   meteoAudio();
@@ -620,6 +620,33 @@ function meteoStart(){
   M.raf = requestAnimationFrame(passo);
 }
 document.addEventListener('change', e => { if (e.target && e.target.id === 'vafx') V.aFx = e.target.value; });
+// ---------- Suoni degli incantesimi e del combattimento (generati qui, canale «Effetti»)
+function sfxVol(){ try { return audVolOf('effetti') / 100; } catch (_) { return .8; } }
+function sfx(tipo){
+  const v = sfxVol(); if (!v) return; const ctx = meteoCtx(); if (!ctx) return;
+  if (ctx.state === 'suspended') { ctx.resume().catch(() => {}); if (ctx.state === 'suspended') { AM.sfxNeed = true; audNeed(); return; } }
+  if (!AM.sfxOut) { AM.sfxOut = ctx.createGain(); AM.sfxOut.connect(ctx.destination); }
+  AM.sfxOut.gain.value = v; const T = ctx.currentTime + .02, O = AM.sfxOut;
+  const rumore = d => { const b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * d), ctx.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; const s = ctx.createBufferSource(); s.buffer = b; return s; };
+  const inv = (g, t0, a, p, d) => { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(.0002, p), t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + d); };
+  const nz = (t0, d, tipoF, f, q, p, a, f2) => { const s = rumore(d + a + .05), fl = ctx.createBiquadFilter(), g = ctx.createGain(); fl.type = tipoF; fl.frequency.setValueAtTime(f, t0); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t0 + a + d); fl.Q.value = q; s.connect(fl); fl.connect(g); g.connect(O); inv(g, t0, a, p, d); s.start(t0); s.stop(t0 + a + d + .05); };
+  const ton = (t0, d, f, p, a, tipoO, f2) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = tipoO || 'sine'; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + a + d); o.connect(g); g.connect(O); inv(g, t0, a, p, d); o.start(t0); o.stop(t0 + a + d + .05); };
+  const R = Math.random;
+  if (tipo === 'fuoco') { nz(T, 1.3, 'lowpass', 300, .8, .9, .06, 1400); ton(T, .7, 90, .8, .02, 'sine', 35); for (let i = 0; i < 26; i++) nz(T + .2 + R() * 1.6, .03 + R() * .04, 'highpass', 2500 + R() * 2000, .7, .25 + R() * .3, .003); }
+  else if (tipo === 'gelo') { nz(T, 1.6, 'bandpass', 5000, 1.5, .35, .25, 1500); for (let i = 0; i < 12; i++) ton(T + .1 + R() * 1.3, .5, 1800 + R() * 2600, .12 + R() * .1, .005); ton(T, 1.2, 260, .2, .3, 'triangle', 180); }
+  else if (tipo === 'fulmine') { nz(T, .12, 'highpass', 1200, .5, 1, .002); nz(T + .05, 2.2, 'lowpass', 180, .8, .9, .08, 60); for (let i = 0; i < 4; i++) nz(T + .1 + R() * .6, .05, 'highpass', 1800, .6, .6, .002); }
+  else if (tipo === 'acido') { nz(T, 1.6, 'highpass', 4500, .5, .3, .1); for (let i = 0; i < 14; i++) ton(T + R() * 1.6, .07, 300 + R() * 300, .25, .005, 'sine', 900 + R() * 600); }
+  else if (tipo === 'veleno') { nz(T, 1.8, 'bandpass', 2600, 1.2, .5, .45, 1200); nz(T + .3, 1.5, 'lowpass', 400, .7, .3, .4); }
+  else if (tipo === 'necrotico') { ton(T, 1.8, 55, .45, .5, 'sawtooth', 45); ton(T, 1.8, 58, .35, .5, 'sawtooth', 47); nz(T + .2, 1.6, 'bandpass', 1100, 3, .35, .6, 600); }
+  else if (tipo === 'radioso') { [523.3, 659.3, 784, 1046.5].forEach((f, i) => ton(T + i * .06, 1.9, f, .22, .25)); for (let i = 0; i < 8; i++) ton(T + .2 + R(), .4, 2000 + R() * 2000, .08, .01); }
+  else if (tipo === 'tuono') { ton(T, 1.1, 85, 1, .01, 'sine', 30); nz(T, 1.6, 'lowpass', 400, .7, .9, .01, 80); nz(T, .15, 'bandpass', 900, 1, .6, .003); }
+  else if (tipo === 'colpo') { nz(T, .14, 'bandpass', 1600, 1.2, .8, .003); ton(T, .18, 140, .7, .003, 'sine', 60); }
+  else if (tipo === 'critico') { nz(T, .14, 'bandpass', 1600, 1.2, .9, .003); ton(T, .2, 160, .8, .003, 'sine', 60); ton(T + .03, 1.1, 1250, .25, .005, 'triangle'); ton(T + .03, 1.1, 1873, .18, .005, 'triangle'); }
+  else if (tipo === 'mancato') { nz(T, .3, 'bandpass', 2400, 2, .5, .06, 500); }
+  else if (tipo === 'cura') { [784, 988, 1175].forEach((f, i) => ton(T + i * .08, .7, f, .18, .03)); }
+  else if (tipo === 'turno') { ton(T, 1.4, 880, .22, .005); ton(T, 1.1, 1320, .1, .005); ton(T, 1.6, 440, .12, .005); }
+  else if (tipo === 'morte') { ton(T, 1.2, 180, .35, .02, 'triangle', 60); nz(T, .9, 'lowpass', 500, .7, .3, .02, 120); }
+}
 // ---------- Barra dell'iniziativa con i ritratti e annuncio del turno
 function drawInitBar(){
   const el = $('#vtinitbar'); if (!el) return; const I = V.main && V.main.init;
@@ -642,7 +669,7 @@ function turnoCheck(){
   const I = V.main && V.main.init, x = I && I.list && I.list.length ? I.list[Math.min(I.cur || 0, I.list.length - 1)] : null, key = x ? (I.round || 1) + '|' + (I.cur || 0) + '|' + x.tok : '';
   if (V.turnKey !== undefined && key && key !== V.turnKey) {
     const t = V.sc && V.sc.tok[x.tok], nasc = t && t.hid && !V.master, mio = t && (t.owner === V.uid || t.pg === V.uid) && !V.master, nm = t ? tokNome(t) : (x.n || '');
-    const el = $('#vtturn'); if (el) { el.innerHTML = `<div><small>Round ${I.round || 1}</small>${nasc ? 'Turno dei nemici' : mio ? 'Tocca a te, ' + esc(nm) + '!' : 'Tocca a ' + esc(nm)}</div>`; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); }
+    sfx('turno'); const el = $('#vtturn'); if (el) { el.innerHTML = `<div><small>Round ${I.round || 1}</small>${nasc ? 'Turno dei nemici' : mio ? 'Tocca a te, ' + esc(nm) + '!' : 'Tocca a ' + esc(nm)}</div>`; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); }
     if (t && !nasc) centraSu(x.tok);
   }
   V.turnKey = key; drawInitBar();
@@ -662,9 +689,9 @@ function fxTesto(id, txt, cls){
 function fxEventi(ev){
   V.shake = V.shake || {};
   for (const [id, dlt, pr, cu, pg] of ev) {
-    if (dlt < 0) { fxTesto(id, '−' + Math.abs(dlt), 'd' + (Math.abs(dlt) >= 15 ? ' k' : '')); V.shake[id] = Date.now() + 450; const el = document.querySelector(`.vtok[data-tok="${CSS.escape(id)}"]`); if (el) { el.classList.remove('colp'); void el.offsetWidth; el.classList.add('colp'); } }
-    else fxTesto(id, '+' + dlt, 'c');
-    if (cu <= 0 && pr > 0) setTimeout(() => fxTesto(id, pg ? 'A terra!' : '💀', pg ? 'm' : 'k'), 500);
+    if (dlt < 0) { sfx('colpo'); fxTesto(id, '−' + Math.abs(dlt), 'd' + (Math.abs(dlt) >= 15 ? ' k' : '')); V.shake[id] = Date.now() + 450; const el = document.querySelector(`.vtok[data-tok="${CSS.escape(id)}"]`); if (el) { el.classList.remove('colp'); void el.offsetWidth; el.classList.add('colp'); } }
+    else { sfx('cura'); fxTesto(id, '+' + dlt, 'c'); }
+    if (cu <= 0 && pr > 0) setTimeout(() => { sfx('morte'); fxTesto(id, pg ? 'A terra!' : '💀', pg ? 'm' : 'k'); }, 500);
     if (pg && cu > 0 && pr <= 0) dsReset(id);
   }
 }
@@ -675,7 +702,7 @@ async function fxManda(o){
   if (V.master) { if (!V.main) return; V.main.fxq = [...(V.main.fxq || []), o].slice(-8); await saveMain(); }
   else { const d = myPv(); d.fxq = [...(d.fxq || []), o].slice(-8); V.pv[V.uid] = d; await savePv(d); }
 }
-function fxMostra(o){ if (o.k === 'l') fxLinea(o.a, o.b, o.esito); else fxTesto(o.tok, o.txt, o.cls); }
+function fxMostra(o){ if (o.k === 'l') fxLinea(o.a, o.b, o.esito); else { fxTesto(o.tok, o.txt, o.cls); if (o.txt === 'Mancato!') sfx('mancato'); else if (o.txt === 'CRITICO!') sfx('critico'); } }
 function fxqCheck(l){ for (const o of (l || [])) { if (!o || !o.id || V.fxSeen.has(o.id)) continue; V.fxSeen.add(o.id); if (o.t >= V.fxT0 - 2000 && o.sc === V.sid && Date.now() - o.t < 20000) fxMostra(o); } }
 // tiri salvezza contro la morte (5e / 5.5)
 function dsDi(id){ let best = (V.main && V.main.ds && V.main.ds[id]) || null; for (const d of Object.values(V.pv || {})) { const q = d.ds && d.ds[id]; if (q && (!best || q.t > best.t)) best = q; } return best; }
@@ -755,7 +782,7 @@ function fxArea(a){
   const g = areaGeo(a); if (!g) return; const P = [], n = {fuoco: 90, gelo: 70, fulmine: 0, acido: 60, veleno: 26, necrotico: 34, radioso: 50, tuono: 0}[a.fx] || 40;
   let bx0 = g.c ? a.x - g.L : Math.min(...g.pts.map(q => q[0])), bx1 = g.c ? a.x + g.L : Math.max(...g.pts.map(q => q[0])), by0 = g.c ? a.y - g.L : Math.min(...g.pts.map(q => q[1])), by1 = g.c ? a.y + g.L : Math.max(...g.pts.map(q => q[1]));
   for (let i = 0, tries = 0; i < n && tries < n * 30; tries++) { const x = bx0 + Math.random() * (bx1 - bx0), y = by0 + Math.random() * (by1 - by0); if (dentroArea(a, g, x, y)) { P.push({x, y, r: Math.random(), v: Math.random(), d: Math.random() * 600}); i++; } }
-  V.fxL = V.fxL || []; V.fxL.push({k: 'area', a, g, P, t0: performance.now(), dur: 2600, L: g.L || Math.hypot(a.x2 - a.x, a.y2 - a.y)}); fxAvvia();
+  V.fxL = V.fxL || []; V.fxL.push({k: 'area', a, g, P, t0: performance.now(), dur: 2600, L: g.L || Math.hypot(a.x2 - a.x, a.y2 - a.y)}); fxAvvia(); sfx(a.fx);
 }
 function fxLinea(aid, bid){ V.fxL = V.fxL || []; V.fxL.push({k: 'lin', aid, bid, t0: performance.now(), dur: 700}); fxAvvia(); }
 function fxAvvia(){ if (V.fxRaf) return; V.fxRaf = requestAnimationFrame(fxFrame); }
@@ -2101,7 +2128,7 @@ async function audStart(ch, st, tr){
   a.addEventListener('loadedmetadata', () => { let t = audElapsed(st); if (a.duration && t > a.duration) { if (tr.loop) t = t % a.duration; else return; } try { a.currentTime = t; } catch (_) {} a.play().then(() => { AU.unlocked = true; audNeed(); }).catch(() => { AU.need = true; audNeed(); }); }, {once: true});
 }
 function audCheck(ch){ const y = AU.yt[ch]; if (!y || !y.getPlayerState) return; const s = y.getPlayerState(); if (s !== 1 && s !== 3 && s !== 0) { AU.need = true; audNeed(); } else { AU.unlocked = true; audNeed(); } }
-function audNeed(){ const b = $('#vtaunlock'); if (!b) return; const p = audPref(), playing = CANALI.some(([ch]) => V.aud && V.aud.play && V.aud.play[ch] && V.aud.play[ch].stato === 'play'); b.hidden = !(((AU.need && playing) || (AM.need && AM.k && meteoVol() > 0)) && !p.mute); }
+function audNeed(){ const b = $('#vtaunlock'); if (!b) return; const p = audPref(), playing = CANALI.some(([ch]) => V.aud && V.aud.play && V.aud.play[ch] && V.aud.play[ch].stato === 'play'); b.hidden = !(((AU.need && playing) || (AM.need && AM.k && meteoVol() > 0) || AM.sfxNeed) && !p.mute); }
 function audApply(){
   for (const [ch] of CANALI) {
     const st = V.aud && V.aud.play && V.aud.play[ch], tr = st && audTraccia(st.id), key = st && tr && st.stato === 'play' ? [st.id, st.t0, st.pos].join('|') : '';
