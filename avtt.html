@@ -792,7 +792,7 @@ function fxFrame(now){
   const x = cv.getContext('2d'), z = V.cam.z || 1, S = (wx, wy) => [V.cam.x + wx * z, V.cam.y + wy * z]; x.clearRect(0, 0, W, H);
   V.fxL = (V.fxL || []).filter(f => now - f.t0 < f.dur);
   for (const f of V.fxL) {
-    const k = (now - f.t0) / f.dur, env = k < .15 ? k / .15 : k > .7 ? (1 - k) / .3 : 1;
+    const k = Math.max(0, (now - f.t0) / f.dur), env = k < .15 ? k / .15 : k > .7 ? (1 - k) / .3 : 1;
     if (f.k === 'lin') { const ta = V.sc && V.sc.tok[f.aid], tb = V.sc && V.sc.tok[f.bid]; if (!ta || !tb) continue; const [ax, ay] = S(...tokCenter(f.aid, ta)), [bx, by] = S(...tokCenter(f.bid, tb)), e = Math.min(1, k * 2.2);
       x.save(); x.strokeStyle = `rgba(255,215,150,${env})`; x.lineWidth = 3; x.shadowColor = '#f08a4b'; x.shadowBlur = 12; x.setLineDash([10, 6]); x.beginPath(); x.moveTo(ax, ay); x.lineTo(ax + (bx - ax) * e, ay + (by - ay) * e); x.stroke();
       if (e >= 1) { x.setLineDash([]); x.beginPath(); x.arc(bx, by, 18 + 10 * Math.sin(k * 20), 0, 6.29); x.stroke(); } x.restore(); continue; }
@@ -802,7 +802,7 @@ function fxFrame(now){
     x.save(); x.clip(path);
     // bagliore di fondo
     const gl = x.createRadialGradient(ox, oy, 0, ox, oy, Math.max(10, RR)); gl.addColorStop(0, c); gl.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = .55 * env; x.fillStyle = gl; x.fill(path); x.globalAlpha = 1;
-    const fx = a.fx, T = now - f.t0;
+    const fx = a.fx, T = Math.max(0, now - f.t0);
     if (fx === 'fuoco') { const ring = Math.min(1, k * 2.5) * RR; x.strokeStyle = `rgba(255,220,120,${.8 * (1 - k)})`; x.lineWidth = 10 * z; x.beginPath(); x.arc(ox, oy, ring, 0, 6.29); x.stroke();
       for (const p of f.P) { const [px, py] = S(p.x, p.y - (T / 1000) * (30 + 50 * p.v)), r = (5 + 12 * p.r) * z * (1 - k * .6); const gg = x.createRadialGradient(px, py, 0, px, py, r); gg.addColorStop(0, `rgba(255,240,170,${env})`); gg.addColorStop(.4, `rgba(255,140,40,${.8 * env})`); gg.addColorStop(1, 'rgba(200,40,10,0)'); x.fillStyle = gg; x.fillRect(px - r, py - r, r * 2, r * 2); } }
     else if (fx === 'gelo') { x.strokeStyle = `rgba(235,248,255,${env})`; x.lineWidth = 2 * z; for (const p of f.P) { const [px, py] = S(p.x, p.y), L2 = (4 + 9 * p.r) * z, an = p.v * 6.28 + T / 600; x.beginPath(); for (let j = 0; j < 3; j++) { const aa = an + j * 1.047; x.moveTo(px - Math.cos(aa) * L2, py - Math.sin(aa) * L2); x.lineTo(px + Math.cos(aa) * L2, py + Math.sin(aa) * L2); } x.stroke(); } x.fillStyle = `rgba(220,240,255,${.18 * env})`; x.fill(path); }
