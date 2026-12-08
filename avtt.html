@@ -96,13 +96,13 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 .vtping s{position:absolute;left:0;top:0;width:calc(14px * var(--iz,1));height:calc(14px * var(--iz,1));margin:calc(-7px * var(--iz,1)) 0 0 calc(-7px * var(--iz,1));border-radius:50%;background:var(--pc);animation:vpf 3s ease-out both}
 @keyframes vpg{0%{transform:scale(.15);opacity:1}100%{transform:scale(1.6);opacity:0}}@keyframes vpf{0%,70%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.vtping i{animation:vpf 3s both}}
-#vtebar{display:flex;gap:10px;align-items:center;overflow-x:auto;padding:8px 12px 6px;background:var(--pan);border-bottom:1px solid var(--line)}#vtebar[hidden]{display:none}
+#vtebar{display:flex;gap:10px;align-items:center;overflow-x:auto;touch-action:pan-x;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding:8px 12px 6px;background:var(--pan);border-bottom:1px solid var(--line)}#vtebar[hidden]{display:none}
 #vtebar .eltit{font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--soft);text-transform:uppercase;margin-right:4px}
-.velb{flex:0 0 auto;width:84px;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;color:var(--ink);padding:3px;border-radius:12px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-weight:700;font-size:14px}
+.velb{flex:0 0 auto;width:84px;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;color:var(--ink);padding:3px;border-radius:12px;cursor:grab;touch-action:pan-x;user-select:none;-webkit-user-select:none;font-weight:700;font-size:14px}
 .velb:hover,.velb:focus-visible{background:var(--pan2)}.velb img{width:58px;height:58px;display:block;pointer-events:none}
 .vtelbtn{position:absolute;transform:translate(-50%,-100%);z-index:5;white-space:nowrap;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--gold);background:rgba(15,13,11,.94);color:var(--ink);font-weight:700;font-size:calc(14px * var(--iz,1));box-shadow:0 4px 12px rgba(0,0,0,.5)}
-#vtcbar{display:flex;gap:6px;overflow-x:auto;padding:8px 10px 6px;background:var(--pan);border-bottom:1px solid var(--line);scrollbar-width:thin}#vtcbar[hidden]{display:none}
-.vcnd{flex:0 0 auto;width:74px;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--ink);padding:2px;border-radius:10px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+#vtcbar{display:flex;gap:6px;overflow-x:auto;touch-action:pan-x;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding:8px 10px 6px;background:var(--pan);border-bottom:1px solid var(--line);scrollbar-width:thin}#vtcbar[hidden]{display:none}
+.vcnd{flex:0 0 auto;width:74px;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--ink);padding:2px;border-radius:10px;cursor:grab;touch-action:pan-x;user-select:none;-webkit-user-select:none}
 .vcnd:hover,.vcnd:focus-visible{background:var(--pan2)}
 .vcring{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;position:relative;
   background:radial-gradient(circle at 50% 50%,#1d1a17 52%,transparent 54%),conic-gradient(from 200deg,color-mix(in srgb,var(--cc) 55%,#000),var(--cc),color-mix(in srgb,var(--cc) 70%,#fff),var(--cc),color-mix(in srgb,var(--cc) 55%,#000));
@@ -276,7 +276,8 @@ const ELEM = {
   trappola: ['Trappola', '#4fd1a5', '<path d="M50 34 L66 62 H34 Z" fill="none" stroke="C" stroke-width="3.2" stroke-linejoin="round"/><path d="M50 43 V53" stroke="C" stroke-width="3.4" stroke-linecap="round"/><circle cx="50" cy="57.5" r="1.9" fill="C"/>'],
   tesoro: ['Tesoro', '#e0a070', '<path d="M36 46 Q36 36 50 36 Q64 36 64 46 Z" fill="none" stroke="C" stroke-width="3" stroke-linejoin="round"/><rect x="36" y="46" width="28" height="17" rx="2.5" fill="none" stroke="C" stroke-width="3"/><path d="M36 51 H64" stroke="C" stroke-width="2.4"/><rect x="47" y="48" width="6" height="7" rx="1.2" fill="C"/>'],
   evento: ['Evento', '#b48cff', '<path d="M50 33 L54.5 45.5 L67 46 L57 54 L60.5 66 L50 59 L39.5 66 L43 54 L33 46 L45.5 45.5 Z" fill="none" stroke="C" stroke-width="3" stroke-linejoin="round"/>'],
-  luce: ['Punto di luce', '#f0c040', '<path d="M50 30 C43 40 38 46 38 54 a12 12 0 0 0 24 0 C62 46 57 40 50 30 Z" fill="C" fill-opacity=".3" stroke="C" stroke-width="3" stroke-linejoin="round"/><path d="M50 47 C47 51 46 53 46 56 a4 4 0 0 0 8 0 C54 53 53 51 50 47 Z" fill="C"/><path d="M34 40 l-4 -3 M66 40 l4 -3 M31 54 h-5 M69 54 h5" stroke="C" stroke-width="2.6" stroke-linecap="round"/>'],
+  luce: ['P. Luce fiamma', '#f0c040', '<path d="M50 30 C43 40 38 46 38 54 a12 12 0 0 0 24 0 C62 46 57 40 50 30 Z" fill="C" fill-opacity=".3" stroke="C" stroke-width="3" stroke-linejoin="round"/><path d="M50 47 C47 51 46 53 46 56 a4 4 0 0 0 8 0 C54 53 53 51 50 47 Z" fill="C"/><path d="M34 40 l-4 -3 M66 40 l4 -3 M31 54 h-5 M69 54 h5" stroke="C" stroke-width="2.6" stroke-linecap="round"/>'],
+  lucea: ['P. Luce attivo', '#ffe9a8', '<circle cx="50" cy="50" r="8" fill="C"/><circle cx="50" cy="50" r="13" fill="none" stroke="C" stroke-width="2.4" stroke-opacity=".7"/><path d="M50 30 V25 M50 70 V75 M30 50 H25 M70 50 H75 M36 36 l-3.5 -3.5 M64 36 l3.5 -3.5 M36 64 l-3.5 3.5 M64 64 l3.5 3.5" stroke="C" stroke-width="2.8" stroke-linecap="round"/>'],
   png: ['PNG', '#6fb6ff', '<circle cx="50" cy="43" r="7.5" fill="none" stroke="C" stroke-width="3"/><path d="M36 66 Q36 53 50 53 Q64 53 64 66" fill="none" stroke="C" stroke-width="3" stroke-linecap="round"/>']
 };
 const ELIMG = {};
@@ -290,9 +291,9 @@ function elImg(k){
 function ebarHtml(){ return '<span class="eltit">Elementi</span>' + Object.entries(ELEM).map(([k, e]) => `<button type="button" class="velb" data-elem="${k}" title="${e[0]}: trascinalo sulla mappa (entra nascosto ai giocatori)"><img src="${elImg(k)}" alt=""><span>${e[0]}</span></button>`).join(''); }
 async function addElem(k, cell){
   const e = ELEM[k]; if (!e || !V.sc) return; const num = Object.values(V.sc.tok).filter(x => x.el === k).length;
-  await aggiungiTok({n: e[0], el: k, hid: true, size: 1, col: e[1], num, ...(k === 'luce' ? {luce: 'torcia'} : {})}, 1, cell);
-  if (k === 'luce') { if (!lightOn()) { V.sc.luce = {...(V.sc.luce || {}), on: true, modo: (V.sc.luce && V.sc.luce.modo) || 'buio'}; V.fogKey = ''; saveSc(); drawWorld(); }
-    toast('Punto di luce aggiunto: fa la luce di una torcia ed è invisibile ai giocatori. Toccalo e trascina la maniglia gialla per allargare la luce.'); return; }
+  await aggiungiTok({n: e[0], el: k, hid: true, size: 1, col: e[1], num, ...(k === 'luce' || k === 'lucea' ? {luce: 'torcia'} : {})}, 1, cell);
+  if (k === 'luce' || k === 'lucea') { if (!lightOn()) { V.sc.luce = {...(V.sc.luce || {}), on: true, modo: (V.sc.luce && V.sc.luce.modo) || 'buio'}; V.fogKey = ''; saveSc(); drawWorld(); }
+    toast((k === 'luce' ? 'Luce con fiamma aggiunta: tremola come una torcia.' : 'Luce fissa aggiunta: illumina senza fiamma né tremolio.') + ' I giocatori non vedono l\'elemento. Toccalo e trascina la maniglia gialla per allargare la luce.'); return; }
   const f = k === 'trappola'; toast(e[0] + (f ? ' aggiunta, nascosta' : ' aggiunto, nascosto') + ' ai giocatori. ' + (f ? 'Toccala per renderla visibile.' : 'Toccalo per renderlo visibile.'));
 }
 document.addEventListener('pointerdown', e => {
@@ -300,7 +301,7 @@ document.addEventListener('pointerdown', e => {
   const k = b.dataset.elem, x0 = e.clientX, y0 = e.clientY; let g = null;
   const sopra = (cx, cy) => { const st = $('#vtstage'), sd = $('#vtside'); if (!st) return false; const r = st.getBoundingClientRect(); if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return false; if (sd && !sd.hidden) { const q = sd.getBoundingClientRect(); if (cx >= q.left && cx <= q.right && cy >= q.top && cy <= q.bottom) return false; } return true; };
   const mv = ev => {
-    if (!g) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return; g = document.createElement('img'); g.src = elImg(k); g.className = 'vghost'; g.style.border = '0'; g.style.background = 'none'; document.body.appendChild(g); }
+    if (!g) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return; if (ev.pointerType !== 'mouse' && Math.abs(ev.clientX - x0) > Math.abs(ev.clientY - y0)) { up({type: 'scroll'}); return; } g = document.createElement('img'); g.src = elImg(k); g.className = 'vghost'; g.style.border = '0'; g.style.background = 'none'; document.body.appendChild(g); }
     ev.preventDefault(); g.style.left = ev.clientX + 'px'; g.style.top = ev.clientY + 'px'; const ok = sopra(ev.clientX, ev.clientY); g.style.opacity = ok ? '.95' : '.45'; const st = $('#vtstage'); if (st) st.classList.toggle('vdrop', ok);
   };
   const up = async ev => {
@@ -344,14 +345,14 @@ document.addEventListener('pointerdown', e => {
   const n = b.dataset.cnd, c = condInfo(n), x0 = e.clientX, y0 = e.clientY; let g = null, su = null;
   const tokSotto = (cx, cy) => { const el = document.elementFromPoint(cx, cy), tk = el && el.closest('[data-tok]'); return tk && $('#vttoks') && $('#vttoks').contains(tk) ? tk : null; };
   const mv = ev => {
-    if (!g) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return; g = document.createElement('div'); g.className = 'vcghost'; g.innerHTML = `<span class="vcring" style="--cc:${c[2]}">${c[1]}</span>`; document.body.appendChild(g); }
+    if (!g) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return; if (ev.pointerType !== 'mouse' && Math.abs(ev.clientX - x0) > Math.abs(ev.clientY - y0)) { up({type: 'scroll'}); return; } g = document.createElement('div'); g.className = 'vcghost'; g.innerHTML = `<span class="vcring" style="--cc:${c[2]}">${c[1]}</span>`; document.body.appendChild(g); }
     ev.preventDefault(); g.style.left = ev.clientX + 'px'; g.style.top = ev.clientY + 'px';
     const tk = tokSotto(ev.clientX, ev.clientY); if (tk !== su) { if (su) su.classList.remove('cdrop'); su = tk; if (su) su.classList.add('cdrop'); }
   };
   const up = ev => {
     removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
     if (su) su.classList.remove('cdrop');
-    if (!g) { V.cTap = n; return; } g.remove(); V.cTap = null; V.cDrag = Date.now();
+    if (!g) { if (ev.type === 'pointerup') V.cTap = n; return; } g.remove(); V.cTap = null; V.cDrag = Date.now();
     if (ev.type !== 'pointerup') return;
     const tk = tokSotto(ev.clientX, ev.clientY); if (!tk) { toast('Lascia la condizione sopra un token.'); return; }
     condToggle(tk.dataset.tok, n, 'add');
@@ -821,7 +822,7 @@ function fxFrame(now){
 // ---------- Luci che tremolano: bagliore caldo sotto il buio
 function glowStart(){
   const c = $('#vtglow'), c2 = $('#vtshade'); if (!c || !c2) return; const L = V.LS;
-  const fire = L && lightOn() ? L.lights.filter(l => { const t = l.t || {}; return t.luce !== 'luce' && t.luce !== 'luce_d'; }) : [];
+  const fire = L && lightOn() ? L.lights.filter(l => { const t = l.t || {}; return t.luce !== 'luce' && t.luce !== 'luce_d' && t.el !== 'lucea'; }) : [];
   V.glowL = fire; if (!fire.length) { c.style.display = c2.style.display = 'none'; const fl = $('#vtflame'); if (fl) fl.style.display = 'none'; return; }
   const G = geo(), k = Math.min(1, 1000 / Math.max(G.W, G.H)), w = Math.round(G.W * k), h = Math.round(G.H * k);
   for (const cv of [c, c2]) { cv.style.display = ''; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } cv.style.width = G.W + 'px'; cv.style.height = G.H + 'px'; }
@@ -1173,7 +1174,7 @@ function drawTok(){
     out.push(`<div class="vtok${t.hid ? ' hid' : ''}${hp && hp.max && hp.cur <= 0 ? (hp.pg ? ' terra' : ' ko') : ''}${V.shake && V.shake[id] > Date.now() ? ' colp' : ''}${(V.msel || []).includes(id) ? ' msel' : ''}${V.sel === id ? ' sel' : ''}${turno === id ? ' turn' : ''}" data-tok="${esc(id)}" tabindex="0" role="button" aria-label="${esc(nm)}${showHp ? `, punti ferita ${hp.cur} su ${hp.max}` : ''}" style="--tc:${esc(t.col || '#d9b25a')};--tsz:${n * G.s}px;left:${G.ox + p.x * G.s + 3}px;top:${G.oy + p.y * G.s + 3}px;width:${n * G.s - 6}px;height:${n * G.s - 6}px;font-size:${Math.max(10, n * G.s * 0.32)}px;${img ? `background-image:url('${img}')` : ''}">${img ? '' : esc(nm.trim().slice(0, 2).toUpperCase())}${showHp ? `<span class="hp"><i style="width:${pct}%;background:${pct > 50 ? '#5fbf4f' : pct > 25 ? '#e0b43c' : '#e2604a'}"></i></span>` : ''}${V.master && V.sel === id && !(V.drag && V.drag.id === id) ? `<span class="vtx" data-v="xtok" role="button" aria-label="Elimina ${esc(nm)}" title="Elimina (Canc)">✕</span>` : ''}${!(V.master && V.sel === id) && !t.pg && hp && hp.max && hp.cur <= 10 && hp.cur < hp.max ? `<span class="vblood" title="Gravemente ferito" style="--bs:${Math.max(14, Math.min(30, (n * G.s - 6) * 0.34))}px"><svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 1.5C9 8 3 13.5 3 20.5a9 9 0 0 0 18 0C21 13.5 15 8 12 1.5Z" fill="#c4161c" stroke="#3a0406" stroke-width="1.6"/><path d="M7.5 20.5a4.5 4.5 0 0 0 3 4.3" fill="none" stroke="#ff9a9a" stroke-width="1.8" stroke-linecap="round" opacity=".8"/></svg></span>` : ''}${condIcons({...t, __id: id}, n * G.s - 6)}${V.master && V.sel === id && V.tool === 'muovi' ? `<span class="vtrs" title="Trascina per cambiare la grandezza" aria-label="Grandezza del token">⤡</span>` : ''}${V.sc.nomi === false && !V.master ? '' : `<span class="lab">${esc(nm)}${showHp ? ` · ${hp.cur}/${hp.max}` : ''}</span>`}</div>`);
     if (hp && hp.max && hp.pg && hp.cur <= 0) { const lb = dsTesto(id, hp); if (lb) out.push(`<div class="vtdsb" style="left:${G.ox + (p.x + n / 2) * G.s}px;top:${G.oy + (p.y + n) * G.s + 16}px">${lb}</div>`); }
     if (V.master && V.cpop && V.cpop.id === id) { const c = condInfo(V.cpop.c); out.push(`<button class="vtelbtn vcpop" data-v="crem" style="left:${G.ox + (p.x + n / 2) * G.s}px;top:${G.oy + p.y * G.s - 6}px;border-color:${c[2]}">${c[1]} ✕ Rimuovi condizione «${esc(c[0])}»</button>`); }
-    else if (V.master && (t.el || !t.pg) && t.el !== 'luce' && V.sel === id && !V.trs && !(V.drag && V.drag.id === id)) out.push(`<button class="vtelbtn" data-v="hid" style="left:${G.ox + (p.x + n / 2) * G.s}px;top:${G.oy + p.y * G.s - 6}px">${t.hid ? '👁 Rendi visibile' : '🙈 Rendi invisibile'}</button>`);
+    else if (V.master && (t.el || !t.pg) && t.el !== 'luce' && t.el !== 'lucea' && V.sel === id && !V.trs && !(V.drag && V.drag.id === id)) out.push(`<button class="vtelbtn" data-v="hid" style="left:${G.ox + (p.x + n / 2) * G.s}px;top:${G.oy + p.y * G.s - 6}px">${t.hid ? '👁 Rendi visibile' : '🙈 Rendi invisibile'}</button>`);
   }
   L.innerHTML = out.join('');
   drawAree(); drawDis();
@@ -1787,7 +1788,7 @@ function drawAree(){
   }
   // cerchio della luce del token selezionato (solo Master): la maniglia allarga la luce
   if (V.master && V.sel && V.sc.tok[V.sel]) { const t = V.sc.tok[V.sel], lv = tokVis(t);
-    if (lv.ld > 0 || t.el === 'luce') { const [x, y] = tokCenter(V.sel, t), rb = m2px(lv.lb), rd = m2px(Math.max(lv.lb, lv.ld)), hx = x + rd, r = 11 * zz, fm = q => String(q).replace('.', ',');
+    if (lv.ld > 0 || t.el === 'luce' || t.el === 'lucea') { const [x, y] = tokCenter(V.sel, t), rb = m2px(lv.lb), rd = m2px(Math.max(lv.lb, lv.ld)), hx = x + rd, r = 11 * zz, fm = q => String(q).replace('.', ',');
       h += `<circle cx="${x}" cy="${y}" r="${rb}" fill="none" stroke="#f0c040" stroke-width="${2 * zz}" opacity=".9"/><circle cx="${x}" cy="${y}" r="${rd}" fill="rgba(240,192,64,.06)" stroke="#f0c040" stroke-width="${2 * zz}" stroke-dasharray="${8 * zz} ${6 * zz}"/>
         <line x1="${x}" y1="${y}" x2="${hx}" y2="${y}" stroke="#f0c040" stroke-width="${1.2 * zz}" opacity=".6"/>
         <text x="${x + rd / 2}" y="${y - 6 * zz}" text-anchor="middle" font-size="${12 * zz}" font-weight="700" fill="#fff" stroke="#000" stroke-width="${3 * zz}" paint-order="stroke">${fm(lv.lb)} m intensa · ${fm(Math.max(lv.lb, lv.ld))} m fioca</text>
@@ -1904,7 +1905,7 @@ function paneToken(){
   if (t) {
     const hp0 = tokHp(t), hp = hp0 && (V.master || hp0.pg || t.owner === V.uid) ? hp0 : null, nm = tokNome(t), canHp = V.master || (t.pg && t.pg === V.uid);
     h += `<h3 style="margin-top:4px">${esc(nm)}</h3>`;
-    if (V.master && t.el === 'luce') h += `<p class="muted" style="margin:-4px 0 6px;font-size:14px">💡 Sempre invisibile ai giocatori: si vede solo la sua luce. Trascina la maniglia gialla ↔ sulla mappa per allargarla o stringerla, oppure scegli la luce qui sotto.</p>`;
+    if (V.master && (t.el === 'luce' || t.el === 'lucea')) h += `<p class="muted" style="margin:-4px 0 6px;font-size:14px">💡 Sempre invisibile ai giocatori: si vede solo la sua luce. Trascina la maniglia gialla ↔ sulla mappa per allargarla o stringerla, oppure scegli la luce qui sotto.</p>`;
     else if (V.master && (t.el || !t.pg)) h += `<p class="muted" style="margin:-4px 0 6px;font-size:14px">${t.hid ? '🙈 Invisibile ai giocatori' : '👁 Visibile ai giocatori'}</p><button class="vbtn ${t.hid ? 'pri' : ''}" data-v="hid" style="width:100%;justify-content:center;margin-bottom:8px">${t.hid ? '👁 Rendi visibile' : '🙈 Rendi invisibile'}</button>`;
     { const d = t.pg && V.pg[t.pg]; if (d && d.vh) { const sub = [d.specie, d.classe, d.mov ? 'Movimento ' + String(d.mov).replace('.', ',') + ' m' : ''].filter(Boolean).join(' · '); h += `<p class="muted" style="margin:-4px 0 6px;font-size:14px">${esc(sub)}${V.master ? ` <button class="vbtn sm" data-v="vhedit" data-id="${esc(t.pg)}" style="min-height:30px;margin-left:4px">✎ Modifica eroe</button>` : ''}</p>`; } }
     if (hp) h += `<div class="vhp"><span>PF <b style="font-size:20px">${hp.cur}</b> / ${hp.max}</span>${canHp ? `<input id="vhpv" type="number" inputmode="numeric" placeholder="valore" aria-label="Quantità di danni o cure"><button class="vbtn sm" data-v="hp" data-k="-1">− Danni</button><button class="vbtn sm" data-v="hp" data-k="1">+ Cura</button>` : ''}</div>${hp.pg ? '<p class="muted" style="font-size:13px;margin:4px 0 0">' + (t.pg && V.pg[t.pg] && V.pg[t.pg].vh ? 'I punti ferita sono quelli dell\'eroe del tavolo.' : 'I punti ferita sono quelli della scheda del personaggio.') + '</p>' : ''}`;
@@ -1916,7 +1917,7 @@ function paneToken(){
         <label>Colore del bordo</label><div class="vrow" style="gap:6px">${COLORI.map(c => `<button class="vbtn sm" data-v="col" data-c="${c}" aria-label="Colore ${c}" aria-pressed="${t.col === c}" style="flex:0 0 36px;padding:0;background:${c};${t.col === c ? 'outline:3px solid #fff' : ''}"></button>`).join('')}</div>
         ${(() => { const vv = tokVis({...t, dv: undefined, ll: undefined}); return `<div class="vrow"><div><label for="vtdv">Scurovisione (m)</label><input id="vtdv" type="number" inputmode="decimal" step="1.5" min="0" data-f="dv" value="${esc(t.dv ?? '')}" placeholder="${vv.dv ? vv.dv + ' (razza)' : 'nessuna'}"></div><div><label for="vtll">Visione crepuscolare</label><select id="vtll" data-f="ll"><option value="">${vv.ll ? 'Sì (razza)' : 'No (razza)'}</option><option value="1" ${t.ll === true ? 'selected' : ''}>Sì</option><option value="0" ${t.ll === false ? 'selected' : ''}>No</option></select></div></div>
         <div class="vrow"><div><label for="vtlu">Luce che porta</label><select id="vtlu" data-f="luce"><option value="">${(() => { const d = t.pg && V.pg[t.pg]; return d && d.vh && d.luce ? 'Dall\'eroe: ' + esc(d.luce === 'pers' ? 'personalizzata' : (LUCI[d.luce] || [d.luce])[0]) : 'Nessuna'; })()}</option>${Object.entries(LUCI).map(([k, l]) => `<option value="${k}" ${t.luce === k ? 'selected' : ''}>${l[0]} (${String(l[1]).replace('.', ',')} m + ${String(l[2] - l[1]).replace('.', ',')} m fioca)</option>`).join('')}<option value="pers" ${t.luce === 'pers' ? 'selected' : ''}>Personalizzata</option></select></div></div>
-        ${t.luce || t.el === 'luce' || (t.pg && V.pg[t.pg] && V.pg[t.pg].vh && V.pg[t.pg].luce) ? `<label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" data-f="fiamma" ${t.fiamma !== false ? 'checked' : ''} style="width:auto;min-height:0"> 🔥 Mostra la fiamma su questo token</label>` : ''}
+        ${(t.luce && t.el !== 'lucea') || t.el === 'luce' || (t.pg && V.pg[t.pg] && V.pg[t.pg].vh && V.pg[t.pg].luce) ? `<label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" data-f="fiamma" ${t.fiamma !== false ? 'checked' : ''} style="width:auto;min-height:0"> 🔥 Mostra la fiamma su questo token</label>` : ''}
         ${t.luce === 'pers' ? `<div class="vrow"><div><label for="vtlb">Luce intensa (m)</label><input id="vtlb" type="number" inputmode="decimal" step="1.5" data-f="lb" value="${esc(t.lb ?? '')}"></div><div><label for="vtld">Fino a luce fioca (m)</label><input id="vtld" type="number" inputmode="decimal" step="1.5" data-f="ld" value="${esc(t.ld ?? '')}"></div></div>` : ''}`; })()}
         ${condList(t).length ? `<div style="margin:6px 0 2px">${condList(t).map(n => { const c = condInfo(n); return `<button type="button" class="vcchip" style="--cc:${c[2]}" data-v="cdel" data-c="${esc(n)}" aria-label="Togli ${esc(c[0])}">${c[1]} ${esc(c[0])} ✕</button>`; }).join('')}</div>` : ''}
         <label for="vtc">Condizioni (separate da virgola)</label><input id="vtc" data-f="cond" value="${esc(t.cond || '')}" placeholder="Es. prono, avvelenato">
