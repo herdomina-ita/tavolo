@@ -1024,9 +1024,9 @@ function pgSheetView(){
   const ed = pgCanEd(id), dis = ed ? '' : 'disabled', R = pgCalc(d), c = R.c, sp = R.sp, L = R.L, h = pgHero(d);
   const clsTxt = R.cls.map(x => `${x.n} ${x.lv}`).join(' / ');
   const n = (p, v) => pgIn(id, p, v, dis, 'inputmode="numeric"');
-  let out = `${pdfBox(id)}<div class="card pghead"><div class="row" style="justify-content:space-between;align-items:start"><div class="pgtop">${pgFoto(id, d, ed)}<div><a class="lnk" href="#pg">← Schede personaggi</a>${pgNameBox(id, d, ed)}
+  let out = `${pdfBox(id)}${impBox(id)}<div class="card pghead"><div class="row" style="justify-content:space-between;align-items:start"><div class="pgtop">${pgFoto(id, d, ed)}<div><a class="lnk" href="#pg">← Schede personaggi</a>${pgNameBox(id, d, ed)}
     <p class="muted" style="margin:2px 0 0">${esc([sp && d.specie, c && `${clsTxt} (${L}º livello)`].filter(Boolean).join(' · ') || 'Scegli razza e classe per iniziare')}${h ? ` · ${fmt(h.pe)} PE` : ''}</p></div></div>
-    <div class="row"><button data-act="pgcalc">↻ Ricalcola tutto</button>${pdfBtns(id)}${ed ? `<button data-act="pgrest" data-k="lungo">Riposo (8 ore)</button>` : '<span class="tag">Sola lettura</span>'}</div></div>
+    <div class="row"><button data-act="pgcalc">↻ Ricalcola tutto</button>${pdfBtns(id)}${ed ? `<button data-imp="apri" data-id="${esc(id)}">📥 Importa scheda</button>` : ''}${ed ? `<button data-act="pgrest" data-k="lungo">Riposo (8 ore)</button>` : '<span class="tag">Sola lettura</span>'}</div></div>
     <div class="pgg4" style="margin-top:12px">
       <div><label>Classe al 1º livello</label>${pgSel(id, 'prog.0.c', R.prog[0] && R.prog[0].c, Object.keys(PGD.classi), '— scegli —', dis)}</div>
       <div><label>Razza</label>${pgSel(id, 'specie', d.specie, Object.keys(PGD.specie).map(k => [k, PGD.specie[k].fonte ? `${k} · ${PGD.specie[k].fonte.replace(/ \((SRD|riassunto)\)$/, '')}${PGD.specie[k].mel && PGD.specie[k].mel !== '+0' ? ' · MdL ' + PGD.specie[k].mel : ''}` : k]), '— scegli —', dis)}</div>
@@ -1586,6 +1586,37 @@ function pgMagR(d, R){
     return {ed: '5', cd: m0.cd, att: m0.att, slot: R.slot || [], patto: R.patto || null, usati: d.slotUsati || [], sp, ok: typeof SP !== 'undefined' && !!SP, t: Date.now()};
   } catch (e) { console.error(e); return null; }
 }
+// ---------- Importa scheda: incolla il testo preparato da Claude a partire dalla foto della scheda cartacea
+const IMP_NO = ['eroe', 'hid', 'hnome', 'riep', 'legame', 'uid', 'owner', 'foto'];
+function impBox(id){
+  if (S.impAsk !== id) return '';
+  return `<div class="card pdfask"><h3 style="margin-top:0">📥 Importa scheda da una foto</h3>
+    <ol style="margin:0 0 8px;padding-left:20px;line-height:1.5"><li>Fotografa la scheda scritta a mano (tutte le pagine, ben illuminate).</li><li>Manda le foto a Claude in chat scrivendo: <i>«scheda ${esc(PGD.ed === '3.5' ? 'D&D 3.5' : PGD.ed === '5' ? 'D&D 5 (2014)' : 'D&D 5.5 (2024)')} da importare»</i>.</li><li>Claude ti risponde con un testo che inizia con <code>{"tavolo-scheda"</code>: copialo tutto e incollalo qui sotto.</li></ol>
+    <label for="imp-txt">Testo della scheda</label><textarea id="imp-txt" rows="7" style="width:100%;font-family:ui-monospace,monospace;font-size:13px" placeholder='{"tavolo-scheda": 1, "ed": "${esc(PGD.ed)}", "dati": { … }}'></textarea>
+    <p class="muted" style="margin:6px 0">Vengono sostituiti solo i campi presenti nel testo; il nome dell'eroe e il collegamento al gruppo restano quelli di adesso.</p>
+    <div class="row"><button type="button" class="pri" data-imp="go" data-id="${esc(id)}">📥 Importa</button><button type="button" data-imp="annulla">Annulla</button></div></div>`;
+}
+function impLeggi(t){
+  t = String(t || '').trim().replace(/^```(?:json)?/i, '').replace(/```$/, '');
+  const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b <= a) throw new Error('Non trovo il testo della scheda: copia tutto, dalla prima { all\'ultima }.');
+  let o; try { o = JSON.parse(t.slice(a, b + 1)); } catch (e) { throw new Error('Il testo è incompleto o modificato: ricopialo intero dal messaggio di Claude.'); }
+  const ed = String(o.ed || '').replace('3,5', '3.5'), dati = o.dati || o;
+  if (o['tavolo-scheda'] && ed && ed !== String(PGD.ed)) throw new Error(`Questa è una scheda dell'edizione ${ed}: aprila nella Sala d'Armi ${ed}.`);
+  if (!dati || typeof dati !== 'object' || Array.isArray(dati)) throw new Error('Il testo non contiene una scheda.');
+  return dati;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-imp]'); if (!b) return; const a = b.dataset.imp;
+  if (a === 'apri') { S.impAsk = b.dataset.id; render(); window.scrollTo(0, 0); setTimeout(() => { const t = document.getElementById('imp-txt'); t && t.focus(); }, 50); return; }
+  if (a === 'annulla') { S.impAsk = null; render(); return; }
+  if (a === 'go') { const id = b.dataset.id, d = S.pg && S.pg[id]; if (!d || !pgCanEd(id)) return;
+    let dati; try { dati = impLeggi((document.getElementById('imp-txt') || {}).value); } catch (er) { toast(er.message); return; }
+    const T = pgNew(''), ok = new Set([...Object.keys(T), 'skC', 'skS', 'exp', 'inc', 'mezz', 'scelte', 'prog', 'gradi', 'skMisc', 'tsMisc', 'spellTxt', 'libro', 'spell', 'tal', 'armi', 'dom1', 'dom2', 'note']); let n = 0;
+    for (const [k, v] of Object.entries(dati)) { if (IMP_NO.includes(k) || !ok.has(k) || v == null) continue;
+      if (T[k] && typeof T[k] === 'object' && !Array.isArray(T[k]) && typeof v === 'object' && !Array.isArray(v)) d[k] = {...(d[k] || T[k]), ...v}; else d[k] = v; n++; }
+    if (!n) { toast('Nel testo non c\'erano campi della scheda da importare.'); return; }
+    S.impAsk = null; await pgSave(id); const w = document.getElementById('work'); if (w) w.innerHTML = ''; render(); window.scrollTo(0, 0); toast(`Scheda importata: ${n} campi aggiornati. Controlla i dettagli e correggi a mano se serve.`); }
+});
 // ---------- Scheda in PDF: riempie il modulo compilabile scelto dal giocatore (resta solo sul suo dispositivo)
 const PDF_SP5 = [["Spells 1014", "Spells 1016", "Spells 1017", "Spells 1018", "Spells 1019", "Spells 1020", "Spells 1021", "Spells 1022"], ["Spells 101014", "Spells 1015", "Spells 1023", "Spells 1024", "Spells 1025", "Spells 1026", "Spells 1027", "Spells 1028", "Spells 1029", "Spells 1030", "Spells 1031", "Spells 1032", "Spells 1033"], ["Spells 1046", "Spells 1034", "Spells 1035", "Spells 1036", "Spells 1037", "Spells 1038", "Spells 1039", "Spells 1040", "Spells 1041", "Spells 1042", "Spells 1043", "Spells 1044", "Spells 1045"], ["Spells 1048", "Spells 1047", "Spells 1049", "Spells 1050", "Spells 1051", "Spells 1052", "Spells 1053", "Spells 1054", "Spells 1055", "Spells 1056", "Spells 1057", "Spells 1058", "Spells 1059"], ["Spells 1061", "Spells 1060", "Spells 1062", "Spells 1063", "Spells 1064", "Spells 1065", "Spells 1066", "Spells 1067", "Spells 1068", "Spells 1069", "Spells 1070", "Spells 1071", "Spells 1072"], ["Spells 1074", "Spells 1073", "Spells 1075", "Spells 1076", "Spells 1077", "Spells 1078", "Spells 1079", "Spells 1080", "Spells 1081"], ["Spells 1083", "Spells 1082", "Spells 1084", "Spells 1085", "Spells 1086", "Spells 1087", "Spells 1088", "Spells 1089", "Spells 1090"], ["Spells 1092", "Spells 1091", "Spells 1093", "Spells 1094", "Spells 1095", "Spells 1096", "Spells 1097", "Spells 1098", "Spells 1099"], ["Spells 10101", "Spells 10100", "Spells 10102", "Spells 10103", "Spells 10104", "Spells 10105", "Spells 10106"], ["Spells 10108", "Spells 10107", "Spells 10109", "Spells 101010", "Spells 101011", "Spells 101012", "Spells 101013"]];
 const PDFK = 'tpl' + PGD.ed, PDFCHK = {'3.5': 'a1', '5': 'CharacterName', '5.5': 'Forza punti'}[PGD.ed];
