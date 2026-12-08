@@ -220,9 +220,19 @@ window.TAVOLO = (() => {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([testo], {type: 'application/json'})); a.download = 'tavolo-copia-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
     return {raccolte: Object.keys(tutto).length, documenti: nd, kb: Math.round(testo.length / 1024)};
   };
+  // ripristino: riscrive i documenti della copia (quelli che non sono nella copia restano come sono)
+  const ripristina = async (testo, avanz) => {
+    let J; try { J = JSON.parse(testo, (k, v) => v && typeof v === 'object' && Object.keys(v).length === 1 && typeof v.__ts === 'number' ? firebase.firestore.Timestamp.fromMillis(v.__ts) : v); } catch (e) { throw new Error('il file non è una copia valida'); }
+    if (!J || J['tavolo-copia'] !== 1 || !J.raccolte) throw new Error('il file non è una copia del Tavolo del Master');
+    const L = []; for (const [c, docs] of Object.entries(J.raccolte)) { if (['membri', 'comaster', 'ospiti'].includes(c)) continue; for (const [id, d] of Object.entries(docs || {})) L.push([c, id, d]); }
+    let i = 0, ok = 0, ko = 0, b = fdb.batch(), n = 0, kb = 0;
+    const invia = async () => { if (!n) return; try { await b.commit(); ok += n; } catch (e) { console.error(e); ko += n; } b = fdb.batch(); n = 0; kb = 0; };
+    for (const [c, id, d] of L) { i++; const sz = JSON.stringify(d).length; if (n && (n >= 200 || kb + sz > 6e6)) await invia(); b.set(fdb.collection(c).doc(id), d); n++; kb += sz; if (avanz) avanz(i, L.length); }
+    await invia(); return {ok, ko, quando: J.quando || ''};
+  };
   const listaMaster = async () => (await fdb.collection('comaster').get()).docs.map(d => ({uid: d.id, ...d.data()}));
   const togliMaster = uid => fdb.doc('comaster/' + uid).delete();
-  return {ok: true, auth, ospite, invTok, isOspite: () => OSP, accedi, accediNome, creaMaster, listaMaster, togliMaster, copiaSicurezza, isOwn: () => isOwn(auth.currentUser), slug, password, esci: () => auth.signOut().then(() => { try { sessionStorage.clear(); localStorage.removeItem('tavolo-ospite-k'); } catch (_) {} location.reload(); }), isM, master: MASTER, email: () => (auth.currentUser && auth.currentUser.email) || ''};
+  return {ok: true, auth, ospite, invTok, isOspite: () => OSP, accedi, accediNome, creaMaster, listaMaster, togliMaster, copiaSicurezza, ripristina, isOwn: () => isOwn(auth.currentUser), slug, password, esci: () => auth.signOut().then(() => { try { sessionStorage.clear(); localStorage.removeItem('tavolo-ospite-k'); } catch (_) {} location.reload(); }), isM, master: MASTER, email: () => (auth.currentUser && auth.currentUser.email) || ''};
 })();
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.error(e)));
 </script>
@@ -316,7 +326,7 @@ window.D20 = (() => {
 
 <main class="band">
   <header>
-    <div class="rev" title="Numero della revisione dell'app">Revisione 145</div><div class="top"><h1>Il tavolo del Master</h1><button class="mbtn" id="mbtn" type="button">Master</button></div>
+    <div class="rev" title="Numero della revisione dell'app">Revisione 146</div><div class="top"><h1>Il tavolo del Master</h1><button class="mbtn" id="mbtn" type="button">Master</button></div>
     <p>Scegli l'edizione che giochi stasera: si apre la sua sala, con gruppo, generatore di incontri e bestiario. Dalla sala torni qui con «← Menu».</p>
   </header>
 
@@ -418,7 +428,7 @@ window.D20 = (() => {
 .lbox .err{color:#f08a4b;min-height:1.4em}.chi{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:12px;font-size:15px}
 </style><div class="lbox">
   <svg viewBox="0 0 120 120" width="88" height="88" aria-hidden="true"><g fill="rgba(240,138,75,.15)" stroke="#f08a4b" stroke-width="3.5" stroke-linejoin="round"><path d="M60 8 L105 34 V86 L60 112 L15 86 V34 Z"/><path d="M60 30 L88 78 H32 Z"/></g><text x="60" y="69" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="20" fill="#f3e3c1">20</text></svg>
-  <div class="rev">Revisione 145</div><h1>Il tavolo del Master</h1><p id="lmsg">Accedi con il tuo account Google per vedere il gruppo e compilare la tua scheda.</p>
+  <div class="rev">Revisione 146</div><h1>Il tavolo del Master</h1><p id="lmsg">Accedi con il tuo account Google per vedere il gruppo e compilare la tua scheda.</p>
   <form id="lgf" hidden style="text-align:left;margin:6px 0 10px"><label for="lgn" style="display:block;margin:6px 0">Il tuo nome</label><input id="lgn" autocomplete="nickname" maxlength="30" required style="width:100%;min-height:46px;border-radius:10px;border:1px solid #3a342c;background:#221f1b;color:#ece4d6;padding:0 12px;font-size:17px;margin-bottom:12px"><button type="submit" class="pri" style="width:100%">Entra nella sessione</button></form>
   <button type="button" class="pri" id="lgo">Accedi con Google</button>
   <p style="margin:14px 0 0"><button type="button" id="lnu" style="background:none;border:0;color:#f08a4b;text-decoration:underline;min-height:40px;font-weight:400;font-size:15px;padding:0 6px">Ho un accesso Master con nome utente</button></p>
@@ -494,7 +504,12 @@ window.D20 = (() => {
   // copia di sicurezza: per ogni Master (proprietario e accessi Master)
   window.addEventListener('tavolo-auth', e => { const u = e.detail; if (!u || !T.isM(u)) return; const c = document.getElementById('chi'); if (!c || document.getElementById('bkbtn')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'mbtn'; b.id = 'bkbtn'; b.textContent = '💾 Copia di sicurezza'; b.title = 'Scarica sul dispositivo un file con tutti i dati del tavolo';
     b.addEventListener('click', async () => { if (b.disabled) return; b.disabled = true; const t0 = b.textContent; try { const r = await T.copiaSicurezza((i, n) => { b.textContent = '💾 Salvo… ' + Math.round(i / n * 100) + '%'; }); b.textContent = '✔ Copia scaricata'; alert('Copia di sicurezza scaricata: ' + r.documenti + ' documenti in ' + r.raccolte + ' raccolte (' + r.kb + ' kB). Tienila in un posto sicuro: contiene anche i segreti della campagna.'); } catch (x) { console.error(x); alert('Non sono riuscito a fare la copia: ' + ((x && x.message) || x)); } b.textContent = t0; b.disabled = false; });
-    c.appendChild(b); });
+    c.appendChild(b);
+    const r = document.createElement('label'); r.className = 'mbtn'; r.id = 'rsbtn'; r.style.cssText = 'cursor:pointer;display:inline-flex;align-items:center'; r.title = 'Ricarica i dati da una copia di sicurezza'; r.innerHTML = '♻️ Ripristina una copia<input type="file" accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0">';
+    const inp = r.querySelector('input'); inp.addEventListener('change', async () => { const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
+      if (!confirm('Ripristinare la copia «' + f.name + '»?\n\nTutti i documenti presenti nella copia torneranno come erano quel giorno (schede, gruppi, incontri, diari, mappe…). Quello che hai creato dopo e che non è nella copia resta com\'è.\n\nConsiglio: prima fai una nuova «Copia di sicurezza» di adesso.')) return;
+      const t0 = r.firstChild.textContent; try { const x = await T.ripristina(await f.text(), (i, n) => { r.firstChild.textContent = '♻️ Ripristino… ' + Math.round(i / n * 100) + '%'; }); r.firstChild.textContent = t0; alert('Ripristino completato: ' + x.ok + ' documenti riscritti' + (x.ko ? ', ' + x.ko + ' non riusciti (controlla di essere il Master)' : '') + (x.quando ? '. Copia del ' + new Date(x.quando).toLocaleString('it-IT') : '') + '.\nRicarico la pagina.'); location.reload(); } catch (e) { console.error(e); r.firstChild.textContent = t0; alert('Ripristino non riuscito: ' + ((e && e.message) || e)); } });
+    c.appendChild(r); });
   document.getElementById('lgo').addEventListener('click', async () => {
     document.getElementById('lerr').textContent = '';
     try { await T.accedi(); } catch (e) { console.error(e); document.getElementById('lerr').textContent = e && e.code === 'auth/unauthorized-domain' ? 'Questo indirizzo non è autorizzato in Firebase (Authentication › domini autorizzati).' : 'Accesso non riuscito: ' + ((e && e.code) || 'riprova'); }

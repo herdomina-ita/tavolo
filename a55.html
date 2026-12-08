@@ -1502,6 +1502,7 @@ function magParse35(s, CL){
   if (/^infliggi ferite/i.test(s.i || '') && o.dn) { o.at = 1; delete o.ts; delete o.mz; }
   if (/^cura ferite/i.test(s.i || '') && !o.cu) { const c2 = t.match(/cura (\d+d\d+)/i); if (c2) o.cu = c2[1]; }
   // durata in round (per gli effetti sul tavolo)
+  if (/concentrazione/i.test(String(s.d || ''))) o.conc = 1;
   const du = String(s.d || ''), dm = du.match(/(\d+)\s*(round|min\w*\.?|or[ae]\.?)(\s*\/\s*livello| per livello)?/i);
   if (dm && !/istantane|permanente/i.test(du)) { const n = Number(dm[1]) * (dm[3] ? CL : 1), u = dm[2].toLowerCase(); o.dur = u.startsWith('round') ? n : u.startsWith('min') ? n * 10 : n * 600; if (o.dur > 6000) delete o.dur; }
   return o;
