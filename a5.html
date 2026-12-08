@@ -181,6 +181,13 @@ button.pri,.btn.pri{background:linear-gradient(180deg,#f6a066,#d9692e)!important
   #nav a{flex:0 0 auto!important}
   body > header::after,header.top::after{background:linear-gradient(90deg,rgba(18,14,11,.95),rgba(18,14,11,.6)),linear-gradient(0deg,rgba(18,14,11,.9),transparent)}
 }
+
+/* abilità: dove l'eroe è competente o ha gradi */
+table.pgsk tr.pgon td,table.pgsk3 tr.pgon td{background:rgba(226,184,96,.13)}
+table.pgsk tr.pgon td:first-child,table.pgsk3 tr.pgon td:first-child{box-shadow:inset 3px 0 0 var(--ottone)}
+table.pgsk3 tr.pgno td{opacity:.5}
+.pgok{color:#7ed07a;font-weight:800}
+.pgskleg{font-size:13px;margin:6px 0 0}
 </style>
 </head>
 <body>
@@ -978,7 +985,7 @@ function pgSave(id){
   pgT[id] = setTimeout(() => {
     pgT[id] = null;
     const d = S.pg[id]; if (!S.db || !d) return;
-    try { const R = pgCalc(d), h = pgHero(d); d.riep = {eroe: (h && h.nome) || d.eroe || '', specie: d.specie || '', classe: R.cls.map(x => x.n + ' ' + x.lv).join(' / '), liv: R.L, pf: R.pf, pfAtt: d.pfAtt === '' || d.pfAtt == null ? R.pf : Number(d.pfAtt), ca: R.ca, pe: h ? h.pe : null, giocatore: d.giocatore || '', ed: PGD.ed, t: Date.now(), v: 4, mag: pgMagR(d, R), vel: R.vel, tiri: {car: Object.fromEntries(PCARK.map(k => [k, R.md[k]])), ts: Object.fromEntries(PCARK.map(k => [k, R.md[k] + (R.ts.has(k) ? R.pb : 0)])), ini: R.ini, ab: R.sk.map(x => [x.n, x.v]), att: (d.armi || []).map(a => { const r = pgAttack(d, R, a); return [a.n || 'Arma', sgn(r.bonus), r.danni || '', '']; })}}; } catch (e) {}
+    try { const R = pgCalc(d), h = pgHero(d); d.riep = {eroe: (h && h.nome) || d.eroe || '', specie: d.specie || '', classe: R.cls.map(x => x.n + ' ' + x.lv).join(' / '), liv: R.L, pf: R.pf, pfAtt: d.pfAtt === '' || d.pfAtt == null ? R.pf : Number(d.pfAtt), ca: R.ca, pe: h ? h.pe : null, giocatore: d.giocatore || '', ed: PGD.ed, t: Date.now(), v: 5, mag: pgMagR(d, R), vel: R.vel, tiri: {car: Object.fromEntries(PCARK.map(k => [k, R.md[k]])), ts: Object.fromEntries(PCARK.map(k => [k, R.md[k] + (R.ts.has(k) ? R.pb : 0)])), ini: R.ini, ab: R.sk.map(x => [x.n, x.v]), att: (d.armi || []).map(a => { const r = pgAttack(d, R, a); return [a.n || 'Arma', sgn(r.bonus), r.danni || '', '']; })}}; } catch (e) {}
     pgFly[id] = (pgFly[id] || 0) + 1;
     S.db.doc(PGC + '/' + id).set(JSON.parse(JSON.stringify(d))).then(() => { pgFly[id]--; pgEdit[id] = Date.now(); }).catch(e => { pgFly[id]--; console.error(e); toast(e && e.code === 'invalid_argument' ? 'Non puoi salvare questa scheda: chiedi al Master di invitarti come Editor' : 'Salvataggio non riuscito'); });
   }, 700);
@@ -1084,7 +1091,7 @@ function pgSheetView(){
   const id = S.pgId, d = S.pg[id];
   if (!d) return `<div class="card"><p class="empty">${S.pgLoaded ? 'Questa scheda non esiste più.' : 'Apro la scheda…'}</p><a class="btnl" href="#pg">← Schede personaggi</a></div>`;
   loadSP();
-  { const T = window.pgRiepT = window.pgRiepT || {}; if (pgCanEd(id) && (!d.riep || d.riep.v !== 4) && !pgBusy(id) && !T[id]) { T[id] = 1; pgSave(id); } else if (pgCanEd(id) && d.riep && d.riep.mag && !d.riep.mag.ok && typeof SP !== 'undefined' && SP && !pgBusy(id)) { const T2 = window.pgRiepT2 = window.pgRiepT2 || {}; if (!T2[id]) { T2[id] = 1; pgSave(id); } } }
+  { const T = window.pgRiepT = window.pgRiepT || {}; if (pgCanEd(id) && (!d.riep || d.riep.v !== 5) && !pgBusy(id) && !T[id]) { T[id] = 1; pgSave(id); } else if (pgCanEd(id) && d.riep && d.riep.mag && !d.riep.mag.ok && typeof SP !== 'undefined' && SP && !pgBusy(id)) { const T2 = window.pgRiepT2 = window.pgRiepT2 || {}; if (!T2[id]) { T2[id] = 1; pgSave(id); } } }
   const ed = pgCanEd(id), dis = ed ? '' : 'disabled', R = pgCalc(d), c = R.c, sp = R.sp, bg = R.bg, L = R.L;
   const clsTxt = R.cls.map(x => `${x.n} ${x.lv}`).join(' / ');
   const h = pgHero(d);
@@ -1159,8 +1166,8 @@ function pgSheetView(){
     ${c ? `<p class="${R.skClasse > R.skMax ? 'pgbad' : 'muted'}" style="font-size:14px;margin-top:0">Scelte di classe: ${R.skClasse}/${R.skMax} (tra quelle evidenziate)${R.cls.length > 1 ? ', comprese quelle date dal multiclasse' : ''}.${pgLvIn(d, 'Bardo') >= 2 ? ' Factotum: metà del bonus di competenza sulle abilità senza competenza.' : ''}</p>` : ''}
     ${(() => { const r = []; if (R.sp) (R.sp.sk || []).forEach((k, i) => { if (Array.isArray(k) || k === TUTTE) r.push(['r' + i, Array.isArray(k) && k[0] !== TUTTE ? k : PGD.abil.map(x => x[0]), PGD.nomeSpecie]); }); if (R.bg) R.bg.sk.forEach((k, i) => { if (k === TUTTE) r.push(['b' + i, PGD.abil.map(x => x[0]), 'Background']); }); return r.map(([k, o, lab]) => `<p style="margin:0 0 6px">${esc(lab)}: competenza in ${pgSel(id, 'skS.' + k, (d.skS || {})[k], o, '— scegli —', dis)}</p>`).join(''); })()}
     <table class="pgt pgsk"><thead><tr><th>Comp.</th><th>Maestria</th><th>Abilità</th><th>Bonus</th></tr></thead><tbody>${R.sk.map(s => { const inCl = s.inCl;
-      return `<tr class="${inCl && !s.fissa ? 'pgcl' : ''}"><td>${s.fissa ? `<span title="Da ${esc(s.fissa)}">●</span>` : pgCb(id, 'skC.' + s.n, (d.skC || {})[s.n], dis, 'Competenza in ' + s.n)}</td>
-      <td>${s.prof ? pgCb(id, 'exp.' + s.n, (d.exp || {})[s.n], dis, 'Maestria in ' + s.n) : ''}</td><td>${esc(s.n)} <span class="muted">(${PCARN[s.a].slice(0, 3)})</span></td><td><b>${sgn(s.v)}</b></td></tr>`; }).join('')}</tbody></table></div></div>`;
+      return `<tr class="${inCl && !s.fissa ? 'pgcl' : ''}${s.prof ? ' pgon' : ''}"><td>${s.fissa ? `<span title="Da ${esc(s.fissa)}">●</span>` : pgCb(id, 'skC.' + s.n, (d.skC || {})[s.n], dis, 'Competenza in ' + s.n)}</td>
+      <td>${s.prof ? pgCb(id, 'exp.' + s.n, (d.exp || {})[s.n], dis, 'Maestria in ' + s.n) : ''}</td><td>${s.prof ? '<span class="pgok" aria-label="Competente">✔</span> ' : ''}${esc(s.n)} <span class="muted">(${PCARN[s.a].slice(0, 3)})</span></td><td><b>${sgn(s.v)}</b></td></tr>`; }).join('')}</tbody></table><p class="muted pgskleg">✔ e riga evidenziata = abilità in cui l'eroe è competente.</p></div></div>`;
   // attacchi
   const ats = (d.armi || []).map((a, i) => { const r = pgAttack(d, R, a);
     return `<tr><td>${esc(a.n)}${r.w && r.w[4] ? `<div class="muted" style="font-size:13px">${esc(r.w[4])}${!PG5 && r.w[5] ? ` · padronanza: ${esc(r.w[5])}` : ''}</div>` : ''}${a.cw ? pgCWInfo(a) : ''}</td><td><b>${sgn(r.bonus)}</b></td><td>${esc(r.danni)}</td>
@@ -1476,6 +1483,8 @@ function magParse5(s, L, mod){
   if (s.lv === 0 && o.dn && /quando l'incantatore raggiunge il 5º livello|al 5º livello/i.test(t)) { const k = 1 + (L >= 5) + (L >= 11) + (L >= 17); o.dn = o.dn.replace(/^(\d+)d(\d+)/, (q, n, f) => (Number(n) * k) + 'd' + f); }
   const cu = t.match(/recupera(?:no)?\s+(?:un (?:ammontare|numero) di\s+)?punti ferita pari a\s+(\d+d\d+)(\s*\+\s*il (?:suo |proprio )?modificatore)?/i);
   if (cu) { o.cu = cu[1] + (cu[2] ? (mod >= 0 ? '+' + mod : String(mod)) : ''); const cup = t.match(/curati aumentano di (\d+d\d+)/i) || t.match(/guarigione aumenta di (\d+d\d+)/i); if (cup) o.up = cup[1]; delete o.dn; }
+  const du = String(s.durata || ''); if (/concentrazione/i.test(du)) o.conc = 1;
+  const dm = du.match(/(\d+)\s*(round|minut|or[ae])/i); if (dm && !/istantane/i.test(du)) { const n = Number(dm[1]), u = dm[2].toLowerCase(); o.dur = u.startsWith('round') ? n : u.startsWith('min') ? n * 10 : n * 600; if (o.dur > 6000) delete o.dur; }
   return o;
 }
 const MAGTS35 = {tempra: 'f', riflessi: 'r', 'volontà': 'v', volonta: 'v'};
@@ -1487,8 +1496,14 @@ function magParse35(s, CL){
   let m = t.match(/(\d+)d(\d+) (?:danni|punti di danno)(?: da| di)? ?([a-zàèéìòù]*) per (?:ogni )?livello dell'incantatore(?: \(massimo (\d+)d\d+\))?/i);
   if (m) { const n = Math.min(Number(m[1]) * CL, m[4] ? Number(m[4]) : 99); o.dn = n + 'd' + m[2]; o.tp = m[3] || ''; }
   else if ((m = t.match(/(\d+d\d+(?:\s*\+\s*\d+)?) (?:danni|punti di danno)(?: da| di)? ?([a-zàèéìòù]*)/i)) && (o.ts || o.at || /infligge|subisce/i.test(t))) { o.dn = m[1].replace(/\s+/g, ''); o.tp = m[2] || ''; }
-  const c = t.match(/cura (\d+d\d+) (?:danni|punti ferita) \+ 1 (?:punto )?per livello dell'incantatore \(massimo \+(\d+)\)/i);
-  if (c) { o.cu = c[1] + '+' + Math.min(CL, Number(c[2])); delete o.dn; delete o.ts; delete o.mz; }
+  // «Nd8 +1 per livello dell'incantatore (massimo +X)»: cure, infliggi ferite, produrre fiamma…
+  const pl = t.match(/(cura|infligg\w*|pari a)\s+(\d+d\d+)\s*(?:danni|punti ferita)?\s*\+\s*1\s+(?:punto\s+)?per livello dell'incantatore\s*\(massimo \+(\d+)\)/i);
+  if (pl) { const ex = pl[2] + '+' + Math.min(CL, Number(pl[3])); if (/^cura/i.test(pl[1])) { o.cu = ex; delete o.dn; delete o.ts; delete o.mz; delete o.at; } else { o.dn = ex; if (!o.tp) { const tp = t.match(/danni da ([a-zàèéìòù]+)/i); o.tp = tp ? tp[1] : ''; } } }
+  if (/^infliggi ferite/i.test(s.i || '') && o.dn) { o.at = 1; delete o.ts; delete o.mz; }
+  if (/^cura ferite/i.test(s.i || '') && !o.cu) { const c2 = t.match(/cura (\d+d\d+)/i); if (c2) o.cu = c2[1]; }
+  // durata in round (per gli effetti sul tavolo)
+  const du = String(s.d || ''), dm = du.match(/(\d+)\s*(round|min\w*\.?|or[ae]\.?)(\s*\/\s*livello| per livello)?/i);
+  if (dm && !/istantane|permanente/i.test(du)) { const n = Number(dm[1]) * (dm[3] ? CL : 1), u = dm[2].toLowerCase(); o.dur = u.startsWith('round') ? n : u.startsWith('min') ? n * 10 : n * 600; if (o.dur > 6000) delete o.dur; }
   return o;
 }
 function pgMagR(d, R){

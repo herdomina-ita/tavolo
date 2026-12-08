@@ -209,9 +209,20 @@ window.TAVOLO = (() => {
     await fdb.doc('comaster/' + cr.user.uid).set({nome: String(nome).trim(), utente: n, quando: Date.now(), da: auth.currentUser.email});
     await app2.auth().signOut(); return n;
   };
+  // copia di sicurezza: scarica in un file JSON tutte le raccolte note (anche quelle di ogni avventura)
+  const copiaSicurezza = async avanz => {
+    const base = ['avventure', 'membri', 'comaster', 'ospiti', 'arsenale', 'custode', 'pubblico', 'inviti', 'scontri', 'testi', 'img', 'immagini', 'e5immagini', 'e55immagini', 'stato', 'e5stato', 'e55stato', 'incontri', 'e5incontri', 'e55incontri', 'pg35', 'e5pg', 'e55pg', 'pg35spx', 'e5pgspx', 'e55pgspx', 'schede', 'e5schede', 'e55schede', 'gruppo', 'master', 'riservate', 'diario_m', 'diario_p', 'diari', 'diari5', 'diariovoci', 'diariovoci5', 'vtt', 'vttsc', 'vttimg', 'vttp', 'vttaudio', 'vttaud', 'vtteroi', 'vttnote'];
+    for (const p of ['pv_', 'pv5_']) for (const c of ['master', 'gruppo', 'riservate', 'diario_m', 'diario_p', 'custode', 'scontri', 'testi', 'img', 'pubblico']) base.push(p + c);
+    for (const ed of ['35', '5', '55']) { try { const d = await fdb.doc('avventure/' + ed).get(); const l = (d.exists && d.data().lista) || []; const pre = ed === '35' ? '' : 'e' + ed; for (const x of l) if (x && x.id && x.id !== 'base') base.push(pre + 'incontri_' + x.id, (ed === '35' ? 'pg35' : pre + 'pg') + '_' + x.id); } catch (e) { console.error(e); } }
+    const tutto = {}, nomi = [...new Set(base)]; let i = 0, nd = 0;
+    for (const c of nomi) { i++; if (avanz) avanz(i, nomi.length); try { const q = await fdb.collection(c).get(); if (q.empty) continue; tutto[c] = {}; q.forEach(d => { tutto[c][d.id] = d.data(); nd++; }); } catch (e) { /* raccolta non leggibile: si salta */ } }
+    const testo = JSON.stringify({'tavolo-copia': 1, quando: new Date().toISOString(), da: (auth.currentUser && auth.currentUser.email) || '', raccolte: tutto}, (k, v) => v && typeof v === 'object' && typeof v.toMillis === 'function' ? {__ts: v.toMillis()} : v);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([testo], {type: 'application/json'})); a.download = 'tavolo-copia-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    return {raccolte: Object.keys(tutto).length, documenti: nd, kb: Math.round(testo.length / 1024)};
+  };
   const listaMaster = async () => (await fdb.collection('comaster').get()).docs.map(d => ({uid: d.id, ...d.data()}));
   const togliMaster = uid => fdb.doc('comaster/' + uid).delete();
-  return {ok: true, auth, ospite, invTok, isOspite: () => OSP, accedi, accediNome, creaMaster, listaMaster, togliMaster, isOwn: () => isOwn(auth.currentUser), slug, password, esci: () => auth.signOut().then(() => { try { sessionStorage.clear(); localStorage.removeItem('tavolo-ospite-k'); } catch (_) {} location.reload(); }), isM, master: MASTER, email: () => (auth.currentUser && auth.currentUser.email) || ''};
+  return {ok: true, auth, ospite, invTok, isOspite: () => OSP, accedi, accediNome, creaMaster, listaMaster, togliMaster, copiaSicurezza, isOwn: () => isOwn(auth.currentUser), slug, password, esci: () => auth.signOut().then(() => { try { sessionStorage.clear(); localStorage.removeItem('tavolo-ospite-k'); } catch (_) {} location.reload(); }), isM, master: MASTER, email: () => (auth.currentUser && auth.currentUser.email) || ''};
 })();
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.error(e)));
 </script>
@@ -305,7 +316,7 @@ window.D20 = (() => {
 
 <main class="band">
   <header>
-    <div class="rev" title="Numero della revisione dell'app">Revisione 143</div><div class="top"><h1>Il tavolo del Master</h1><button class="mbtn" id="mbtn" type="button">Master</button></div>
+    <div class="rev" title="Numero della revisione dell'app">Revisione 144</div><div class="top"><h1>Il tavolo del Master</h1><button class="mbtn" id="mbtn" type="button">Master</button></div>
     <p>Scegli l'edizione che giochi stasera: si apre la sua sala, con gruppo, generatore di incontri e bestiario. Dalla sala torni qui con «← Menu».</p>
   </header>
 
@@ -407,7 +418,7 @@ window.D20 = (() => {
 .lbox .err{color:#f08a4b;min-height:1.4em}.chi{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:12px;font-size:15px}
 </style><div class="lbox">
   <svg viewBox="0 0 120 120" width="88" height="88" aria-hidden="true"><g fill="rgba(240,138,75,.15)" stroke="#f08a4b" stroke-width="3.5" stroke-linejoin="round"><path d="M60 8 L105 34 V86 L60 112 L15 86 V34 Z"/><path d="M60 30 L88 78 H32 Z"/></g><text x="60" y="69" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="20" fill="#f3e3c1">20</text></svg>
-  <div class="rev">Revisione 143</div><h1>Il tavolo del Master</h1><p id="lmsg">Accedi con il tuo account Google per vedere il gruppo e compilare la tua scheda.</p>
+  <div class="rev">Revisione 144</div><h1>Il tavolo del Master</h1><p id="lmsg">Accedi con il tuo account Google per vedere il gruppo e compilare la tua scheda.</p>
   <form id="lgf" hidden style="text-align:left;margin:6px 0 10px"><label for="lgn" style="display:block;margin:6px 0">Il tuo nome</label><input id="lgn" autocomplete="nickname" maxlength="30" required style="width:100%;min-height:46px;border-radius:10px;border:1px solid #3a342c;background:#221f1b;color:#ece4d6;padding:0 12px;font-size:17px;margin-bottom:12px"><button type="submit" class="pri" style="width:100%">Entra nella sessione</button></form>
   <button type="button" class="pri" id="lgo">Accedi con Google</button>
   <p style="margin:14px 0 0"><button type="button" id="lnu" style="background:none;border:0;color:#f08a4b;text-decoration:underline;min-height:40px;font-weight:400;font-size:15px;padding:0 6px">Ho un accesso Master con nome utente</button></p>
@@ -480,6 +491,10 @@ window.D20 = (() => {
     document.getElementById('cmn').focus();
   };
   window.addEventListener('tavolo-auth', e => { const u = e.detail; if (!u || !T.isOwn()) return; const c = document.getElementById('chi'); if (c && !document.getElementById('cmbtn')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'mbtn'; b.id = 'cmbtn'; b.textContent = '👥 Accessi Master'; b.addEventListener('click', gestisci); c.appendChild(b); } });
+  // copia di sicurezza: per ogni Master (proprietario e accessi Master)
+  window.addEventListener('tavolo-auth', e => { const u = e.detail; if (!u || !T.isM(u)) return; const c = document.getElementById('chi'); if (!c || document.getElementById('bkbtn')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'mbtn'; b.id = 'bkbtn'; b.textContent = '💾 Copia di sicurezza'; b.title = 'Scarica sul dispositivo un file con tutti i dati del tavolo';
+    b.addEventListener('click', async () => { if (b.disabled) return; b.disabled = true; const t0 = b.textContent; try { const r = await T.copiaSicurezza((i, n) => { b.textContent = '💾 Salvo… ' + Math.round(i / n * 100) + '%'; }); b.textContent = '✔ Copia scaricata'; alert('Copia di sicurezza scaricata: ' + r.documenti + ' documenti in ' + r.raccolte + ' raccolte (' + r.kb + ' kB). Tienila in un posto sicuro: contiene anche i segreti della campagna.'); } catch (x) { console.error(x); alert('Non sono riuscito a fare la copia: ' + ((x && x.message) || x)); } b.textContent = t0; b.disabled = false; });
+    c.appendChild(b); });
   document.getElementById('lgo').addEventListener('click', async () => {
     document.getElementById('lerr').textContent = '';
     try { await T.accedi(); } catch (e) { console.error(e); document.getElementById('lerr').textContent = e && e.code === 'auth/unauthorized-domain' ? 'Questo indirizzo non è autorizzato in Firebase (Authentication › domini autorizzati).' : 'Accesso non riuscito: ' + ((e && e.code) || 'riprova'); }

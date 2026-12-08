@@ -376,7 +376,7 @@ async function chiaveInvito(nuova){
   V.main.invito = tok; await saveMain(); return tok;
 }
 // ---------- Effetti in corso (incantesimi con durata in round) ----------
-const EFFL = [['Benedizione', 10, 50], ['Anatema', 10, 50], ['Scudo della fede', 100, 50], ['Velocità', 10, 5], ['Lentezza', 10, 5], ['Luminescenza', 10, 50], ['Blocca persone', 10, 5], ['Paura', 10, 5], ['Ragnatela', 600, 500], ['Silenzio', 100, 5], ['Invisibilità', 600, 50], ['Arma spirituale', 10, 5], ['Ingrandire persone', 10, 50], ['Nube maleodorante', 10, 5], ['Preghiera', 0, 5], ['Forza del toro', 0, 50], ['Spiriti guardiani', 100, 0], ['Marchio del cacciatore', 600, 0], ['Ispirazione bardica', 100, 5], ['Ira', 10, 6]];
+const EFFL = [['Benedizione', 10, 50, 1], ['Anatema', 10, 50, 1], ['Scudo della fede', 100, 50, 1], ['Velocità', 10, 5, 1], ['Lentezza', 10, 5, 1], ['Luminescenza', 10, 50, 1], ['Blocca persone', 10, 5, 1], ['Paura', 10, 5, 1], ['Ragnatela', 600, 500, 1], ['Silenzio', 100, 5, 1], ['Invisibilità', 600, 50, 1], ['Arma spirituale', 10, 5], ['Ingrandire persone', 10, 50, 1], ['Nube maleodorante', 10, 5, 1], ['Preghiera', 0, 5], ['Forza del toro', 0, 50], ['Spiriti guardiani', 100, 0, 1], ['Marchio del cacciatore', 600, 0, 1], ['Ispirazione bardica', 100, 5], ['Ira', 10, 6]];
 const effDur = n => { const x = EFFL.find(e => e[0].toLowerCase() === String(n || '').trim().toLowerCase()); return x ? (V.ed === '35' ? x[2] : x[1]) : 0; };
 function effLista(){
   const M = (V.main && V.main.eff) || [], off = new Set((V.main && V.main.effOff) || []), ids = new Set(M.map(e => e.id)), out = M.map(e => ({...e}));
@@ -387,13 +387,13 @@ function effChi(e){ const t = e.tok && V.sc && V.sc.tok && V.sc.tok[e.tok]; retu
 function drawEff(){
   const el = $('#vteff'); if (!el) return; const L = effLista();
   el.innerHTML = L.map(e => { const r = Math.max(0, Number(e.r) || 0), chi = effChi(e);
-    return `<div class="ef${r <= 1 ? ' ult' : ''}${e.nuovo ? ' nuovo' : ''}"><div><b>✨ ${esc(e.n)}</b><small>${chi ? 'da ' + esc(chi) : ''}${e.su ? (chi ? ' · ' : '') + 'su ' + esc(e.su) : ''}</small></div><span class="r" title="Round rimasti">${r} ${r === 1 ? 'round' : 'round'}</span>${V.master ? `<button data-v="effm" data-eid="${esc(e.id)}" aria-label="Togli un round a ${esc(e.n)}">−</button><button data-v="effp" data-eid="${esc(e.id)}" aria-label="Aggiungi un round a ${esc(e.n)}">+</button><button data-v="effx" data-eid="${esc(e.id)}" aria-label="Termina ${esc(e.n)}">✕</button>` : ''}</div>`; }).join('');
+    return `<div class="ef${r <= 1 ? ' ult' : ''}${e.nuovo ? ' nuovo' : ''}"><div><b>${e.conc ? '🎯' : '✨'} ${esc(e.n)}</b><small>${e.conc ? 'concentrazione · ' : ''}${chi ? 'da ' + esc(chi) : ''}${e.su ? (chi ? ' · ' : '') + 'su ' + esc(e.su) : ''}</small></div><span class="r" title="Round rimasti">${r} ${r === 1 ? 'round' : 'round'}</span>${V.master ? `<button data-v="effm" data-eid="${esc(e.id)}" aria-label="Togli un round a ${esc(e.n)}">−</button><button data-v="effp" data-eid="${esc(e.id)}" aria-label="Aggiungi un round a ${esc(e.n)}">+</button><button data-v="effx" data-eid="${esc(e.id)}" aria-label="Termina ${esc(e.n)}">✕</button>` : ''}</div>`; }).join('');
 }
 // il Master porta nel tavolo gli effetti lanciati dai giocatori
 async function effAdotta(){
   if (!V.master || !V.main) return false; const M = V.main.eff || (V.main.eff = []), off = V.main.effOff || (V.main.effOff = []), ids = new Set(M.map(e => e.id)); let n = 0;
   for (const d of Object.values(V.pv || {})) for (const e of (d.eff || [])) if (e && e.id && !ids.has(e.id) && !off.includes(e.id)) { ids.add(e.id); off.push(e.id); M.push({id: e.id, n: e.n, r: e.r, tok: e.tok || '', su: e.su || '', da: e.da || '', t: e.t || Date.now()}); n++; }
-  if (n) { V.main.effOff = off.slice(-150); await saveMain(); }
+  if (n) { const ult = {}; for (const e of M) if (e.conc && e.tok && (!ult[e.tok] || e.t > ult[e.tok].t)) ult[e.tok] = e; V.main.eff = M.filter(e => !(e.conc && e.tok && ult[e.tok] !== e)); V.main.effOff = off.slice(-150); await saveMain(); }
   return n > 0;
 }
 // avanza il turno: l'effetto scala all'inizio del turno di chi l'ha lanciato, altrimenti a ogni nuovo round
@@ -415,23 +415,37 @@ function effDialog(){
     <datalist id="vefdl">${EFFL.filter(e => (V.ed === '35' ? e[2] : e[1]) > 0).map(e => `<option value="${esc(e[0])}">`).join('')}</datalist>
     <div class="vrow" style="align-items:flex-end"><div style="flex:1"><label for="vefr">Durata in round</label><input id="vefr" type="number" min="1" max="9999" inputmode="numeric" value="10"></div>
       <div style="flex:2"><label for="veft2">Lanciato da</label><select id="veft2"><option value="">—</option>${toks.map(([id, t]) => `<option value="${esc(id)}"${id === sel ? ' selected' : ''}>${esc(tokNome(t))}</option>`).join('')}</select></div></div>
+    ${V.ed !== '35' ? '<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="vefc" style="width:auto;min-height:0"> 🎯 Concentrazione: se chi lo lancia subisce danni, tira da solo il tiro salvezza su Costituzione</label>' : ''}
     <label for="vefs">Su chi (facoltativo)</label><input id="vefs" placeholder="Es. tutto il gruppo, il troll">
     <p class="muted" style="font-size:13px;margin:4px 0 8px">1 minuto = 10 round · 10 minuti = 100 round · 1 ora = 600 round${V.ed === '35' ? ' · durate suggerite per un incantatore di 5° livello' : ''}.</p>
     <div class="vrow"><button class="vbtn pri" data-v="effsave">✨ Lancia</button><button class="vbtn" data-v="invchiudi">Annulla</button></div></div>`;
   $('#vroot').appendChild(d);
   d.addEventListener('click', e => { if (e.target === d) { d.remove(); if (V.invBack) V.invBack.focus(); } });
   d.addEventListener('keydown', e => { if (e.key === 'Escape') { d.remove(); if (V.invBack) V.invBack.focus(); } if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); const b = d.querySelector('[data-v=effsave]'); b && b.click(); } });
-  const n = $('#vefn'); n.addEventListener('input', () => { const r = effDur(n.value); if (r) $('#vefr').value = r; });
+  const n = $('#vefn'); n.addEventListener('input', () => { const r = effDur(n.value); if (r) $('#vefr').value = r; const x = EFFL.find(e => e[0].toLowerCase() === n.value.trim().toLowerCase()), c = $('#vefc'); if (c && x) c.checked = !!x[3]; });
   setTimeout(() => n.focus(), 30);
 }
 async function effSalva(){
   const n = ($('#vefn').value || '').trim().slice(0, 60), r = Math.min(9999, Math.max(1, Math.round(Number($('#vefr').value) || 0))), tok = $('#veft2').value, su = ($('#vefs').value || '').trim().slice(0, 60);
   if (!n) { toast('Scrivi il nome dell\'effetto.'); $('#vefn').focus(); return; }
-  const t = tok && V.sc && V.sc.tok[tok], e = {id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n, r, tok: tok || '', su, da: t ? tokNome(t) : myName(), t: Date.now()};
+  const t = tok && V.sc && V.sc.tok[tok], e = {id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n, r, tok: tok || '', su, da: t ? tokNome(t) : myName(), t: Date.now(), ...(($('#vefc') || {}).checked && tok ? {conc: 1} : {})};
   const dl = $('#vinv'); if (dl) dl.remove();
-  if (V.master) { if (!V.main) return; (V.main.eff = V.main.eff || []).push(e); await saveMain(); }
+  await effAggiungi(e); toast(`✨ ${n}: ${r} round${e.conc ? ' · concentrazione' : ''}`);
+}
+// un incantatore mantiene una sola concentrazione: la nuova sostituisce la vecchia
+async function effAggiungi(e){
+  if (V.master) { if (!V.main) return; const M = V.main.eff = V.main.eff || []; if (e.conc) V.main.eff = M.filter(x => !(x.conc && x.tok === e.tok)); V.main.eff.push(e); await saveMain(); }
   else { const d = myPv(); d.eff = [...(d.eff || []), e].slice(-12); V.pv[V.uid] = d; await savePv(d); }
-  drawEff(); toast(`✨ ${n}: ${r} round`);
+  drawEff();
+}
+// tiro salvezza di concentrazione (5e/5.5): lo fa il dispositivo del Master quando l'incantatore perde punti ferita
+async function concCheck(id, danno){
+  if (!V.master || !V.main || V.ed === '35') return; const L = (V.main.eff || []).filter(e => e.conc && e.tok === id); if (!L.length) return;
+  const t = V.sc && V.sc.tok[id]; if (!t) return; const cd = Math.min(30, Math.max(10, Math.floor(danno / 2))), mod = tsMod(id, 'cos') || 0, hp = tokHp(t);
+  if (hp && hp.cur <= 0) { V.main.eff = V.main.eff.filter(e => !L.includes(e)); await saveMain(); drawEff(); fxManda({tok: id, txt: 'Concentrazione persa', cls: 'm'}); return; }
+  const r = await lancia('1d20' + (mod ? (mod > 0 ? '+' + mod : String(mod)) : ''), false, `${tokNome(t)} · concentrazione su ${L.map(e => e.n).join(', ')} (CD ${cd})`, 3); if (!r) return;
+  if (r.tot >= cd) fxManda({tok: id, txt: 'Concentrazione mantenuta', cls: 'c'});
+  else { V.main.eff = (V.main.eff || []).filter(e => !L.includes(e)); await saveMain(); drawEff(); fxManda({tok: id, txt: 'Concentrazione persa: ' + L.map(e => e.n).join(', '), cls: 'm'}); }
 }
 // ---------- Selezione multipla
 function drawBox(){
@@ -564,6 +578,8 @@ const METEO = [['', 'Nessuno'], ['pioggia', '🌧️ Pioggia'], ['tempesta', '�
 // suono del meteo: pioggia e vento sono generati qui (Web Audio), tempesta e braci sono registrazioni libere
 const METEO_FILE = {tempesta: ['https://upload.wikimedia.org/wikipedia/commons/transcoded/4/42/Rain_and_thunder.ogg/Rain_and_thunder.ogg.mp3', 'https://upload.wikimedia.org/wikipedia/commons/4/42/Rain_and_thunder.ogg'], braci: ['https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b1/Campfire_sound_ambience.ogg/Campfire_sound_ambience.ogg.mp3', 'https://upload.wikimedia.org/wikipedia/commons/b/b1/Campfire_sound_ambience.ogg']};
 const AM = {k: '', ctx: null, out: null, nodes: [], el: null, need: false}; window.__AM = AM;
+// modalità effetti leggeri (per dispositivo): niente animazioni pesanti per telefoni vecchi
+function leggero(){ try { return localStorage.getItem('vtt-leggero') === '1'; } catch (_) { return false; } }
 function meteoVol(){ const sc = V.sc || {}, p = audPref(); if (p.mute || p.meteoMute || sc.meteoSuono === false || !sc.meteo) return 0; return (sc.meteoVol ?? 60) / 100 * (p.meteo ?? 80) / 100; }
 function meteoStopSuono(){ AM.nodes.forEach(n => { try { n.stop && n.stop(); } catch (_) {} try { n.disconnect(); } catch (_) {} }); AM.nodes = []; if (AM.el) { try { AM.el.pause(); } catch (_) {} AM.el.removeAttribute('src'); AM.el = null; } AM.need = false; }
 function meteoCtx(){ if (!AM.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AM.ctx = new C(); AM.out = AM.ctx.createGain(); AM.out.gain.value = 0; AM.out.connect(AM.ctx.destination); } return AM.ctx; }
@@ -593,7 +609,8 @@ function meteoSblocca(){ if (!AM.ctx && AM.sfxNeed) meteoCtx(); if (AM.ctx && AM
 function meteoStart(){
   const cv = $('#vtmeteo'); const k = (V.sc && V.sc.meteo) || '';
   meteoAudio();
-  if (!cv) return; if (V.mt && V.mt.k === k && V.mt.cv === cv) return;
+  if (!cv) return; if (leggero()) { if (V.mt) cancelAnimationFrame(V.mt.raf); V.mt = null; cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); return; }
+  if (V.mt && V.mt.k === k && V.mt.cv === cv) return;
   if (V.mt) cancelAnimationFrame(V.mt.raf); V.mt = {k, cv, raf: 0, P: [], t0: performance.now(), flash: 0};
   const x = cv.getContext('2d'); if (!k) { x.clearRect(0, 0, cv.width, cv.height); return; }
   const lento = matchMedia('(prefers-reduced-motion: reduce)').matches, M = V.mt;
@@ -692,6 +709,9 @@ async function spendiSlot(t, M, s, ci, scelta){
   else { const a = Array.isArray(d.slotUsati) ? [...d.slotUsati] : []; const idx = scelta === 'p' ? 9 : (Number(scelta) || s.lv) - 1; for (let i = 0; i < idx; i++) if (a[i] == null) a[i] = 0; a[idx] = (a[idx] || 0) + 1; d.slotUsati = a; d.riep.mag.usati = a; }
   V.pg[t.pg] = d; try { await V.db.doc(pgc + '/' + t.pg).set(d); } catch (e) { console.error(e); toast(errMsg(e)); } return true;
 }
+async function spEffetto(s, id, nm, nomi){
+  if (!s.dur) return; await effAggiungi({id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n: s.n, r: s.dur, tok: id, su: nomi.join(', ').slice(0, 60), da: nm, t: Date.now(), ...(s.conc && V.ed !== '35' ? {conc: 1} : {})});
+}
 async function lanciaSp(id, targets){
   const t = V.sc && V.sc.tok[id], M = magDi(t), L = magLista(M), x = V.hspSel && L[V.hspSel.k]; if (!t || !x) return; const s = x.s, nm = tokNome(t), pre = V.master ? nm + ' · ' : '';
   const scelta = ($('#vhslv') || {}).value || (s.lv ? String(s.lv) : ''), slv = scelta === 'p' ? M.patto[1] : Number(scelta) || s.lv, extra = Math.max(0, slv - s.lv);
@@ -699,7 +719,7 @@ async function lanciaSp(id, targets){
   await spendiSlot(t, M, s, x.ci, scelta);
   const fx = TPFX[String(s.tp || '').toLowerCase()] || (s.cu ? 'radioso' : '');
   fxManda({k: 's', fx: fx || 'radioso'}); for (const tid of targets) fxManda({k: 'l', a: id, b: tid});
-  if (!targets.length) { fxManda({tok: id, txt: '✨ ' + s.n, cls: 'c'}); await annuncia(`${pre}lancia ${s.n}${s.lv ? ' (slot ' + slv + 'º)' : ''}`); V.hspSel = null; V.hudH = ''; drawHud(); return; }
+  if (!targets.length) { fxManda({tok: id, txt: '✨ ' + s.n, cls: 'c'}); await annuncia(`${pre}lancia ${s.n}${s.lv ? ' (slot ' + slv + 'º)' : ''}`); await spEffetto(s, id, nm, []); V.hspSel = null; V.hudH = ''; drawHud(); return; }
   const tnm = tid => { const q = V.sc.tok[tid]; return q && q.hid && !V.master ? 'qualcuno' : tokNome(q); };
   if (s.cu) { const y = await lancia(piuDadi(s.cu, s.up, extra), false, `${pre}${s.n} cura ${tnm(targets[0])}`); if (y) await applicaDanno(targets[0], -Math.max(0, y.tot)); }
   else if (s.at) { for (const tid of targets) { const ca = caDi(V.sc.tok[tid]), a = await lancia(d20(x.att), false, `${pre}${s.n} contro ${tnm(tid)}`); if (!a) continue; const nat = ((a.d || []).find(q => q[0] === 20 && q[2]) || [])[1], hit = ca == null ? null : (nat === 20 || (nat !== 1 && a.tot >= ca));
@@ -710,6 +730,7 @@ async function lanciaSp(id, targets){
     for (const tid of targets) { const mod = tsMod(tid, s.ts), r = await lancia('1d20' + (mod ? (mod > 0 ? '+' + mod : String(mod)) : ''), false, `${tnm(tid)} · TS ${TSN[s.ts]} contro ${s.n} (CD ${x.cd})`, 1); if (!r) continue; const ok = r.tot >= x.cd;
       fxManda({tok: tid, txt: ok ? 'Salvato!' : 'Fallito!', cls: ok ? 'c' : 'd'}); if (y) { const n = ok ? (s.mz ? Math.floor(y.tot / 2) : 0) : y.tot; if (n > 0) await applicaDanno(tid, n); } } }
   else if (s.dn) { for (const tid of targets) { const y = await lancia(piuDadi(s.dn, s.up, extra), false, `${pre}${s.n} colpisce ${tnm(tid)}`); if (y) await applicaDanno(tid, Math.max(0, y.tot)); } }
+  await spEffetto(s, id, nm, targets.map(q => tnm(q)));
   V.hspSel = null; V.hudH = ''; drawHud();
 }
 // ---------- Guida rapida (si apre all'avvio finché non spunti «Non mostrare più»)
@@ -718,7 +739,7 @@ const guidaNo = () => { try { return !!localStorage.getItem(guidaK()); } catch (
 function guida(){
   const old = $('#vinv'); if (old) old.remove(); V.invBack = document.activeElement;
   const P = [['✋', 'Muovi', 'Trascina il tuo eroe sulla mappa. Tasto destro o spazio durante il trascinamento per fare una tappa.'], ['⚔', 'Scheda rapida', 'In basso: punti ferita, CA, armi e ✨ incantesimi. Tocca un\'arma o un incantesimo, poi il bersaglio: il tiro e i danni sono automatici.'],
-    ['🎲', 'Dadi', 'Nel pannello: tiri liberi e il tuo colore dei dadi.'], ['💬', 'Chat', 'Nel pannello: scrivi a tutti o sussurra al Master.'], ['📜', 'Dispense', 'Lettere, ritratti e indizi che il Master ti ha mostrato.'], ['🎵', 'Audio', 'Il tuo volume di musica, effetti e meteo, o escludili.'],
+    ['🎲', 'Dadi', 'Nel pannello: tiri liberi, il tuo colore dei dadi e «🪶 Effetti leggeri» se il telefono va a scatti.'], ['💬', 'Chat', 'Nel pannello: scrivi a tutti o sussurra al Master.'], ['📜', 'Dispense', 'Lettere, ritratti e indizi che il Master ti ha mostrato.'], ['🎵', 'Audio', 'Il tuo volume di musica, effetti e meteo, o escludili.'],
     ['📏', 'Righello', 'Misura le distanze in metri.'], ['📐', 'Aree', 'Disegna coni, sfere e linee degli incantesimi.'], ['✏️', 'Disegna', 'Segni a mano libera sulla mappa.'], ['✨', 'Effetti', 'Incantesimi con durata in round, visibili a tutti.']];
   const M = [['🧰', 'Elementi', 'Trappole, tesori, eventi, luci con fiamma o fisse, PNG: trascinali sulla mappa (entrano nascosti).'], ['🌀', 'Condizioni', 'Trascinale su un token.'], ['⬚', 'Seleziona', 'Riquadro per prendere più token insieme.'], ['📌', 'Note', 'Appunti sulla mappa visibili solo a te.'],
     ['🌫️', 'Nebbia', 'Copri e scopri la mappa.'], ['🧱', 'Muri', 'Muri e porte che bloccano luce e vista.'], ['🔗', 'Invita', 'Il link per far entrare i giocatori.'], ['☰', 'Pannello', 'Token, Iniziativa (Turno successivo), Dadi, Chat, Scena (mappa, luce, meteo, musica).']];
@@ -814,6 +835,7 @@ function fxTesto(id, txt, cls){
 function fxEventi(ev){
   V.shake = V.shake || {};
   for (const [id, dlt, pr, cu, pg] of ev) {
+    if (dlt < 0 && V.master) concCheck(id, -dlt);
     if (dlt < 0) { sfx('colpo'); fxTesto(id, '−' + Math.abs(dlt), 'd' + (Math.abs(dlt) >= 15 ? ' k' : '')); V.shake[id] = Date.now() + 450; const el = document.querySelector(`.vtok[data-tok="${CSS.escape(id)}"]`); if (el) { el.classList.remove('colp'); void el.offsetWidth; el.classList.add('colp'); } }
     else { sfx('cura'); fxTesto(id, '+' + dlt, 'c'); }
     if (cu <= 0 && pr > 0) setTimeout(() => { sfx('morte'); fxTesto(id, pg ? 'A terra!' : '💀', pg ? 'm' : 'k'); }, 500);
@@ -890,7 +912,7 @@ async function risolviAttacco(m, tid){
   await applicaDanno(tid, Math.max(0, y.tot));
 }
 async function applicaDanno(tid, n){
-  const tg = V.sc && V.sc.tok[tid], hp = tg && tokHp(tg); if (!hp || !hp.max) { toast('Il bersaglio non ha punti ferita: applica i danni a mano.'); return; }
+  const tg = V.sc && V.sc.tok[tid], hp = tg && tokHp(tg, true); if (!hp || !hp.max) { toast('Il bersaglio non ha punti ferita: applica i danni a mano.'); return; }
   const nuovo = n < 0 ? Math.min(hp.max, Math.max(V.ed === '35' ? hp.cur : 0, hp.cur) - n) : V.ed === '35' ? hp.cur - n : Math.max(0, hp.cur - n);
   if (V.master || (tg.pg && tg.pg === V.uid)) return setHp(tid, nuovo);
   const d = myPv(); d.req = [...(d.req || []), {id: rid('q'), tok: tid, n, sc: V.sid, t: Date.now()}].slice(-20); V.pv[V.uid] = d; await savePv(d);
@@ -898,7 +920,7 @@ async function applicaDanno(tid, n){
 }
 async function reqAdotta(){
   if (!V.master || !V.main || !V.sc) return; const off = V.main.reqOff || (V.main.reqOff = []); let ch = false;
-  for (const d of Object.values(V.pv || {})) for (const q of (d.req || [])) { if (!q || !q.id || off.includes(q.id) || q.sc !== V.sid) continue; off.push(q.id); ch = true; const tg = V.sc.tok[q.tok], hp = tg && tokHp(tg); if (hp && hp.max) await setHp(q.tok, q.n < 0 ? Math.min(hp.max, Math.max(V.ed === '35' ? hp.cur : 0, hp.cur) - q.n) : V.ed === '35' ? hp.cur - q.n : Math.max(0, hp.cur - q.n)); }
+  for (const d of Object.values(V.pv || {})) for (const q of (d.req || [])) { if (!q || !q.id || off.includes(q.id) || q.sc !== V.sid) continue; off.push(q.id); ch = true; const tg = V.sc.tok[q.tok], hp = tg && tokHp(tg, true); if (hp && hp.max) await setHp(q.tok, q.n < 0 ? Math.min(hp.max, Math.max(V.ed === '35' ? hp.cur : 0, hp.cur) - q.n) : V.ed === '35' ? hp.cur - q.n : Math.max(0, hp.cur - q.n)); }
   if (ch) { V.main.reqOff = off.slice(-200); await saveMain(); }
 }
 // ---------- Effetti animati (aree degli incantesimi e linee d'attacco) su un livello sopra la mappa
@@ -908,7 +930,7 @@ function fxArea(a){
   const g = areaGeo(a); if (!g) return; const P = [], n = {fuoco: 90, gelo: 70, fulmine: 0, acido: 60, veleno: 26, necrotico: 34, radioso: 50, tuono: 0}[a.fx] || 40;
   let bx0 = g.c ? a.x - g.L : Math.min(...g.pts.map(q => q[0])), bx1 = g.c ? a.x + g.L : Math.max(...g.pts.map(q => q[0])), by0 = g.c ? a.y - g.L : Math.min(...g.pts.map(q => q[1])), by1 = g.c ? a.y + g.L : Math.max(...g.pts.map(q => q[1]));
   for (let i = 0, tries = 0; i < n && tries < n * 30; tries++) { const x = bx0 + Math.random() * (bx1 - bx0), y = by0 + Math.random() * (by1 - by0); if (dentroArea(a, g, x, y)) { P.push({x, y, r: Math.random(), v: Math.random(), d: Math.random() * 600}); i++; } }
-  V.fxL = V.fxL || []; V.fxL.push({k: 'area', a, g, P, t0: performance.now(), dur: 2600, L: g.L || Math.hypot(a.x2 - a.x, a.y2 - a.y)}); fxAvvia(); sfx(a.fx);
+  if (leggero()) { sfx(a.fx); return; } V.fxL = V.fxL || []; V.fxL.push({k: 'area', a, g, P, t0: performance.now(), dur: 2600, L: g.L || Math.hypot(a.x2 - a.x, a.y2 - a.y)}); fxAvvia(); sfx(a.fx);
 }
 function fxLinea(aid, bid){ V.fxL = V.fxL || []; V.fxL.push({k: 'lin', aid, bid, t0: performance.now(), dur: 700}); fxAvvia(); }
 function fxAvvia(){ if (V.fxRaf) return; V.fxRaf = requestAnimationFrame(fxFrame); }
@@ -948,7 +970,7 @@ function fxFrame(now){
 function glowStart(){
   const c = $('#vtglow'), c2 = $('#vtshade'); if (!c || !c2) return; const L = V.LS;
   const fire = L && lightOn() ? L.lights.filter(l => { const t = l.t || {}; return t.luce !== 'luce' && t.luce !== 'luce_d' && t.el !== 'lucea'; }) : [];
-  V.glowL = fire; if (!fire.length) { c.style.display = c2.style.display = 'none'; const fl = $('#vtflame'); if (fl) fl.style.display = 'none'; return; }
+  V.glowL = fire; if (!fire.length || leggero()) { c.style.display = c2.style.display = 'none'; const fl = $('#vtflame'); if (fl) fl.style.display = 'none'; return; }
   const G = geo(), k = Math.min(1, 1000 / Math.max(G.W, G.H)), w = Math.round(G.W * k), h = Math.round(G.H * k);
   for (const cv of [c, c2]) { cv.style.display = ''; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } cv.style.width = G.W + 'px'; cv.style.height = G.H + 'px'; }
   const fl = $('#vtflame'); if (fl) { const kf = Math.min(1, 1800 / Math.max(G.W, G.H)), wf = Math.round(G.W * kf), hf = Math.round(G.H * kf); fl.style.display = ''; if (fl.width !== wf || fl.height !== hf) { fl.width = wf; fl.height = hf; } fl.style.width = G.W + 'px'; fl.style.height = G.H + 'px'; V.flameK = kf; }
@@ -1252,10 +1274,18 @@ function dist(a, b){
   const q = V.ed === '35' ? mx + Math.floor(mn / 2) : mx;
   return {q, m: (q * 1.5).toLocaleString('it-IT', {maximumFractionDigits: 1})};
 }
-function tokHp(t){
-  if (t.pg && V.pg[t.pg]) { const d = V.pg[t.pg], r = d.riep || {}; const max = Number(r.pf) || 0; const cur = d.pfAtt === '' || d.pfAtt == null ? (r.pfAtt != null ? Number(r.pfAtt) : max) : Number(d.pfAtt); return {cur, max, pg: true}; }
-  if (t.hpMax) return {cur: Number(t.hp ?? t.hpMax), max: Number(t.hpMax), pg: false};
-  return null;
+// danni e cure dei giocatori ancora da registrare dal Master: si vedono subito da tutti
+function pendCalc(){
+  const off = new Set((V.main && V.main.reqOff) || []), som = {}, ora = Date.now();
+  for (const d of Object.values(V.pv || {})) for (const q of (d && d.req) || []) if (q && q.id && q.sc === V.sid && !off.has(q.id) && ora - (q.t || 0) < 6 * 3600000) som[q.tok] = (som[q.tok] || 0) + Number(q.n || 0);
+  for (const [id, t] of Object.entries((V.sc && V.sc.tok) || {})) Object.defineProperty(t, '_pend', {value: som[id] || 0, enumerable: false, configurable: true, writable: true});
+}
+function tokHp(t, grezzo){
+  let o = null;
+  if (t.pg && V.pg[t.pg]) { const d = V.pg[t.pg], r = d.riep || {}; const max = Number(r.pf) || 0; const cur = d.pfAtt === '' || d.pfAtt == null ? (r.pfAtt != null ? Number(r.pfAtt) : max) : Number(d.pfAtt); o = {cur, max, pg: true}; }
+  else if (t.hpMax) o = {cur: Number(t.hp ?? t.hpMax), max: Number(t.hpMax), pg: false};
+  if (o && !grezzo && t._pend) { const c = o.cur - t._pend; o.cur = t._pend < 0 ? Math.min(o.max, c) : V.ed === '35' ? c : Math.max(0, c); o.attesa = t._pend; }
+  return o;
 }
 const tokNome = t => (t.pg && V.pg[t.pg] && ((V.pg[t.pg].riep && V.pg[t.pg].riep.eroe) || V.pg[t.pg].eroe)) || t.n || 'Token';
 // immagini dei mostri caricate nella Sala d'Armi (o dal tavolo): stessa voce del Bestiario
@@ -1304,7 +1334,7 @@ function drawTok(){
   const L = $('#vttoks'); if (!L || !V.sc) return; const G = geo();
   if (calcFogVis()) drawFog();
   const fog = V.sc.fog && V.sc.fog.on ? fogArr() : null;
-  const turno = curTurnTok(), ev = []; V.hpPrev = V.hpPrev || {};
+  pendCalc(); const turno = curTurnTok(), ev = []; V.hpPrev = V.hpPrev || {};
   const out = []; calcLuce(); if (lightOn()) drawLuce(); else { const lc = $('#vtlight'); if (lc) lc.style.display = 'none'; glowStart(); }
   for (const [id, t] of Object.entries(V.sc.tok || {})) {
     if (t.hid && !V.master) continue;
@@ -1700,7 +1730,7 @@ function muroVicino(wx, wy){
 let LUCERAF = 0;
 const aggiornaLuce = () => { if (LUCERAF) return; LUCERAF = requestAnimationFrame(() => { LUCERAF = 0; calcLuce(); drawLuce(); }); };
 // ---------- dadi 3D sulla mappa: poliedri veri con fisica semplice (tavolo visto dall'alto, leggermente inclinato)
-const d3On = () => { try { return localStorage.getItem('vtt-d3') !== '0'; } catch (_) { return true; } };
+const d3On = () => { if (leggero()) return false; try { return localStorage.getItem('vtt-d3') !== '0'; } catch (_) { return true; } };
 const D3COL = n => { let h = 0; for (const c of String(n || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ['#c8372d', '#2f74c0', '#3b9442', '#8a3fbf', '#d9822b', '#159488', '#c73a78', '#7a5a48'][h % 8]; };
 const v3 = {add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul: (a, k) => [a[0] * k, a[1] * k, a[2] * k], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
   cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len: a => Math.hypot(a[0], a[1], a[2]), norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }};
@@ -2115,7 +2145,8 @@ function paneDadi(){
     <div class="vrow"><button class="vbtn sm" data-v="die" data-e="2d20kl1" style="flex:0 0 auto">d20 ▼ svantaggio</button></div>
     <form class="vrow" data-f="dice" style="margin-top:8px"><div style="flex:3"><label for="vde">Tiro</label><input id="vde" placeholder="Es. 1d20+5 o 2d6+3" autocomplete="off"></div><button class="vbtn pri" type="submit" style="align-self:flex-end">Tira</button></form>
     ${V.master ? '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="vdh" style="width:auto;min-height:0"> Tiro nascosto (solo tu lo vedi)</label>' : ''}
-    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-v="d3on" ${d3On() ? 'checked' : ''} style="width:auto;min-height:0"> Dadi 3D sulla mappa (tocca i dadi per toglierli)</label>
+    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-v="d3on" ${d3On() ? 'checked' : ''} ${leggero() ? 'disabled' : ''} style="width:auto;min-height:0"> Dadi 3D sulla mappa (tocca i dadi per toglierli)</label>
+    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-v="leggero" ${leggero() ? 'checked' : ''} style="width:auto;min-height:0"> 🪶 Effetti leggeri su questo dispositivo (niente meteo animato, fiamme, particelle e dadi 3D: utile sui telefoni lenti)</label>
     <ul class="vlog" aria-live="polite">${all.filter(r => !(r.h && !V.master)).slice(0, 40).map(r => `<li><b class="tot">${esc(r.tot)}</b><b>${esc(r.n)}</b>${r.h ? ' <span class="muted">(nascosto)</span>' : ''} · ${esc(r.e)}<span class="det">${esc(r.r)} · ${new Date(r.t).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'})}</span></li>`).join('') || '<li class="muted">Nessun tiro ancora.</li>'}</ul>`;
 }
 function paneScena(){
@@ -2608,6 +2639,7 @@ document.addEventListener('change', async e => {
     } catch (er) { console.error(er); toast('Non sono riuscito a caricare l\'immagine (forse è troppo grande).'); }
     return;
   }
+  if (el.dataset.v === 'leggero') { try { localStorage.setItem('vtt-leggero', el.checked ? '1' : '0'); } catch (_) {} document.body.classList.toggle('vleg', el.checked); if (el.checked) d3clear(); if (V.mt) { cancelAnimationFrame(V.mt.raf); V.mt = null; } V.fxL = []; drawWorld(); drawSub(); toast(el.checked ? '🪶 Effetti leggeri attivi' : '✨ Effetti completi attivi'); return; }
   if (el.dataset.v === 'd3on') { try { localStorage.setItem('vtt-d3', el.checked ? '1' : '0'); } catch (_) {} if (!el.checked) d3clear(); return; }
   if (!V.master) return;
   if (el.dataset.lu && sc) { sc.luce = sc.luce || {on: false, modo: 'buio'}; const k = el.dataset.lu; sc.luce[k] = el.type === 'checkbox' ? el.checked : el.value; if (k === 'on' && el.checked && !sc.luce.modo) sc.luce.modo = 'buio'; saveSc(); drawTok(); drawMuri(); drawSide(true); return; }
