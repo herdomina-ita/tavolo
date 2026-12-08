@@ -180,7 +180,7 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 .vthud .hat{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.vthud .hat .vbtn{min-height:34px;font-size:13px}
 .vthud .htabs{display:flex;gap:4px;margin-bottom:6px;overflow-x:auto}.vthud .hmin{min-height:30px;padding:0 8px}
 #vtstage.mira,#vtstage.mira .vtok{cursor:crosshair!important}
-#vtglow{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:overlay}
+#vtglow{position:absolute;left:0;top:0;pointer-events:none;mix-blend-mode:screen}#vtshade{position:absolute;left:0;top:0;pointer-events:none}
 @media(max-width:700px){.vtonline{max-width:calc(100% - 24px)}.vtinitbar{max-width:calc(100% - 20px);top:44px}.vthud{left:8px;bottom:8px;width:calc(100% - 70px)}.vib{width:40px}.vib .ph{width:34px;height:34px}.vib.cur{width:52px}.vib.cur .ph{width:46px;height:46px}}
 #vtstage:has(.vtinitbar:not([hidden])) .vbanner{top:96px}
 .vbanner{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(23,21,19,.92);border:1px solid var(--gold);border-radius:10px;padding:6px 12px;font-size:14px;z-index:5;max-width:90%;text-align:center}
@@ -820,20 +820,36 @@ function fxFrame(now){
 }
 // ---------- Luci che tremolano: bagliore caldo sotto il buio
 function glowStart(){
-  const c = $('#vtglow'); if (!c) return; const L = V.LS;
+  const c = $('#vtglow'), c2 = $('#vtshade'); if (!c || !c2) return; const L = V.LS;
   const fire = L && lightOn() ? L.lights.filter(l => { const t = l.t || {}; return t.luce !== 'luce' && t.luce !== 'luce_d'; }) : [];
-  V.glowL = fire; if (!fire.length) { c.style.display = 'none'; return; }
-  const G = geo(), k = Math.min(1, 900 / Math.max(G.W, G.H)); c.style.display = ''; if (c.width !== Math.round(G.W * k) || c.height !== Math.round(G.H * k)) { c.width = Math.round(G.W * k); c.height = Math.round(G.H * k); }
-  c.style.width = G.W + 'px'; c.style.height = G.H + 'px'; V.glowK = k; if (!V.glowT) glowLoop();
+  V.glowL = fire; if (!fire.length) { c.style.display = c2.style.display = 'none'; return; }
+  const G = geo(), k = Math.min(1, 1000 / Math.max(G.W, G.H)), w = Math.round(G.W * k), h = Math.round(G.H * k);
+  for (const cv of [c, c2]) { cv.style.display = ''; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } cv.style.width = G.W + 'px'; cv.style.height = G.H + 'px'; }
+  V.glowK = k; if (!V.glowT) glowLoop();
 }
+// fiamma: somma di onde a frequenze diverse più un guizzo casuale che si smorza
+function fiamma(i, now){ V.flk = V.flk || {}; const q = V.flk[i] || (V.flk[i] = {g: 0}); if (Math.random() < .06) q.g = -(.15 + Math.random() * .25); q.g *= .82;
+  return Math.max(.45, Math.min(1.1, .86 + .09 * Math.sin(now * 8.1 + i * 1.7) + .06 * Math.sin(now * 14.3 + i * 2.3) + .04 * Math.sin(now * 23.7 + i) + q.g)); }
 function glowLoop(){
-  V.glowT = setTimeout(() => { V.glowT = 0; const c = $('#vtglow'); if (!c || !document.body.contains(c) || !lightOn() || !(V.glowL || []).length) return;
-    const x = c.getContext('2d'), k = V.glowK || 1, now = performance.now() / 1000; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.setTransform(k, 0, 0, k, 0, 0);
-    V.glowL.forEach((l, i) => { if (!l.rd) return; const f = .8 + .1 * Math.sin(now * 7.3 + i * 1.7) + .07 * Math.sin(now * 13.1 + i) + .06 * (Math.random() - .5), r = l.rd * (.96 + .04 * Math.sin(now * 5 + i)), jx = Math.sin(now * 9 + i) * l.rd * .015, jy = Math.cos(now * 11 + i) * l.rd * .015;
-      x.save(); x.beginPath(); (l.poly || []).forEach(([px, py], j) => j ? x.lineTo(px, py) : x.moveTo(px, py)); x.closePath(); x.clip();
-      const g = x.createRadialGradient(l.x + jx, l.y + jy, 0, l.x + jx, l.y + jy, r); g.addColorStop(0, `rgba(255,150,60,${.55 * f})`); g.addColorStop(Math.max(.05, Math.min(.9, (l.rb || r * .5) / r)), `rgba(255,120,40,${.3 * f})`); g.addColorStop(1, 'rgba(255,110,30,0)'); x.fillStyle = g; x.fillRect(l.x - r, l.y - r, r * 2, r * 2); x.restore(); });
-    glowLoop(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 500 : 70);
+  V.glowT = setTimeout(() => { V.glowT = 0; const c = $('#vtglow'), c2 = $('#vtshade'); if (!c || !c2 || !document.body.contains(c) || !lightOn() || !(V.glowL || []).length) return;
+    const x = c.getContext('2d'), y = c2.getContext('2d'), k = V.glowK || 1, now = performance.now() / 1000;
+    for (const g of [x, y]) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(k, 0, 0, k, 0, 0); }
+    V.glowL.forEach((l, i) => { if (!l.rd) return; const f = fiamma(i, now), r = l.rd * (.9 + .1 * f), jx = (Math.sin(now * 6.3 + i) + Math.sin(now * 17 + i * 3) * .5) * l.rd * .03, jy = (Math.cos(now * 7.7 + i) + Math.cos(now * 15 + i * 2) * .5) * l.rd * .03, cx = l.x + jx, cy = l.y + jy;
+      const clip = g => { g.beginPath(); (l.poly || []).forEach(([px, py], j) => j ? g.lineTo(px, py) : g.moveTo(px, py)); g.closePath(); g.clip(); };
+      // bagliore caldo
+      x.save(); clip(x); const gr = x.createRadialGradient(cx, cy, 0, cx, cy, r), qb = Math.max(.12, Math.min(.85, (l.rb || r * .5) / r));
+      gr.addColorStop(0, `rgba(255,190,110,${.85 * f})`); gr.addColorStop(qb * .5, `rgba(255,150,60,${.55 * f})`); gr.addColorStop(qb, `rgba(240,110,30,${.32 * f})`); gr.addColorStop(1, 'rgba(200,80,20,0)');
+      x.fillStyle = gr; x.fillRect(cx - r, cy - r, r * 2, r * 2);
+      // scintille che salgono dalla fiamma
+      for (let s = 0; s < 5; s++) { const ph = (now * (.55 + s * .13) + s * .37 + i * .21) % 1, sx = l.x + Math.sin(now * 3 + s * 2.1 + i) * l.rd * .05, sy = l.y - ph * l.rd * .35; x.fillStyle = `rgba(255,${200 - s * 15},90,${(1 - ph) * .9})`; x.beginPath(); x.arc(sx, sy, Math.max(1.2, l.rd * .014 * (1 - ph * .5)), 0, 6.29); x.fill(); }
+      x.restore();
+      // ombre che respirano ai bordi della luce
+      y.save(); clip(y); const sh = y.createRadialGradient(cx, cy, r * .45, cx, cy, l.rd * 1.02), a = Math.max(0, .62 * (1.08 - f));
+      sh.addColorStop(0, 'rgba(6,4,3,0)'); sh.addColorStop(.55, `rgba(6,4,3,${a * .35})`); sh.addColorStop(1, `rgba(6,4,3,${.25 + a})`);
+      y.fillStyle = sh; y.beginPath(); y.arc(l.x, l.y, l.rd * 1.02, 0, 6.29); y.fill(); y.restore(); });
+    glowLoop(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 500 : 55);
 }
+
 async function invita(){
   await chiaveInvito(false);
   const old = $('#vinv'); if (old) old.remove(); V.invBack = document.activeElement;
@@ -1096,7 +1112,7 @@ function drawWorld(){
   }
   w.style.width = G.W + 'px'; w.style.height = G.H + 'px';
   w.innerHTML = `${img ? `<img class="map" src="${img}" width="${G.W}" height="${G.H}" alt="">` : sc.map && sc.map.img ? `<div class="blank" style="left:0;top:0;width:${G.W}px;height:${G.H}px"></div>` : `<div class="blank" style="left:${G.ox}px;top:${G.oy}px;width:${G.cols * G.s}px;height:${G.rows * G.s}px"></div>`}
-    <canvas id="vtglow"></canvas><canvas id="vtlight" style="position:absolute;left:0;top:0;pointer-events:none"></canvas><svg width="${G.W}" height="${G.H}" aria-hidden="true"><path d="${lines.join('')}" stroke="${esc(g.col || '#000')}" stroke-opacity="${Number(g.op ?? 0.4)}" stroke-width="${Math.max(1, G.s / 50)}" fill="none"/></svg>
+    <canvas id="vtglow"></canvas><canvas id="vtshade"></canvas><canvas id="vtlight" style="position:absolute;left:0;top:0;pointer-events:none"></canvas><svg width="${G.W}" height="${G.H}" aria-hidden="true"><path d="${lines.join('')}" stroke="${esc(g.col || '#000')}" stroke-opacity="${Number(g.op ?? 0.4)}" stroke-width="${Math.max(1, G.s / 50)}" fill="none"/></svg>
     <svg id="vtwalls" width="${G.W}" height="${G.H}" aria-hidden="true"></svg><svg id="vtdraw" width="${G.W}" height="${G.H}" aria-hidden="true"></svg><svg id="vtareas" width="${G.W}" height="${G.H}"></svg><div id="vttoks"></div><div id="vtpings"></div><canvas id="vtfog"></canvas><svg id="vtmeas" width="${G.W}" height="${G.H}" aria-hidden="true"></svg><div id="vtmlab"></div>${V.master && img && V.tab === 'scena' ? `<div class="vtframe" style="width:${G.W}px;height:${G.H}px"></div><div class="vthandle" style="left:${G.W}px;top:${G.H}px" role="slider" tabindex="0" aria-label="Dimensione della mappa" aria-valuemin="10" aria-valuemax="800" aria-valuenow="${Math.round((Number(sc.map.k) || 1) * 100)}" aria-valuetext="${Math.round((Number(sc.map.k) || 1) * 1000) / 10} per cento"><span>⤡</span><b>${Math.round((Number(sc.map.k) || 1) * 1000) / 10}%</b></div>` : ''}`;
   drawFog(); drawTok(); drawMuri(); camApply(); drawNote(); meteoStart();
   const im = w.querySelector('img.map'); if (im && !im.complete) im.addEventListener('load', () => { GRAYCV = null; aggiornaLuce(); }, {once: true});
