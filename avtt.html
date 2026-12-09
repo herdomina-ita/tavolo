@@ -162,6 +162,8 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 #vtfx{position:absolute;inset:0;pointer-events:none;z-index:6;overflow:hidden}
 .vtfl{position:absolute;transform:translate(-50%,-50%);font:900 26px/1 Georgia,serif;white-space:nowrap;text-shadow:0 2px 0 #000,0 0 10px rgba(0,0,0,.8);animation:vfl 1.5s ease-out forwards;z-index:9}
 .vtfl.d{color:#ff5a45}.vtfl.c{color:#7ee07a}.vtfl.m{color:#d8d2c8;font-size:20px}.vtfl.k{font-size:34px}
+.vdpend{margin:8px 0 4px;padding:10px;border:1px solid rgba(226,184,96,.45);border-radius:12px;background:rgba(226,184,96,.08)}
+.vdpend .vdcr{background:linear-gradient(#ffcf6a,#e0662a);color:#2a0f02}
 .vtfl.cr{font-size:52px;color:#ffdf80;text-shadow:0 0 14px #ff6a00,0 3px 0 #5a1a05;animation:vfl 1.9s ease-out forwards}
 .vcrb{position:absolute;left:0;right:0;bottom:16%;display:flex;justify-content:center;pointer-events:none;z-index:12}
 .vcrb span{font:900 clamp(26px,6.5vw,54px)/1 Georgia,serif;letter-spacing:.06em;color:#fff3cf;white-space:nowrap;background:linear-gradient(90deg,transparent,rgba(120,20,10,.85) 15%,rgba(150,30,10,.9) 50%,rgba(120,20,10,.85) 85%,transparent);padding:10px 12%;text-shadow:0 0 18px #ffb347,0 0 4px #ff7b00,0 3px 0 #6b1d06;animation:vcrb 1.9s cubic-bezier(.2,.9,.25,1) forwards}
@@ -848,6 +850,7 @@ function cine(sid){
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); clearTimeout(V.cineT); V.cineT = setTimeout(() => el.classList.remove('on'), 4000);
 }
 // ---------- Danni e cure animati
+function fxBanda(){ const L = $('#vtfx'); if (!L) return; const b = document.createElement('div'); b.className = 'vcrb'; b.innerHTML = '<span>COLPO CRITICO!</span>'; L.appendChild(b); setTimeout(() => b.remove(), 2000); }
 // colpo critico: la mappa trema, lampo, fendenti, onde d'urto, scintille e scritta grande (con «Effetti leggeri» solo scritta)
 function fxCritico(id, da){
   const t = V.sc && V.sc.tok[id], L = $('#vtfx'); if (!t || !L || (t.hid && !V.master)) return; V.critT = V.critT || {}; V.critT[id] = Date.now();
@@ -894,7 +897,7 @@ async function fxManda(o){
   if (V.master) { if (!V.main) return; V.main.fxq = [...(V.main.fxq || []), o].slice(-8); await saveMain(); }
   else { const d = myPv(); d.fxq = [...(d.fxq || []), o].slice(-8); V.pv[V.uid] = d; await savePv(d); }
 }
-function fxMostra(o){ if (o.k === 's') { sfx(o.fx); return; } if (o.k === 'l') fxLinea(o.a, o.b, o.esito); else { fxTesto(o.tok, o.txt, o.cls); if (o.txt === 'Mancato!') sfx('mancato'); else if (o.txt === 'CRITICO!') { sfx('critico'); fxCritico(o.tok, o.da); } } }
+function fxMostra(o){ if (o.k === 's') { sfx(o.fx); return; } if (o.k === 'cb') { sfx('critico'); fxBanda(); return; } if (o.k === 'l') fxLinea(o.a, o.b, o.esito); else { fxTesto(o.tok, o.txt, o.cls); if (o.txt === 'Mancato!') sfx('mancato'); else if (o.txt === 'CRITICO!') { sfx('critico'); fxCritico(o.tok, o.da); } } }
 function fxqCheck(l){ for (const o of (l || [])) { if (!o || !o.id || V.fxSeen.has(o.id)) continue; V.fxSeen.add(o.id); if (o.t >= V.fxT0 - 2000 && o.sc === V.sid && Date.now() - o.t < 20000) fxMostra(o); } }
 // tiri salvezza contro la morte (5e / 5.5)
 function dsDi(id){ let best = (V.main && V.main.ds && V.main.ds[id]) || null; for (const d of Object.values(V.pv || {})) { const q = d.ds && d.ds[id]; if (q && (!best || q.t > best.t)) best = q; } return best; }
@@ -2115,7 +2118,12 @@ function tiriHtml(t){
   if (!e35) h += `<div class="vrow" role="radiogroup" aria-label="Modo del d20" style="gap:4px;margin:6px 0">${[['n', 'Normale'], ['v', 'Vantaggio'], ['s', 'Svantaggio']].map(([k, n]) => `<button class="vbtn sm ${mode === k ? 'on' : ''}" data-v="rmode" data-m="${k}" role="radio" aria-checked="${mode === k}">${n}</button>`).join('')}</div>`;
   if (V.master) h += `<label style="display:flex;gap:6px;align-items:center;margin:4px 0;font-size:13px"><input type="checkbox" data-v="rhid" ${V.rhid ? 'checked' : ''} style="width:auto;min-height:0"> Tiri nascosti ai giocatori</label>`;
   if ((T.col || []).length) h += `<div class="vtl">Tiro per colpire</div><div class="vtg">${T.col.map((a, i) => `<button class="vbtn sm vtb" data-v="tcol" data-i="${i}"><b>${esc(a[0])}</b><small>${esc(String(a[1]).replace(/-/g, '−'))}</small></button>`).join('')}</div>`;
-  if ((T.att || []).length) h += `<div class="vtl">Attacchi</div><div class="vtg">${T.att.map((a, i) => `<button class="vbtn sm vtb" data-v="tatt" data-i="${i}"><b>${esc(a[0])}</b><small>${esc(String(a[1]).replace(/-/g, '−'))}${a[2] ? ' · ' + esc(a[2]) : ''}</small></button>`).join('')}</div>`;
+  if ((T.att || []).length) h += `<div class="vtl">Attacchi · tocca per il tiro per colpire</div><div class="vtg">${T.att.map((a, i) => `<button class="vbtn sm vtb" data-v="tatt" data-i="${i}"><b>${esc(a[0])}</b><small>${esc(String(a[1]).replace(/-/g, '−'))}${a[2] ? ' · ' + esc(a[2]) : ''}</small></button>`).join('')}</div>`;
+  const dp = V.dPend && V.dPend.tok === V.sel && Date.now() - V.dPend.t < 600000 && (T.att || [])[V.dPend.i];
+  if (dp) { const q = V.dPend, de = dmgExpr(dp[2] || dp[3]);
+    h += `<div class="vdpend"><div class="vtl" style="margin:0 0 6px">Danni · ${esc(dp[0])}${q.tot != null ? ' (colpo: ' + q.tot + ')' : ''}</div>
+      ${q.nat1 ? '<p class="muted" style="font-size:12px;margin:0 0 6px">1 naturale: di solito è un mancato.</p>' : ''}${q.min && !q.crit ? `<p class="muted" style="font-size:12px;margin:0 0 6px">Minaccia di critico: conferma ${q.conf != null ? q.conf : '—'}. Se la conferma colpisce, tira i danni da critico.</p>` : ''}
+      <div class="vtg">${de ? (q.crit ? '' : `<button class="vbtn sm pri" data-v="tdan" data-c="0">🎲 Danni ${esc(de)}</button>`) + (q.crit || q.min ? `<button class="vbtn sm pri vdcr" data-v="tdan" data-c="1">💥 Danni da critico ${esc(critEspr(de, q.mult))}</button>` : '') : '<span class="muted" style="font-size:12px">Nessun danno indicato per questo attacco.</span>'}<button class="vbtn sm" data-v="tdanx">✕</button></div></div>`; }
   if (T.ts) h += `<div class="vtl">Tiri salvezza</div><div class="vtg">${Object.entries(T.ts).map(([k, v]) => `<button class="vbtn sm vtb" data-v="tts" data-k="${k}"><b>${e35 ? TSN35[k] || k : (CARN[k] || k).slice(0, 3)}</b><small>${sgnN(v)}</small></button>`).join('')}</div>`;
   if (T.car) h += `<div class="vtl">Prove di caratteristica</div><div class="vtg">${Object.entries(T.car).map(([k, v]) => `<button class="vbtn sm vtb" data-v="tcar" data-k="${k}"><b>${(CARN[k] || k).slice(0, 3)}</b><small>${sgnN(v)}</small></button>`).join('')}</div>`;
   if ((T.ab || []).length) h += `<div class="vtl">Abilità</div><div class="vrow"><select id="vtab" aria-label="Abilità">${T.ab.map((a, i) => `<option value="${i}" ${String(V.tabSel) === String(i) ? 'selected' : ''}>${esc(a[0])} (${sgnN(a[1])})</option>`).join('')}</select><button class="vbtn sm pri" data-v="tab" style="flex:0 0 auto">🎲 Tira</button></div>`;
@@ -2123,12 +2131,22 @@ function tiriHtml(t){
   return h + `<p class="muted" style="font-size:11px;margin:6px 0 0">${T.fonte === 'scheda' ? 'Valori dalla scheda della Sala d\'Armi.' : 'Valori dal Bestiario.'} Il risultato compare nei Dadi di tutti.</p></details>`;
 }
 function d20(mod){ const m = V.ed !== '35' ? V.rmode || 'n' : 'n'; return (m === 'v' ? '2d20kh1' : m === 's' ? '2d20kl1' : '1d20') + (mod ? (mod > 0 ? '+' + mod : String(mod)) : ''); }
+// danni da critico: 5e/5.5 raddoppia i dadi; 3.5 tira i danni tante volte quanto il moltiplicatore
+function critEspr(de, mult){ return V.ed === '35' ? Array(mult || 2).fill(de).join('+') : de.replace(/(\d*)d(\d+)/g, (q, n, f) => (Number(n || 1) * 2) + 'd' + f); }
 async function tiraDaToken(v, b){
   const id = V.sel, t = V.sc && V.sc.tok[id], T = tiriDi(t); if (!t || !T || !puoTirare(t)) return;
   const nm = tokNome(t), hid = V.master && !!V.rhid, e35 = V.ed === '35';
-  if (v === 'tatt') { const a = (T.att || [])[Number(b.dataset.i)]; if (!a) return;
-    const x = await lancia(d20(numB(a[1])), hid, nm + ' · ' + a[0]);
-    const de = dmgExpr(a[2] || a[3]); if (de) { const crit = x && x.d && x.d.some(q => q[0] === 20 && q[2] && q[1] === 20); await lancia(de, hid, nm + ' · danni ' + a[0] + (crit ? ' (se critico, tira i dadi extra)' : ''), 1); } return; }
+  // attacco in due tempi: prima il tiro per colpire, poi (a parte) i danni, raddoppiati se è critico
+  if (v === 'tatt') { const i = Number(b.dataset.i), a = (T.att || [])[i]; if (!a) return; const bon = numB(a[1]);
+    const x = await lancia(d20(bon), hid, nm + ' · per colpire con ' + a[0]); if (!x) return;
+    const nat = ((x.d || []).find(q => q[0] === 20 && q[2]) || [])[1]; let crit = false, min = false, mult = 2, conf = null;
+    if (e35) { const cs = String(a[3] || ''), cm = cs.match(/(\d+)\s*-\s*20/), mm = cs.match(/[×x]\s*(\d)/), lo = cm ? Number(cm[1]) : 20; mult = mm ? Number(mm[1]) : 2;
+      if (nat >= lo) { min = true; const c2 = await lancia(d20(bon), hid, nm + ' · conferma del critico (' + a[0] + ')', 1); conf = c2 ? c2.tot : null; if (c2 && ((c2.d || []).find(q => q[0] === 20 && q[2]) || [])[1] === 20) crit = true; } }
+    else crit = nat === 20;
+    if (crit) fxManda({k: 'cb'});
+    V.dPend = {tok: id, i, crit, min, mult, conf, nat1: nat === 1, tot: x.tot, t: Date.now()}; drawSide(true); return; }
+  if (v === 'tdan' || v === 'tdanx') { const q = V.dPend; V.dPend = null; if (v === 'tdanx' || !q || q.tok !== id) { drawSide(true); return; } const a = (T.att || [])[q.i], de = a && dmgExpr(a[2] || a[3]); if (!de) { drawSide(true); return; }
+    const c = b.dataset.c === '1'; await lancia(c ? critEspr(de, q.mult) : de, hid, nm + ' · danni ' + a[0] + (c ? ' · critico!' : ''), 2); drawSide(true); return; }
   if (v === 'tcol') { const a = (T.col || [])[Number(b.dataset.i)]; if (!a) return; await lancia(d20(numB(a[1])), hid, nm + ' · tiro per colpire (' + a[0].toLowerCase() + ')'); return; }
   if (v === 'tts') { const k = b.dataset.k; await lancia(d20(numB(T.ts[k])), hid, nm + ' · TS ' + (e35 ? TSN35[k] : CARN[k])); return; }
   if (v === 'tcar') { const k = b.dataset.k; await lancia(d20(numB(T.car[k])), hid, nm + ' · prova di ' + CARN[k]); return; }
@@ -2574,7 +2592,7 @@ document.addEventListener('click', async e => {
   if (v === 'dclr') { await togliMie('dis', () => true); drawDis(); toast('I tuoi disegni sono stati cancellati.'); return; }
   if (v === 'dclrall' && V.master) { V.sc.dis = []; V.sc.disClear = Date.now(); saveSc(); drawDis(); toast('Tutti i disegni sono stati cancellati.'); return; }
   if (v === 'rhid') { V.rhid = b.checked; return; }
-  if (['tatt', 'tcol', 'tts', 'tcar', 'tab', 'tini', 'tlotta'].includes(v)) { await tiraDaToken(v, b); return; }
+  if (['tatt', 'tdan', 'tdanx', 'tcol', 'tts', 'tcar', 'tab', 'tini', 'tlotta'].includes(v)) { await tiraDaToken(v, b); return; }
   if (v === 'rmode') { V.rmode = b.dataset.m; drawSide(true); return; }
   if (v === 'audio') { V.apan = !V.apan; const P = $('#vtapan'); if (P) { P.hidden = !V.apan; audPos(); drawAud(); } b.classList.toggle('on', V.apan); b.setAttribute('aria-expanded', V.apan); if (!AU.unlocked) audSblocca(); return; }
   if (v === 'aunlock') { audSblocca(); return; }
