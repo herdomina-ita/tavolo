@@ -920,7 +920,7 @@ function pgSave(id){
   pgT[id] = setTimeout(() => {
     pgT[id] = null;
     const d = S.pg[id]; if (!S.db || !d) return;
-    try { const R = pgCalc(d), h = pgHero(d); d.riep = {eroe: (h && h.nome) || d.eroe || '', specie: d.specie || '', classe: R.cls.map(x => x.n + ' ' + x.lv).join(' / '), liv: R.L, pf: R.pf, pfAtt: d.pfAtt === '' || d.pfAtt == null ? R.pf : Number(d.pfAtt), ca: R.ca, pe: h ? h.pe : null, giocatore: d.giocatore || '', ed: PGD.ed, t: Date.now(), v: 5, mag: pgMagR(d, R), vel: R.vel, tiri: {car: Object.fromEntries(PCARK.map(k => [k, R.md[k]])), ts: {f: R.ts.f, r: R.ts.r, v: R.ts.v}, ini: R.ini, lotta: R.lotta, ab: R.sk.filter(x => !x.no).map(x => [x.n, x.v]), att: (d.armi || []).map(a => { const r = pgAttack(d, R, a); return [a.n || 'Arma', r.iter || sgn(r.bonus), r.danni || '', r.crit || '']; })}}; } catch (e) {}
+    try { const R = pgCalc(d), h = pgHero(d); d.riep = {eroe: (h && h.nome) || d.eroe || '', specie: d.specie || '', classe: R.cls.map(x => x.n + ' ' + x.lv).join(' / '), liv: R.L, pf: R.pf, pfAtt: d.pfAtt === '' || d.pfAtt == null ? R.pf : Number(d.pfAtt), ca: R.ca, pe: h ? h.pe : null, giocatore: d.giocatore || '', ed: PGD.ed, t: Date.now(), v: 6, mag: pgMagR(d, R), vel: R.vel, tiri: {col: [['Mischia', sgn(R.bab + R.md.for + (R.picc ? 1 : 0))], ['Distanza', sgn(R.bab + R.md.des + (R.picc ? 1 : 0))], ['Contatto in mischia', sgn(R.bab + R.md.for + (R.picc ? 1 : 0))], ['Contatto a distanza', sgn(R.bab + R.md.des + (R.picc ? 1 : 0))]], car: Object.fromEntries(PCARK.map(k => [k, R.md[k]])), ts: {f: R.ts.f, r: R.ts.r, v: R.ts.v}, ini: R.ini, lotta: R.lotta, ab: R.sk.filter(x => !x.no).map(x => [x.n, x.v]), att: (d.armi || []).map(a => { const r = pgAttack(d, R, a); return [a.n || 'Arma', r.iter || sgn(r.bonus), r.danni || '', r.crit || '']; })}}; } catch (e) {}
     pgFly[id] = (pgFly[id] || 0) + 1;
     S.db.doc(PGC + '/' + id).set(JSON.parse(JSON.stringify(d))).then(() => { pgFly[id]--; pgEdit[id] = Date.now(); }).catch(e => { pgFly[id]--; console.error(e); toast(e && e.code === 'invalid_argument' ? 'Non puoi salvare questa scheda: chiedi al Master di invitarti come Editor' : 'Salvataggio non riuscito'); });
   }, 700);
@@ -1027,7 +1027,7 @@ function pgBook(d, cl){
 function pgSheetView(){
   const id = S.pgId, d = S.pg[id];
   if (!d) return `<div class="card"><p class="empty">${S.pgLoaded ? 'Questa scheda non esiste più.' : 'Apro la scheda…'}</p><a class="btnl" href="#pg">← Schede personaggi</a></div>`;
-  { const T = window.pgRiepT = window.pgRiepT || {}; if (pgCanEd(id) && (!d.riep || d.riep.v !== 5) && !pgBusy(id) && !T[id]) { T[id] = 1; pgSave(id); } else if (pgCanEd(id) && d.riep && d.riep.mag && !d.riep.mag.ok && typeof SP !== 'undefined' && SP && !pgBusy(id)) { const T2 = window.pgRiepT2 = window.pgRiepT2 || {}; if (!T2[id]) { T2[id] = 1; pgSave(id); } } }
+  { const T = window.pgRiepT = window.pgRiepT || {}; if (pgCanEd(id) && (!d.riep || d.riep.v !== 6) && !pgBusy(id) && !T[id]) { T[id] = 1; pgSave(id); } else if (pgCanEd(id) && d.riep && d.riep.mag && !d.riep.mag.ok && typeof SP !== 'undefined' && SP && !pgBusy(id)) { const T2 = window.pgRiepT2 = window.pgRiepT2 || {}; if (!T2[id]) { T2[id] = 1; pgSave(id); } } }
   const ed = pgCanEd(id), dis = ed ? '' : 'disabled', R = pgCalc(d), c = R.c, sp = R.sp, L = R.L, h = pgHero(d);
   const clsTxt = R.cls.map(x => `${x.n} ${x.lv}`).join(' / ');
   const n = (p, v) => pgIn(id, p, v, dis, 'inputmode="numeric"');

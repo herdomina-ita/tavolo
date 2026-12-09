@@ -2114,6 +2114,7 @@ function tiriHtml(t){
   if (T.fonte === 'eroe') return h + `<p class="muted" style="font-size:13px">Questo eroe è del tavolo e non ha una scheda: usa la scheda Dadi per i suoi tiri.</p></details>`;
   if (!e35) h += `<div class="vrow" role="radiogroup" aria-label="Modo del d20" style="gap:4px;margin:6px 0">${[['n', 'Normale'], ['v', 'Vantaggio'], ['s', 'Svantaggio']].map(([k, n]) => `<button class="vbtn sm ${mode === k ? 'on' : ''}" data-v="rmode" data-m="${k}" role="radio" aria-checked="${mode === k}">${n}</button>`).join('')}</div>`;
   if (V.master) h += `<label style="display:flex;gap:6px;align-items:center;margin:4px 0;font-size:13px"><input type="checkbox" data-v="rhid" ${V.rhid ? 'checked' : ''} style="width:auto;min-height:0"> Tiri nascosti ai giocatori</label>`;
+  if ((T.col || []).length) h += `<div class="vtl">Tiro per colpire</div><div class="vtg">${T.col.map((a, i) => `<button class="vbtn sm vtb" data-v="tcol" data-i="${i}"><b>${esc(a[0])}</b><small>${esc(String(a[1]).replace(/-/g, '−'))}</small></button>`).join('')}</div>`;
   if ((T.att || []).length) h += `<div class="vtl">Attacchi</div><div class="vtg">${T.att.map((a, i) => `<button class="vbtn sm vtb" data-v="tatt" data-i="${i}"><b>${esc(a[0])}</b><small>${esc(String(a[1]).replace(/-/g, '−'))}${a[2] ? ' · ' + esc(a[2]) : ''}</small></button>`).join('')}</div>`;
   if (T.ts) h += `<div class="vtl">Tiri salvezza</div><div class="vtg">${Object.entries(T.ts).map(([k, v]) => `<button class="vbtn sm vtb" data-v="tts" data-k="${k}"><b>${e35 ? TSN35[k] || k : (CARN[k] || k).slice(0, 3)}</b><small>${sgnN(v)}</small></button>`).join('')}</div>`;
   if (T.car) h += `<div class="vtl">Prove di caratteristica</div><div class="vtg">${Object.entries(T.car).map(([k, v]) => `<button class="vbtn sm vtb" data-v="tcar" data-k="${k}"><b>${(CARN[k] || k).slice(0, 3)}</b><small>${sgnN(v)}</small></button>`).join('')}</div>`;
@@ -2128,6 +2129,7 @@ async function tiraDaToken(v, b){
   if (v === 'tatt') { const a = (T.att || [])[Number(b.dataset.i)]; if (!a) return;
     const x = await lancia(d20(numB(a[1])), hid, nm + ' · ' + a[0]);
     const de = dmgExpr(a[2] || a[3]); if (de) { const crit = x && x.d && x.d.some(q => q[0] === 20 && q[2] && q[1] === 20); await lancia(de, hid, nm + ' · danni ' + a[0] + (crit ? ' (se critico, tira i dadi extra)' : ''), 1); } return; }
+  if (v === 'tcol') { const a = (T.col || [])[Number(b.dataset.i)]; if (!a) return; await lancia(d20(numB(a[1])), hid, nm + ' · tiro per colpire (' + a[0].toLowerCase() + ')'); return; }
   if (v === 'tts') { const k = b.dataset.k; await lancia(d20(numB(T.ts[k])), hid, nm + ' · TS ' + (e35 ? TSN35[k] : CARN[k])); return; }
   if (v === 'tcar') { const k = b.dataset.k; await lancia(d20(numB(T.car[k])), hid, nm + ' · prova di ' + CARN[k]); return; }
   if (v === 'tab') { const i = Number(($('#vtab') || {}).value); V.tabSel = i; const a = (T.ab || [])[i]; if (!a) return; await lancia(d20(numB(a[1])), hid, nm + ' · ' + a[0]); return; }
@@ -2572,7 +2574,7 @@ document.addEventListener('click', async e => {
   if (v === 'dclr') { await togliMie('dis', () => true); drawDis(); toast('I tuoi disegni sono stati cancellati.'); return; }
   if (v === 'dclrall' && V.master) { V.sc.dis = []; V.sc.disClear = Date.now(); saveSc(); drawDis(); toast('Tutti i disegni sono stati cancellati.'); return; }
   if (v === 'rhid') { V.rhid = b.checked; return; }
-  if (['tatt', 'tts', 'tcar', 'tab', 'tini', 'tlotta'].includes(v)) { await tiraDaToken(v, b); return; }
+  if (['tatt', 'tcol', 'tts', 'tcar', 'tab', 'tini', 'tlotta'].includes(v)) { await tiraDaToken(v, b); return; }
   if (v === 'rmode') { V.rmode = b.dataset.m; drawSide(true); return; }
   if (v === 'audio') { V.apan = !V.apan; const P = $('#vtapan'); if (P) { P.hidden = !V.apan; audPos(); drawAud(); } b.classList.toggle('on', V.apan); b.setAttribute('aria-expanded', V.apan); if (!AU.unlocked) audSblocca(); return; }
   if (v === 'aunlock') { audSblocca(); return; }
