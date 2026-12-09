@@ -326,7 +326,7 @@ window.D20 = (() => {
 
 <main class="band">
   <header>
-    <div class="rev" title="Numero della revisione dell'app">Revisione 148</div><div class="top"><h1>Il tavolo del Master</h1><button class="mbtn" id="mbtn" type="button">Master</button></div>
+    <div class="rev" title="Numero della revisione dell'app">Revisione 149</div><div class="top"><h1>Il tavolo del Master</h1><button class="mbtn" id="mbtn" type="button">Master</button></div>
     <p>Scegli l'edizione che giochi stasera: si apre la sua sala, con gruppo, generatore di incontri e bestiario. Dalla sala torni qui con «← Menu».</p>
   </header>
 
@@ -428,7 +428,7 @@ window.D20 = (() => {
 .lbox .err{color:#f08a4b;min-height:1.4em}.chi{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:12px;font-size:15px}
 </style><div class="lbox">
   <svg viewBox="0 0 120 120" width="88" height="88" aria-hidden="true"><g fill="rgba(240,138,75,.15)" stroke="#f08a4b" stroke-width="3.5" stroke-linejoin="round"><path d="M60 8 L105 34 V86 L60 112 L15 86 V34 Z"/><path d="M60 30 L88 78 H32 Z"/></g><text x="60" y="69" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="20" fill="#f3e3c1">20</text></svg>
-  <div class="rev">Revisione 148</div><h1>Il tavolo del Master</h1><p id="lmsg">Accedi con il tuo account Google per vedere il gruppo e compilare la tua scheda.</p>
+  <div class="rev">Revisione 149</div><h1>Il tavolo del Master</h1><p id="lmsg">Accedi con il tuo account Google per vedere il gruppo e compilare la tua scheda.</p>
   <form id="lgf" hidden style="text-align:left;margin:6px 0 10px"><label for="lgn" style="display:block;margin:6px 0">Il tuo nome</label><input id="lgn" autocomplete="nickname" maxlength="30" required style="width:100%;min-height:46px;border-radius:10px;border:1px solid #3a342c;background:#221f1b;color:#ece4d6;padding:0 12px;font-size:17px;margin-bottom:12px"><button type="submit" class="pri" style="width:100%">Entra nella sessione</button></form>
   <button type="button" class="pri" id="lgo">Accedi con Google</button>
   <p style="margin:14px 0 0"><button type="button" id="lnu" style="background:none;border:0;color:#f08a4b;text-decoration:underline;min-height:40px;font-weight:400;font-size:15px;padding:0 6px">Ho un accesso Master con nome utente</button></p>
@@ -670,8 +670,8 @@ else {
       const el = an.el, bw = el.clientWidth, bh = an.opt.alto ? Math.max(el.scrollHeight, el.clientHeight) : el.clientHeight; if (!bw || !bh) continue;
       const r = Math.min(window.devicePixelRatio || 1, 1.5), cw = Math.round(bw * r), ch = Math.round(bh * r);
       if (!an.st) { if (!an.carica) { const C = CFG[an.key], w0 = C.w || 900, h0 = C.h || 900, s = an.opt.scala || Math.min(1, Math.max(0.4, 1.15 * Math.max(cw / w0, ch / h0))); an.carica = prepara(an.key, Math.round(s * 20) / 20).then(st => { an.st = st; }, e => { console.warn('copanim', e); attivi.delete(an); }); } continue; }
-      if (!an.cv || !an.cv.isConnected) { const cv = document.createElement('canvas'); cv.className = 'copanc'; cv.setAttribute('aria-hidden', 'true'); el.prepend(cv); an.cv = cv; el.classList.add('copan'); if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; an.nf = -1; }
-      if (an.nf !== el.children.length) { an.nf = el.children.length; for (const ch2 of el.children) if (ch2 !== an.cv && !ch2.style.position && getComputedStyle(ch2).position === 'static') ch2.style.position = 'relative'; }
+      if (!an.cv || !an.cv.isConnected) { const cv = document.createElement('canvas'); cv.className = 'copanc'; cv.setAttribute('aria-hidden', 'true'); cv.style.cssText = 'position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:0'; el.prepend(cv); an.cv = cv; el.classList.add('copan'); if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; an.nf = -1; }
+      if (an.nf !== el.children.length) { an.nf = el.children.length; for (const ch2 of el.children) if (ch2 !== an.cv) { if (!ch2.style.position && getComputedStyle(ch2).position === 'static') ch2.style.position = 'relative'; if (!ch2.style.zIndex) ch2.style.zIndex = '1'; } }
       const cv = an.cv; if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; cv.style.height = bh + 'px'; }
       const st = an.st; if (st.c.cape) mantello(st, an.t);
       const g = cv.getContext('2d'), k = Math.max(cw / st.W0, ch / st.H0), dw = st.W0 * k, dh = st.H0 * k, [px, py] = posizione(an), ox = (cw - dw) * px, oy = (ch - dh) * py;
@@ -683,8 +683,6 @@ else {
   }
   function avvia(){ if (!raf && attivi.size) { last = 0; raf = requestAnimationFrame(frame); } }
   document.addEventListener('visibilitychange', avvia); setInterval(avvia, 1500);
-  const css = document.createElement('style'); css.textContent = '.copan>canvas.copanc{position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:0}.copan>*:not(canvas.copanc){z-index:1}';
-  (document.head || document.documentElement).appendChild(css);
   window.CopAnim = {attach, CFG};
 })();
 </script><!--/COPANIM-->

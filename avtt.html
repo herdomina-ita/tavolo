@@ -2791,8 +2791,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && V.sel && !
       const el = an.el, bw = el.clientWidth, bh = an.opt.alto ? Math.max(el.scrollHeight, el.clientHeight) : el.clientHeight; if (!bw || !bh) continue;
       const r = Math.min(window.devicePixelRatio || 1, 1.5), cw = Math.round(bw * r), ch = Math.round(bh * r);
       if (!an.st) { if (!an.carica) { const C = CFG[an.key], w0 = C.w || 900, h0 = C.h || 900, s = an.opt.scala || Math.min(1, Math.max(0.4, 1.15 * Math.max(cw / w0, ch / h0))); an.carica = prepara(an.key, Math.round(s * 20) / 20).then(st => { an.st = st; }, e => { console.warn('copanim', e); attivi.delete(an); }); } continue; }
-      if (!an.cv || !an.cv.isConnected) { const cv = document.createElement('canvas'); cv.className = 'copanc'; cv.setAttribute('aria-hidden', 'true'); el.prepend(cv); an.cv = cv; el.classList.add('copan'); if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; an.nf = -1; }
-      if (an.nf !== el.children.length) { an.nf = el.children.length; for (const ch2 of el.children) if (ch2 !== an.cv && !ch2.style.position && getComputedStyle(ch2).position === 'static') ch2.style.position = 'relative'; }
+      if (!an.cv || !an.cv.isConnected) { const cv = document.createElement('canvas'); cv.className = 'copanc'; cv.setAttribute('aria-hidden', 'true'); cv.style.cssText = 'position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:0'; el.prepend(cv); an.cv = cv; el.classList.add('copan'); if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; an.nf = -1; }
+      if (an.nf !== el.children.length) { an.nf = el.children.length; for (const ch2 of el.children) if (ch2 !== an.cv) { if (!ch2.style.position && getComputedStyle(ch2).position === 'static') ch2.style.position = 'relative'; if (!ch2.style.zIndex) ch2.style.zIndex = '1'; } }
       const cv = an.cv; if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; cv.style.height = bh + 'px'; }
       const st = an.st; if (st.c.cape) mantello(st, an.t);
       const g = cv.getContext('2d'), k = Math.max(cw / st.W0, ch / st.H0), dw = st.W0 * k, dh = st.H0 * k, [px, py] = posizione(an), ox = (cw - dw) * px, oy = (ch - dh) * py;
@@ -2804,8 +2804,6 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && V.sel && !
   }
   function avvia(){ if (!raf && attivi.size) { last = 0; raf = requestAnimationFrame(frame); } }
   document.addEventListener('visibilitychange', avvia); setInterval(avvia, 1500);
-  const css = document.createElement('style'); css.textContent = '.copan>canvas.copanc{position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:0}.copan>*:not(canvas.copanc){z-index:1}';
-  (document.head || document.documentElement).appendChild(css);
   window.CopAnim = {attach, CFG};
 })();
 </script>
