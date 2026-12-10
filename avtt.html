@@ -162,6 +162,10 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 #vtfx{position:absolute;inset:0;pointer-events:none;z-index:6;overflow:hidden}
 .vtfl{position:absolute;transform:translate(-50%,-50%);font:900 26px/1 Georgia,serif;white-space:nowrap;text-shadow:0 2px 0 #000,0 0 10px rgba(0,0,0,.8);animation:vfl 1.5s ease-out forwards;z-index:9}
 .vtfl.d{color:#ff5a45}.vtfl.c{color:#7ee07a}.vtfl.m{color:#d8d2c8;font-size:20px}.vtfl.k{font-size:34px}
+.vilist li .nm{flex:1}
+.vilist li input[data-iv]{width:58px;min-height:34px;padding:0 4px;text-align:center;font-weight:700;flex:0 0 auto}
+.vilist li .viv{min-width:34px;text-align:center;font-size:18px}
+.vilist li.vinasc .nm{opacity:.6;font-style:italic}
 #vinitw{position:fixed;z-index:60;width:min(340px,calc(100vw - 16px));max-height:min(70vh,560px);display:flex;flex-direction:column;background:rgba(24,19,15,.96);border:1px solid rgba(226,184,96,.55);border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.6);color:var(--ink,#f1e6cf)}
 #vinitw .viwh{display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:move;touch-action:none;user-select:none;border-bottom:1px solid rgba(226,184,96,.3);background:rgba(226,184,96,.1);border-radius:14px 14px 0 0}
 #vinitw .viwb{overflow:auto;padding:8px 10px 10px;-webkit-overflow-scrolling:touch}
@@ -826,7 +830,7 @@ function drawInitBar(){
   if (!I || !I.list || !I.list.length || !V.sc) { if (!el.hidden) { el.hidden = true; el.innerHTML = ''; V.ibH = ''; } return; }
   const n = I.list.length, cur = Math.min(I.cur || 0, n - 1), it = [];
   for (let k = 0; k < n; k++) { const i = (cur + k) % n, x = I.list[i], t = V.sc.tok[x.tok];
-    if (t && t.hid && !V.master) { if (k === 0) it.push(`<button class="vib cur" data-v="ibar" data-tok="" title="Turno dei nemici"><span class="ph" style="--tc:#e2604a">?</span><span class="nm">Nemici</span></button>`); continue; }
+    if (!V.master && !iVis(x, t)) { if (k === 0) it.push(`<button class="vib cur" data-v="ibar" data-tok="" title="Turno dei nemici"><span class="ph" style="--tc:#e2604a">?</span><span class="nm">Nemici</span></button>`); continue; }
     const img = t ? tokImg(t) : '', nm = t ? tokNome(t) : (x.n || '?'), hp = t ? tokHp(t) : null, show = hp && hp.max && (V.master || hp.pg || t.owner === V.uid), pct = show ? Math.max(0, Math.min(100, hp.cur / hp.max * 100)) : 0;
     it.push(`<button class="vib${k === 0 ? ' cur' : ''}${hp && hp.max && hp.cur <= 0 ? ' ko' : ''}" data-v="ibar" data-tok="${esc(x.tok || '')}" title="${esc(nm)}${x.v !== '' && x.v != null ? ' · iniziativa ' + esc(x.v) : ''}" role="listitem"><span class="ph" style="--tc:${esc((t && t.col) || '#8a7f70')};${img ? `background-image:url('${img}')` : ''}">${img ? '' : esc(nm.trim().slice(0, 2).toUpperCase())}</span>${show ? `<i class="hb"><b style="width:${pct}%;background:${pct > 50 ? '#5fbf4f' : pct > 25 ? '#e0b43c' : '#e2604a'}"></b></i>` : ''}<span class="nm">${esc(nm)}</span></button>`); }
   const h = `<span class="rnd">Round<br>${I.round || 1}</span>` + it.join('');
@@ -856,13 +860,14 @@ function centraSu(id){
   requestAnimationFrame(passo);
 }
 function turnoCheck(){
-  const I = V.main && V.main.init, x = I && I.list && I.list.length ? I.list[Math.min(I.cur || 0, I.list.length - 1)] : null, key = x ? (I.round || 1) + '|' + (I.cur || 0) + '|' + x.tok : '';
-  if (V.turnKey !== undefined && key && key !== V.turnKey) {
-    const t = V.sc && V.sc.tok[x.tok], nasc = t && t.hid && !V.master, mio = t && (t.owner === V.uid || t.pg === V.uid) && !V.master, nm = t ? tokNome(t) : (x.n || '');
+  const I = V.main && V.main.init, x = I && I.list && I.list.length ? I.list[Math.min(I.cur || 0, I.list.length - 1)] : null, key = x ? (I.round || 1) + '|' + (I.cur || 0) + '|' + x.tok : '', rc = x ? (I.round || 1) + '|' + (I.cur || 0) : '';
+  // il cartello «Tocca a…» compare solo quando il turno avanza davvero, non quando si aggiungono o tolgono token
+  if (V.turnKey && key && key !== V.turnKey && rc !== V.turnRC) {
+    const t = V.sc && V.sc.tok[x.tok], nasc = !V.master && !iVis(x, t), mio = t && (t.owner === V.uid || t.pg === V.uid) && !V.master, nm = t ? tokNome(t) : (x.n || '');
     sfx('turno'); const el = $('#vtturn'); if (el) { el.innerHTML = `<div><small>Round ${I.round || 1}</small>${nasc ? 'Turno dei nemici' : mio ? 'Tocca a te, ' + esc(nm) + '!' : 'Tocca a ' + esc(nm)}</div>`; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); }
     if (t && !nasc) centraSu(x.tok);
   }
-  V.turnKey = key; drawInitBar();
+  V.turnKey = key; V.turnRC = rc; drawInitBar();
 }
 // ---------- Apertura delle scene come al cinema
 function cineCheck(){ const sid = V.main && V.main.scene; if (V.lastSc !== undefined && sid && sid !== V.lastSc) cine(sid); V.lastSc = sid; }
@@ -2227,13 +2232,15 @@ function paneToken(){
   }
   return h;
 }
+// iniziativa: i mostri (e il loro tiro) restano nascosti ai giocatori finché il Master non li mostra
+function iVis(x, t){ if (!t) return !!x.vis; if (t.hid) return false; return !!(t.pg || t.owner || x.vis); }
 function paneInit(){
   const I = (V.main && V.main.init) || {list: [], cur: 0, round: 1};
   let h = `<div class="vrow"><h3 style="margin:4px 0">Round ${I.round || 1}</h3>${V.master ? '<button class="vbtn sm pri" data-v="next">Turno successivo ▸</button>' : ''}</div>`;
   if (!I.list.length) h += '<p class="muted">Nessuno in iniziativa.</p>';
-  else h += `<ol class="vlist">${I.list.map((x, i) => { const t = V.sc && V.sc.tok[x.tok]; if (t && t.hid && !V.master) return ''; return `<li class="${i === (I.cur || 0) ? 'cur' : ''}"><b style="width:34px;text-align:center;font-size:18px">${V.master ? `<input type="number" inputmode="numeric" data-iv="${i}" value="${esc(x.v)}" aria-label="Iniziativa di ${esc(x.n)}" style="width:54px;min-height:34px;padding:0 4px;text-align:center">` : esc(x.v)}</b><span class="nm">${i === (I.cur || 0) ? '▶ ' : ''}${esc(t ? tokNome(t) : x.n)}</span>${V.master ? `<button class="vbtn sm" data-v="irm" data-i="${i}" aria-label="Togli ${esc(x.n)}">✕</button>` : ''}</li>`; }).join('')}</ol>`;
-  if (V.master) h += `<div class="vrow" style="margin-top:8px"><button class="vbtn sm" data-v="isel">＋ Token selezionati</button><button class="vbtn sm" data-v="iall">＋ Tutti i token della scena</button><button class="vbtn sm" data-v="iroll">🎲 Tira per i mostri</button><button class="vbtn sm" data-v="isort">↕ Ordina</button><button class="vbtn sm" data-v="iclear">Fine combattimento</button></div>
-    <p class="muted" style="font-size:13px">I mostri tirano 1d20 + iniziativa del Bestiario. Per gli eroi scrivi il valore che ti dicono i giocatori.</p>`;
+  else h += `<ol class="vlist vilist">${I.list.map((x, i) => { const t = V.sc && V.sc.tok[x.tok], vis = iVis(x, t); if (!V.master && !vis) return ''; const nm = t ? tokNome(t) : x.n;
+    return `<li class="${i === (I.cur || 0) ? 'cur' : ''}${V.master && !vis ? ' vinasc' : ''}"><span class="nm">${i === (I.cur || 0) ? '▶ ' : ''}${esc(nm)}</span>${V.master ? `<input type="number" inputmode="numeric" data-iv="${i}" value="${esc(x.v)}" placeholder="—" aria-label="Iniziativa di ${esc(nm)}" title="Valore di iniziativa">${t && !t.pg && !t.owner ? `<button class="vbtn sm" data-v="ivis" data-i="${i}" aria-pressed="${!!x.vis}" title="${x.vis ? 'Visibile ai giocatori: tocca per nasconderlo' : 'Nascosto ai giocatori: tocca per mostrarlo'}">${x.vis ? '👁' : '🙈'}</button>` : ''}<button class="vbtn sm" data-v="irm" data-i="${i}" aria-label="Togli ${esc(nm)}">✕</button>` : `<b class="viv">${x.v === '' || x.v == null ? '' : esc(x.v)}</b>`}</li>`; }).join('')}</ol>`;
+  if (V.master) h += `<div class="vrow" style="margin-top:8px"><button class="vbtn sm" data-v="isel">＋ Token selezionati</button><button class="vbtn sm" data-v="iall">＋ Tutti i token della scena</button><button class="vbtn sm" data-v="iroll">🎲 Tira per i mostri</button><button class="vbtn sm" data-v="isort">↕ Ordina</button><button class="vbtn sm" data-v="ivisall">${I.list.some(x => { const tk = V.sc && V.sc.tok[x.tok]; return tk && !tk.pg && !tk.owner && !x.vis; }) ? '👁 Mostra i mostri' : '🙈 Nascondi i mostri'}</button><button class="vbtn sm" data-v="iclear">Fine combattimento</button></div>`;
   return h;
 }
 function paneDadi(){
@@ -2734,6 +2741,8 @@ document.addEventListener('click', async e => {
   if (v === 'iall') { const I = V.main.init || (V.main.init = {list: [], cur: 0, round: 1}); for (const [id, x] of Object.entries(sc.tok)) if (!I.list.some(y => y.tok === id)) I.list.push({tok: id, n: tokNome(x), v: '', ini: x.ini || ''}); await saveMain(); drawSide(); return; }
   if (v === 'iroll') { const I = V.main.init; if (!I) return; for (const x of I.list) { const tk = sc.tok[x.tok]; if (tk && !tk.pg && (x.v === '' || x.v == null)) { const mm = String(x.ini || tk.ini || '+0').match(/^[+-]?\d+/), mod = mm ? (/^[+-]/.test(mm[0]) ? mm[0] : '+' + mm[0]) : ''; const r = tira('1d20' + mod); if (r) x.v = r.tot; } } ordinaInit(); await saveMain(); drawSide(); return; }
   if (v === 'isort') { ordinaInit(); await saveMain(); drawSide(); return; }
+  if ((v === 'ivis' || v === 'ivisall') && V.master && V.main && V.main.init) { const L = V.main.init.list; if (v === 'ivis') { const x = L[Number(b.dataset.i)]; if (x) x.vis = !x.vis; } else { const tutti = L.every(x => { const tk = sc && sc.tok[x.tok]; return !tk || tk.pg || tk.owner || x.vis; }); L.forEach(x => { const tk = sc && sc.tok[x.tok]; if (tk && !tk.pg && !tk.owner) x.vis = !tutti; }); }
+    await saveMain(); drawSide(); drawInitBar(); return; }
   if (v === 'iwin') { V.iwin = !V.iwin; try { localStorage.setItem('vtt-iwin', V.iwin ? '1' : '0'); } catch (_) {} drawInitWin(); return; }
   if (v === 'isel' && V.master && sc && V.main) { const ids = (V.msel && V.msel.length ? V.msel : V.sel ? [V.sel] : []).filter(id => sc.tok[id]); if (!ids.length) { toast('Seleziona prima uno o più token sulla mappa (per più token usa lo strumento di selezione).'); return; }
     const I = V.main.init || (V.main.init = {list: [], cur: 0, round: 1}); let n = 0; for (const id of ids) { const tk = sc.tok[id]; if (!I.list.some(x => x.tok === id)) { I.list.push({tok: id, n: tokNome(tk), v: '', ini: tk.ini || ''}); n++; } }
@@ -2743,7 +2752,9 @@ document.addEventListener('click', async e => {
 function ordinaInit(){ const I = V.main.init; const cur = I.list[I.cur || 0]; I.list.sort((a, b) => (Number(b.v) || -99) - (Number(a.v) || -99)); I.cur = Math.max(0, I.list.indexOf(cur)); }
 document.addEventListener('submit', async e => { const f = e.target.closest('[data-f="dice"]'); if (!f) return; e.preventDefault(); const i = $('#vde'), v = i.value; i.value = ''; i.blur(); await lancia(v, $('#vdh') && $('#vdh').checked); const j = $('#vde'); if (j) j.focus(); });
 document.addEventListener('change', async e => {
-  const el = e.target; if (!document.getElementById('vtpane') || !document.getElementById('vtpane').contains(el)) return;
+  const el = e.target;
+  if (el.dataset && el.dataset.iv != null && el.closest('#vinitw') && V.master && V.main && V.main.init) { const x = V.main.init.list[Number(el.dataset.iv)]; if (x) { x.v = el.value === '' ? '' : Number(el.value); await saveMain(); drawSide(); } return; }
+  if (!document.getElementById('vtpane') || !document.getElementById('vtpane').contains(el)) return;
   const sc = V.sc, t = V.sel && sc && sc.tok[V.sel];
   if (el.dataset.up) {
     const f = el.files && el.files[0]; el.value = ''; if (!f) return;
