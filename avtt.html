@@ -162,6 +162,10 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 #vtfx{position:absolute;inset:0;pointer-events:none;z-index:6;overflow:hidden}
 .vtfl{position:absolute;transform:translate(-50%,-50%);font:900 26px/1 Georgia,serif;white-space:nowrap;text-shadow:0 2px 0 #000,0 0 10px rgba(0,0,0,.8);animation:vfl 1.5s ease-out forwards;z-index:9}
 .vtfl.d{color:#ff5a45}.vtfl.c{color:#7ee07a}.vtfl.m{color:#d8d2c8;font-size:20px}.vtfl.k{font-size:34px}
+#vinitw{position:fixed;z-index:60;width:min(340px,calc(100vw - 16px));max-height:min(70vh,560px);display:flex;flex-direction:column;background:rgba(24,19,15,.96);border:1px solid rgba(226,184,96,.55);border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.6);color:var(--ink,#f1e6cf)}
+#vinitw .viwh{display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:move;touch-action:none;user-select:none;border-bottom:1px solid rgba(226,184,96,.3);background:rgba(226,184,96,.1);border-radius:14px 14px 0 0}
+#vinitw .viwb{overflow:auto;padding:8px 10px 10px;-webkit-overflow-scrolling:touch}
+#vinitw .vrow{flex-wrap:wrap}
 .vdpend{margin:8px 0 4px;padding:10px;border:1px solid rgba(226,184,96,.45);border-radius:12px;background:rgba(226,184,96,.08)}
 .vdpend .vdcr{background:linear-gradient(#ffcf6a,#e0662a);color:#2a0f02}
 .vtfl.cr{font-size:52px;color:#ffdf80;text-shadow:0 0 14px #ff6a00,0 3px 0 #5a1a05;animation:vfl 1.9s ease-out forwards}
@@ -817,6 +821,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target &&
 document.addEventListener('change', e => { if (e.target && e.target.id === 'vchato') V.chatTo = e.target.value; });
 // ---------- Barra dell'iniziativa con i ritratti e annuncio del turno
 function drawInitBar(){
+  drawInitWin();
   const el = $('#vtinitbar'); if (!el) return; const I = V.main && V.main.init;
   if (!I || !I.list || !I.list.length || !V.sc) { if (!el.hidden) { el.hidden = true; el.innerHTML = ''; V.ibH = ''; } return; }
   const n = I.list.length, cur = Math.min(I.cur || 0, n - 1), it = [];
@@ -826,6 +831,23 @@ function drawInitBar(){
     it.push(`<button class="vib${k === 0 ? ' cur' : ''}${hp && hp.max && hp.cur <= 0 ? ' ko' : ''}" data-v="ibar" data-tok="${esc(x.tok || '')}" title="${esc(nm)}${x.v !== '' && x.v != null ? ' · iniziativa ' + esc(x.v) : ''}" role="listitem"><span class="ph" style="--tc:${esc((t && t.col) || '#8a7f70')};${img ? `background-image:url('${img}')` : ''}">${img ? '' : esc(nm.trim().slice(0, 2).toUpperCase())}</span>${show ? `<i class="hb"><b style="width:${pct}%;background:${pct > 50 ? '#5fbf4f' : pct > 25 ? '#e0b43c' : '#e2604a'}"></b></i>` : ''}<span class="nm">${esc(nm)}</span></button>`); }
   const h = `<span class="rnd">Round<br>${I.round || 1}</span>` + it.join('');
   if (h !== V.ibH) { V.ibH = h; el.innerHTML = h; } el.hidden = false;
+}
+// finestra dell'iniziativa: si apre dalla barra, si sposta trascinando il titolo, la posizione resta sul dispositivo
+function drawInitWin(){
+  const root = $('#vroot'); if (!root || !root.querySelector('#vtstage')) return; let w = $('#vinitw');
+  if (V.iwin == null) { try { V.iwin = localStorage.getItem('vtt-iwin') === '1'; } catch (_) { V.iwin = false; } }
+  const bt = document.querySelector('[data-v="iwin"]'); if (bt) { bt.classList.toggle('on', !!V.iwin); bt.setAttribute('aria-pressed', !!V.iwin); }
+  if (!V.iwin) { if (w) w.remove(); V.iwH = ''; return; }
+  if (!w) { w = document.createElement('div'); w.id = 'vinitw'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Iniziativa');
+    w.innerHTML = '<div class="viwh" title="Trascina per spostare"><b>⚔️ Iniziativa</b><span class="muted" style="font-size:12px;flex:1">trascina qui per spostarla</span><button class="vbtn sm" data-v="iwin" aria-label="Chiudi">✕</button></div><div class="viwb"></div>'; root.appendChild(w); V.iwH = '';
+    let pos = null; try { pos = JSON.parse(localStorage.getItem('vtt-iwpos') || 'null'); } catch (_) {}
+    const metti = (x, y) => { const r = w.getBoundingClientRect(), mx = innerWidth - Math.min(r.width, innerWidth) , my = innerHeight - 60; const yy = Math.max(0, Math.min(my, y)); w.style.left = Math.max(0, Math.min(mx, x)) + 'px'; w.style.top = yy + 'px'; w.style.maxHeight = Math.max(220, Math.min(560, innerHeight - yy - 10)) + 'px'; };
+    metti(pos ? pos.x : 12, pos ? pos.y : 110); w.metti = metti;
+    const hd = w.querySelector('.viwh'); hd.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; e.preventDefault(); const r = w.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; hd.setPointerCapture(e.pointerId);
+      const mv = ev => metti(ev.clientX - dx, ev.clientY - dy), su = () => { hd.removeEventListener('pointermove', mv); hd.removeEventListener('pointerup', su); hd.removeEventListener('pointercancel', su); const q = w.getBoundingClientRect(); try { localStorage.setItem('vtt-iwpos', JSON.stringify({x: Math.round(q.left), y: Math.round(q.top)})); } catch (_) {} };
+      hd.addEventListener('pointermove', mv); hd.addEventListener('pointerup', su); hd.addEventListener('pointercancel', su); }); }
+  const b = w.querySelector('.viwb'), ae = document.activeElement; if (ae && b.contains(ae) && ae.tagName === 'INPUT') return;
+  const h = paneInit(); if (h !== V.iwH) { V.iwH = h; b.innerHTML = h; }
 }
 function centraSu(id){
   const t = V.sc && V.sc.tok[id], st = $('#vtstage'); if (!t || !st) return;
@@ -1161,6 +1183,7 @@ function entra(k){
         <button class="vbtn sm" data-tool="aree" aria-pressed="false">📐<span class="lbl"> Aree</span></button>
         <button class="vbtn sm" data-tool="disegno" aria-pressed="false">✏️<span class="lbl"> Disegna</span></button>
         ${V.master ? '<button class="vbtn sm" data-tool="nebbia" aria-pressed="false">🌫️<span class="lbl"> Nebbia</span></button><button class="vbtn sm" data-tool="muri" aria-pressed="false">🧱<span class="lbl"> Muri</span></button><button class="vbtn sm" data-v="invita" aria-haspopup="dialog">🔗<span class="lbl"> Invita</span></button>' : ''}
+        <button class="vbtn sm" data-v="iwin" aria-pressed="false" title="Finestra dell'iniziativa da spostare sulla mappa">⚔️<span class="lbl"> Iniziativa</span></button>
         <button class="vbtn sm" data-v="centra" aria-label="Centra la mappa">⤢<span class="lbl"> Centra</span></button>
         <button class="vbtn sm" data-v="side" aria-expanded="${V.side}" aria-controls="vtside">☰<span class="lbl"> Pannello</span></button>
         <button class="vbtn sm" data-v="guida" aria-haspopup="dialog">❓<span class="lbl"> Aiuto</span></button>
@@ -1989,6 +2012,7 @@ function drawSide(force){
   const p = $('#vtpane'); if (!p) return;
   const ae = document.activeElement; if (!force && ae && p.contains(ae) && ((ae.tagName === 'INPUT' && !['file', 'checkbox', 'range', 'color', 'button'].includes(ae.type)) || ae.tagName === 'TEXTAREA')) return;
   document.querySelectorAll('.vtabs button').forEach(b => { const on = b.dataset.tab === V.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  drawInitWin();
   p.innerHTML = V.tab === 'init' ? paneInit() : V.tab === 'dadi' ? paneDadi() : V.tab === 'chat' ? paneChat() : V.tab === 'scena' && V.master ? paneScena() : paneToken();
 }
 // ---------- aree degli incantesimi, disegni e segnali
@@ -2208,7 +2232,7 @@ function paneInit(){
   let h = `<div class="vrow"><h3 style="margin:4px 0">Round ${I.round || 1}</h3>${V.master ? '<button class="vbtn sm pri" data-v="next">Turno successivo ▸</button>' : ''}</div>`;
   if (!I.list.length) h += '<p class="muted">Nessuno in iniziativa.</p>';
   else h += `<ol class="vlist">${I.list.map((x, i) => { const t = V.sc && V.sc.tok[x.tok]; if (t && t.hid && !V.master) return ''; return `<li class="${i === (I.cur || 0) ? 'cur' : ''}"><b style="width:34px;text-align:center;font-size:18px">${V.master ? `<input type="number" inputmode="numeric" data-iv="${i}" value="${esc(x.v)}" aria-label="Iniziativa di ${esc(x.n)}" style="width:54px;min-height:34px;padding:0 4px;text-align:center">` : esc(x.v)}</b><span class="nm">${i === (I.cur || 0) ? '▶ ' : ''}${esc(t ? tokNome(t) : x.n)}</span>${V.master ? `<button class="vbtn sm" data-v="irm" data-i="${i}" aria-label="Togli ${esc(x.n)}">✕</button>` : ''}</li>`; }).join('')}</ol>`;
-  if (V.master) h += `<div class="vrow" style="margin-top:8px"><button class="vbtn sm" data-v="iall">＋ Tutti i token della scena</button><button class="vbtn sm" data-v="iroll">🎲 Tira per i mostri</button><button class="vbtn sm" data-v="isort">↕ Ordina</button><button class="vbtn sm" data-v="iclear">Fine combattimento</button></div>
+  if (V.master) h += `<div class="vrow" style="margin-top:8px"><button class="vbtn sm" data-v="isel">＋ Token selezionati</button><button class="vbtn sm" data-v="iall">＋ Tutti i token della scena</button><button class="vbtn sm" data-v="iroll">🎲 Tira per i mostri</button><button class="vbtn sm" data-v="isort">↕ Ordina</button><button class="vbtn sm" data-v="iclear">Fine combattimento</button></div>
     <p class="muted" style="font-size:13px">I mostri tirano 1d20 + iniziativa del Bestiario. Per gli eroi scrivi il valore che ti dicono i giocatori.</p>`;
   return h;
 }
@@ -2710,6 +2734,10 @@ document.addEventListener('click', async e => {
   if (v === 'iall') { const I = V.main.init || (V.main.init = {list: [], cur: 0, round: 1}); for (const [id, x] of Object.entries(sc.tok)) if (!I.list.some(y => y.tok === id)) I.list.push({tok: id, n: tokNome(x), v: '', ini: x.ini || ''}); await saveMain(); drawSide(); return; }
   if (v === 'iroll') { const I = V.main.init; if (!I) return; for (const x of I.list) { const tk = sc.tok[x.tok]; if (tk && !tk.pg && (x.v === '' || x.v == null)) { const mm = String(x.ini || tk.ini || '+0').match(/^[+-]?\d+/), mod = mm ? (/^[+-]/.test(mm[0]) ? mm[0] : '+' + mm[0]) : ''; const r = tira('1d20' + mod); if (r) x.v = r.tot; } } ordinaInit(); await saveMain(); drawSide(); return; }
   if (v === 'isort') { ordinaInit(); await saveMain(); drawSide(); return; }
+  if (v === 'iwin') { V.iwin = !V.iwin; try { localStorage.setItem('vtt-iwin', V.iwin ? '1' : '0'); } catch (_) {} drawInitWin(); return; }
+  if (v === 'isel' && V.master && sc && V.main) { const ids = (V.msel && V.msel.length ? V.msel : V.sel ? [V.sel] : []).filter(id => sc.tok[id]); if (!ids.length) { toast('Seleziona prima uno o più token sulla mappa (per più token usa lo strumento di selezione).'); return; }
+    const I = V.main.init || (V.main.init = {list: [], cur: 0, round: 1}); let n = 0; for (const id of ids) { const tk = sc.tok[id]; if (!I.list.some(x => x.tok === id)) { I.list.push({tok: id, n: tokNome(tk), v: '', ini: tk.ini || ''}); n++; } }
+    await saveMain(); drawSide(); drawTok(); toast(n ? `⚔️ ${n} ${n === 1 ? 'token aggiunto' : 'token aggiunti'} all'iniziativa` : 'Già in iniziativa.'); return; }
   if (v === 'iclear') { V.main.init = {list: [], cur: 0, round: 1}; await saveMain(); drawSide(); drawTok(); return; }
 });
 function ordinaInit(){ const I = V.main.init; const cur = I.list[I.cur || 0]; I.list.sort((a, b) => (Number(b.v) || -99) - (Number(a.v) || -99)); I.cur = Math.max(0, I.list.indexOf(cur)); }
