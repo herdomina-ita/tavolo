@@ -2736,7 +2736,7 @@ document.addEventListener('click', async e => {
     return;
   }
   if (v === 'addcus') { const n = ($('#vcn').value || '').trim() || 'Token', hp = Number($('#vcp').value) || 0; await aggiungiTok({n, size: 1, hpMax: hp || undefined, hp: hp || undefined, col: '#5f9fe0'}, 1); return; }
-  if (v === 'next') { const I = V.main.init; if (!I || !I.list.length) return; await effAdotta(); let nr = false; I.cur = (I.cur || 0) + 1; if (I.cur >= I.list.length) { I.cur = 0; I.round = (I.round || 1) + 1; nr = true; } const fin = effTick(nr); await saveMain(); drawEff(); ricTick((I.list[I.cur] || {}).tok); if (fin.length) setTimeout(() => toast('✨ Terminato: ' + fin.join(', ')), 1600); drawSide(); drawTok(); const x = I.list[I.cur]; void x; return; }
+  if (v === 'next') { const I = V.main.init; if (!I || !I.list.length) return; I.via = 1; await effAdotta(); let nr = false; I.cur = (I.cur || 0) + 1; if (I.cur >= I.list.length) { I.cur = 0; I.round = (I.round || 1) + 1; nr = true; } const fin = effTick(nr); await saveMain(); drawEff(); ricTick((I.list[I.cur] || {}).tok); if (fin.length) setTimeout(() => toast('✨ Terminato: ' + fin.join(', ')), 1600); drawSide(); drawTok(); const x = I.list[I.cur]; void x; return; }
   if (v === 'irm') { V.main.init.list.splice(Number(b.dataset.i), 1); V.main.init.cur = Math.min(V.main.init.cur || 0, Math.max(0, V.main.init.list.length - 1)); await saveMain(); drawSide(); drawTok(); return; }
   if (v === 'iall') { const I = V.main.init || (V.main.init = {list: [], cur: 0, round: 1}); for (const [id, x] of Object.entries(sc.tok)) if (!I.list.some(y => y.tok === id)) I.list.push({tok: id, n: tokNome(x), v: '', ini: x.ini || ''}); await saveMain(); drawSide(); return; }
   if (v === 'iroll') { const I = V.main.init; if (!I) return; for (const x of I.list) { const tk = sc.tok[x.tok]; if (tk && !tk.pg && (x.v === '' || x.v == null)) { const mm = String(x.ini || tk.ini || '+0').match(/^[+-]?\d+/), mod = mm ? (/^[+-]/.test(mm[0]) ? mm[0] : '+' + mm[0]) : ''; const r = tira('1d20' + mod); if (r) x.v = r.tot; } } ordinaInit(); await saveMain(); drawSide(); return; }
@@ -2749,11 +2749,11 @@ document.addEventListener('click', async e => {
     await saveMain(); drawSide(); drawTok(); toast(n ? `⚔️ ${n} ${n === 1 ? 'token aggiunto' : 'token aggiunti'} all'iniziativa` : 'Già in iniziativa.'); return; }
   if (v === 'iclear') { V.main.init = {list: [], cur: 0, round: 1}; await saveMain(); drawSide(); drawTok(); return; }
 });
-function ordinaInit(){ const I = V.main.init; const cur = I.list[I.cur || 0]; I.list.sort((a, b) => (Number(b.v) || -99) - (Number(a.v) || -99)); I.cur = Math.max(0, I.list.indexOf(cur)); }
+function ordinaInit(){ const I = V.main.init; const cur = I.list[I.cur || 0], n = x => x.v === '' || x.v == null || isNaN(Number(x.v)) ? -999 : Number(x.v); I.list.sort((a, b) => n(b) - n(a)); I.cur = I.via ? Math.max(0, I.list.indexOf(cur)) : 0; }
 document.addEventListener('submit', async e => { const f = e.target.closest('[data-f="dice"]'); if (!f) return; e.preventDefault(); const i = $('#vde'), v = i.value; i.value = ''; i.blur(); await lancia(v, $('#vdh') && $('#vdh').checked); const j = $('#vde'); if (j) j.focus(); });
 document.addEventListener('change', async e => {
   const el = e.target;
-  if (el.dataset && el.dataset.iv != null && el.closest('#vinitw') && V.master && V.main && V.main.init) { const x = V.main.init.list[Number(el.dataset.iv)]; if (x) { x.v = el.value === '' ? '' : Number(el.value); await saveMain(); drawSide(); } return; }
+  if (el.dataset && el.dataset.iv != null && el.closest('#vinitw') && V.master && V.main && V.main.init) { const x = V.main.init.list[Number(el.dataset.iv)]; if (x) { x.v = el.value === '' ? '' : Number(el.value); ordinaInit(); await saveMain(); drawSide(); } return; }
   if (!document.getElementById('vtpane') || !document.getElementById('vtpane').contains(el)) return;
   const sc = V.sc, t = V.sel && sc && sc.tok[V.sel];
   if (el.dataset.up) {
@@ -2775,7 +2775,7 @@ document.addEventListener('change', async e => {
   if (el.dataset.f && t && ['dv', 'll', 'luce', 'lb', 'ld'].includes(el.dataset.f)) { const k = el.dataset.f, v = el.value; if (k === 'll') { if (v === '') delete t.ll; else t.ll = v === '1'; } else if (v === '') delete t[k]; else t[k] = k === 'luce' ? v : Number(v); saveSc(); drawTok(); if (k === 'luce') drawSide(true); return; }
   if (el.dataset.f && t) { const k = el.dataset.f; let v = el.value; if (k === 'size') v = Number(v); if (k === 'hpMax') { v = Number(v) || undefined; if (t.hp == null || t.hp > v) t.hp = v; } if (k === 'owner' && v && !Object.keys(V.pg).includes(v)) v = ''; t[k] = v; saveSc(); drawTok(); return; }
   if (el.dataset.mk && sc && sc.map) { sc.map.k = Math.round(Math.max(0.1, Math.min(8, (Number(el.value) || 100) / 100)) * 1000) / 1000; saveSc(); drawWorld(); return; }
-  if (el.dataset.iv != null) { V.main.init.list[Number(el.dataset.iv)].v = el.value === '' ? '' : Number(el.value); await saveMain(); return; }
+  if (el.dataset.iv != null) { V.main.init.list[Number(el.dataset.iv)].v = el.value === '' ? '' : Number(el.value); ordinaInit(); await saveMain(); drawSide(); return; }
   if (el.dataset.g && sc) { const k = el.dataset.g; let v = el.type === 'checkbox' ? el.checked : el.value; if (['s', 'ox', 'oy', 'op'].includes(k)) v = Number(v) || 0; if (k === 's') v = Math.max(10, v);
     if (k === 'cols' || k === 'rows') { sc[k] = Math.max(1, Math.min(200, Number(v) || 1)); } else sc.grid[k] = v; saveSc(); drawWorld(); return; }
   if (el.dataset.v === 'fogauto' && sc && sc.fog) { sc.fog.auto = el.checked; V.fogKey = ''; saveSc(); drawFog(); drawTok(); drawSide(); return; }
