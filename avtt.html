@@ -1353,6 +1353,8 @@ function drawTit(){
 async function caricaImg(id){
   if (!id || V.imgs[id] !== undefined) return;
   V.imgs[id] = '';
+  if (/^u:/.test(id)) { V.imgs[id] = id.slice(2); drawWorld(); return; }
+  if (/^v:/.test(id)) { try { V.imgs[id] = await audBlob(id.slice(2)); } catch (e) { console.error(e); toast('Non riesco a caricare la mappa animata.'); } drawWorld(); return; }
   try { const s = await V.db.doc('vttimg/' + id).get(); V.imgs[id] = s.exists ? s.data().d || '' : ''; } catch (e) { console.error(e); }
   drawWorld();
 }
@@ -1429,10 +1431,12 @@ function drawWorld(){
     for (let r = 0; r <= G.rows; r++) lines.push(`M${G.ox} ${G.oy + r * G.s}H${G.ox + G.cols * G.s}`);
   }
   w.style.width = G.W + 'px'; w.style.height = G.H + 'px';
-  w.innerHTML = `${img ? `<img class="map" src="${img}" width="${G.W}" height="${G.H}" alt="">` : sc.map && sc.map.img ? `<div class="blank" style="left:0;top:0;width:${G.W}px;height:${G.H}px"></div>` : `<div class="blank" style="left:${G.ox}px;top:${G.oy}px;width:${G.cols * G.s}px;height:${G.rows * G.s}px"></div>`}
+  const vid = /^[uv]:/.test((sc.map && sc.map.img) || '');
+  w.innerHTML = `${img && vid ? `<div class="map vmapv" style="position:absolute;left:0;top:0;width:${G.W}px;height:${G.H}px"></div>` : img ? `<img class="map" src="${img}" width="${G.W}" height="${G.H}" alt="">` : sc.map && sc.map.img ? `<div class="blank" style="left:0;top:0;width:${G.W}px;height:${G.H}px"></div>` : `<div class="blank" style="left:${G.ox}px;top:${G.oy}px;width:${G.cols * G.s}px;height:${G.rows * G.s}px"></div>`}
     <canvas id="vtglow"></canvas><canvas id="vtshade"></canvas><canvas id="vtlight" style="position:absolute;left:0;top:0;pointer-events:none"></canvas><svg width="${G.W}" height="${G.H}" aria-hidden="true"><path d="${lines.join('')}" stroke="${esc(g.col || '#000')}" stroke-opacity="${Number(g.op ?? 0.4)}" stroke-width="${Math.max(1, G.s / 50)}" fill="none"/></svg>
     <svg id="vtwalls" width="${G.W}" height="${G.H}" aria-hidden="true"></svg><svg id="vtdraw" width="${G.W}" height="${G.H}" aria-hidden="true"></svg><svg id="vtareas" width="${G.W}" height="${G.H}"></svg><div id="vttoks"></div><canvas id="vtflame" style="position:absolute;left:0;top:0;pointer-events:none"></canvas><div id="vtpings"></div><canvas id="vtfog"></canvas><svg id="vtmeas" width="${G.W}" height="${G.H}" aria-hidden="true"></svg><div id="vtmlab"></div>${V.master && img && V.tab === 'scena' ? `<div class="vtframe" style="width:${G.W}px;height:${G.H}px"></div><div class="vthandle" style="left:${G.W}px;top:${G.H}px" role="slider" tabindex="0" aria-label="Dimensione della mappa" aria-valuemin="10" aria-valuemax="800" aria-valuenow="${Math.round((Number(sc.map.k) || 1) * 100)}" aria-valuetext="${Math.round((Number(sc.map.k) || 1) * 1000) / 10} per cento"><span>⤡</span><b>${Math.round((Number(sc.map.k) || 1) * 1000) / 10}%</b></div>` : ''}`;
   drawFog(); drawTok(); drawMuri(); camApply(); drawNote(); meteoStart();
+  const vh = w.querySelector('.vmapv'); if (vh) mappaVideo(vh, img, G);
   const im = w.querySelector('img.map'); if (im && !im.complete) im.addEventListener('load', () => { GRAYCV = null; aggiornaLuce(); }, {once: true});
 }
 function drawFog(){
@@ -1809,6 +1813,20 @@ function puntoVisto(x, y){
   return false;
 }
 let GRAYSRC = null, GRAYCV = null;
+// mappa animata (mp4/webm): un solo elemento video che resta lo stesso tra un ridisegno e l'altro
+function mappaVideo(box, src, G){
+  let v = V.mvid; if (!v || v.dataset.src !== src) { if (v) { v.pause(); v.removeAttribute('src'); v.load(); } v = V.mvid = document.createElement('video'); v.dataset.src = src; v.src = src; v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.autoplay = true; v.preload = 'auto'; }
+  v.style.cssText = `display:block;width:${G.W}px;height:${G.H}px;object-fit:fill;pointer-events:none`; box.appendChild(v);
+  if (leggero()) v.pause(); else { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+}
+async function videoDim(src){ return await new Promise(ok => { const v = document.createElement('video'); v.preload = 'metadata'; v.muted = true; v.onloadedmetadata = () => ok([v.videoWidth, v.videoHeight]); v.onerror = () => ok(null); v.src = src; setTimeout(() => ok(null), 15000); }); }
+async function fileSu(file, cb){ const fid = rid('a'), buf = new Uint8Array(await file.arrayBuffer()), CH = 700000, n = Math.ceil(buf.length / CH);
+  for (let i = 0; i < n; i++) { if (cb) cb(i, n); const part = buf.subarray(i * CH, (i + 1) * CH); let bin = ''; for (let j = 0; j < part.length; j += 8192) bin += String.fromCharCode.apply(null, part.subarray(j, j + 8192)); await V.db.doc('vttaud/' + fid + '_' + i).set({d: btoa(bin)}); }
+  await V.db.doc('vttaud/' + fid).set({n, mime: file.type || 'video/mp4', nome: file.name, size: file.size, t: Date.now()}); return fid; }
+async function mappaAnimata(src, id){
+  const d = await videoDim(src); if (!d || !d[0]) { toast('Non riesco a leggere il video: usa un file MP4 (H.264) o WebM.'); return false; }
+  const k = Math.min(1, 2600 / Math.max(d[0], d[1])), sc = V.sc; V.imgs[id] = src; sc.map = {img: id, w: Math.round(d[0] * k), h: Math.round(d[1] * k)}; saveSc(); drawWorld(); centra(); drawSide(); toast('🎞 Mappa animata pronta: ora allinea la griglia.'); return true;
+}
 function mappaGrigia(){
   const img = $('#vtworld img.map'); if (!img || !img.complete || !img.naturalWidth) return null;
   if (GRAYSRC === img.src && GRAYCV) return GRAYCV;
@@ -2334,7 +2352,8 @@ function paneScena(){
     <p class="muted" style="font-size:12px;margin:4px 0 0">Il brano finisce anche nella lista 🎵 Audio, da dove lo puoi riusare per altre scene. File fino a 15 MB; per musiche lunghe meglio YouTube.</p>
     <button class="vbtn sm" data-v="delsc" data-id="${esc(V.sid)}" style="margin-top:8px;color:var(--bad)">${V.delSc === V.sid ? 'Conferma: elimina la scena' : '🗑 Elimina questa scena'}</button>
     <h3>Mappa</h3>
-    <label class="vdrop" style="display:block;cursor:pointer;color:var(--ink)">🖼 ${sc.map && sc.map.img ? 'Cambia l\'immagine della mappa' : 'Carica l\'immagine della mappa'}<input type="file" accept="image/*" data-up="map" class="vsr"><span class="muted" style="display:block;font-size:13px">JPG, PNG o WebP: la riduco da sola per il salvataggio.</span></label>
+    <label class="vdrop" style="display:block;cursor:pointer;color:var(--ink)">🖼 ${sc.map && sc.map.img ? 'Cambia l\'immagine della mappa' : 'Carica l\'immagine della mappa'}<input type="file" accept="image/*,video/mp4,video/webm" data-up="map" class="vsr"><span class="muted" style="display:block;font-size:13px">JPG, PNG o WebP (la riduco da sola), oppure una mappa animata MP4 o WebM fino a 30 MB.</span></label>
+    <div class="vrow" style="margin-top:6px"><input id="vmapurl" placeholder="…oppure incolla il link a un video MP4" inputmode="url" style="flex:2"><button class="vbtn sm" data-v="mapvurl">🎞 Usa il link</button></div>
     ${sc.map && sc.map.img ? `<label for="vmk">Dimensione della mappa</label><div class="vrow"><button class="vbtn sm" data-v="mk" data-d="-1" aria-label="Rimpicciolisci la mappa dell'1%">−</button><div style="position:relative"><input id="vmk" type="number" inputmode="decimal" step="0.5" min="10" max="800" data-mk="1" value="${Math.round((Number(sc.map.k) || 1) * 1000) / 10}" style="padding-right:28px"><span class="muted" style="position:absolute;right:10px;top:9px">%</span></div><button class="vbtn sm" data-v="mk" data-d="1" aria-label="Ingrandisci la mappa dell'1%">+</button><button class="vbtn sm" data-v="mk" data-d="0">100%</button></div>
       <p class="muted" style="font-size:13px;margin:6px 0 0">Oppure trascina la maniglia ⤡ nell'angolo in basso a destra della mappa: si allunga insieme in larghezza e altezza, senza deformarsi. Serve a far combaciare i quadretti disegnati con la griglia.</p>
       <button class="vbtn sm" data-v="nomap" style="margin-top:6px">Togli l'immagine</button>` : `<div class="vrow"><div><label for="vgc">Colonne</label><input id="vgc" type="number" inputmode="numeric" data-g="cols" value="${sc.cols || 24}"></div><div><label for="vgr">Righe</label><input id="vgr" type="number" inputmode="numeric" data-g="rows" value="${sc.rows || 18}"></div></div>`}
@@ -2777,6 +2796,7 @@ document.addEventListener('click', async e => {
     await saveMain(); scegliScena(); drawSide(); toast('Scena «' + nome + '» eliminata.'); return;
   }
   if (v === 'mk' && sc && sc.map && sc.map.img) { const d = Number(b.dataset.d); sc.map.k = d === 0 ? 1 : Math.round(Math.max(0.1, Math.min(8, (Number(sc.map.k) || 1) + d / 100)) * 1000) / 1000; saveSc(); drawWorld(); drawSide(true); return; }
+  if (v === 'mapvurl' && V.master && sc) { const u = (($('#vmapurl') || {}).value || '').trim(); if (!/^https?:\/\//.test(u)) { toast('Incolla un link che inizia con https://'); return; } toast('Controllo il video…'); await mappaAnimata(u, 'u:' + u); return; }
   if (v === 'nomap') { sc.map = {img: '', w: 0, h: 0}; saveSc(); drawWorld(); drawSide(); return; }
   if (v === 'gs') { sc.grid.s = Math.max(10, Number(sc.grid.s || 70) + Number(b.dataset.d)); saveSc(); drawWorld(); drawSide(); return; }
   if (v === 'wmode') { V.wmode = b.dataset.m; if (V.tool !== 'muri') { V.tool = 'muri'; document.querySelectorAll('[data-tool]').forEach(x => { const on = x.dataset.tool === 'muri'; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); $('#vtstage').classList.add('ruler'); } drawSide(true); drawMuri(); return; }
@@ -2830,6 +2850,8 @@ document.addEventListener('change', async e => {
   if (el.dataset.up) {
     const f = el.files && el.files[0]; el.value = ''; if (!f) return;
     try {
+      if (el.dataset.up === 'map' && /^video\//.test(f.type || '')) { if (f.size > 30 * 1024 * 1024) { toast('Il video è troppo grande: massimo 30 MB. Riducilo o usa un link a un file MP4.'); return; }
+        const fid = await fileSu(f, (i, n) => toast(`Carico la mappa animata… ${Math.round(i / n * 100)}%`)); const url = URL.createObjectURL(f); AU.blobs[fid] = url; await mappaAnimata(url, 'v:' + fid); return; }
       if (el.dataset.up === 'map') { toast('Riduco e salvo la mappa…'); const r = await riduci(f, 2600, 900000, false); const id = await salvaImg(r.url); sc.map = {img: id, w: r.w, h: r.h}; saveSc(); drawWorld(); centra(); drawSide(); toast('Mappa caricata: ora allinea la griglia.'); }
       else { const url = await ritaglia(f); if (!url) return; const id = await salvaImg(url);
         if (el.dataset.up === 'vh') { vhKeep(); V.vhImg = id; drawSide(true); toast('Immagine pronta: ricordati di salvare l\'eroe.'); }
