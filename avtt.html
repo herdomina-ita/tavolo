@@ -184,6 +184,9 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 .vmatt{margin:10px 0 6px;padding:8px;border:1px solid rgba(226,184,96,.35);border-radius:12px}
 .vmar span{flex:1;font-size:14px}
 .vmaf input{min-width:0;flex:1}
+#vaudq{position:absolute;left:12px;bottom:170px;z-index:45;width:min(330px,calc(100% - 24px));max-height:calc(100% - 190px);overflow:auto;background:rgba(24,19,15,.97);border:1px solid rgba(226,184,96,.55);border-radius:14px;padding:10px 12px;box-shadow:0 12px 34px rgba(0,0,0,.6)}
+#vaudq .vach{margin-bottom:8px}
+#vaudq h4{margin:8px 0 4px}
 .vimp{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-start;justify-content:flex-end;padding:60px 12px 12px;background:rgba(0,0,0,.25)}
 .vimpb{width:min(380px,100%);background:rgba(24,19,15,.98);border:1px solid rgba(226,184,96,.55);border-radius:14px;padding:12px;box-shadow:0 12px 34px rgba(0,0,0,.6)}
 .vdsw{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;font-style:normal;font-weight:800;font-size:12px;flex:0 0 auto}
@@ -1252,7 +1255,7 @@ function entra(k){
     <div id="vtmbar" class="vtmbar" hidden role="toolbar" aria-label="Token selezionati"></div>
     <div class="vtmain">
       <div id="vtstage" aria-label="Mappa"><div id="vtworld"></div><div id="vtban"></div><canvas id="vtmeteo" class="vtmeteo" aria-hidden="true"></canvas><canvas id="vtfxc" class="vtmeteo" style="z-index:5" aria-hidden="true"></canvas><div id="vtfx" aria-hidden="true"></div><div id="vtinitbar" class="vtinitbar" hidden role="list" aria-label="Ordine di iniziativa"></div><div id="vtturn" class="vtturn" role="status" aria-live="polite"></div><div id="vthud" class="vthud" hidden></div><div id="vtonline" class="vtonline" hidden role="status" aria-live="polite"></div><div id="vteff" class="vteff" role="status" aria-live="polite" aria-label="Effetti in corso"></div>
-        <div class="vzoom"><button class="vbtn" data-v="zin" aria-label="Ingrandisci">+</button><button class="vbtn" data-v="zout" aria-label="Rimpicciolisci">−</button></div></div>
+        <div class="vzoom"><button class="vbtn" id="vaudqb" data-v="audq" aria-label="Controlli dell'audio" aria-haspopup="dialog">🔊</button><button class="vbtn" data-v="zin" aria-label="Ingrandisci">+</button><button class="vbtn" data-v="zout" aria-label="Rimpicciolisci">−</button></div></div>
       <aside id="vtside" ${V.side ? '' : 'hidden'} aria-label="Pannello">
         <div class="vtabs" role="tablist">${[['token', 'Token'], ['dadi', 'Dadi'], ['chat', '💬 Chat']].concat(V.master ? [['scena', 'Scena']] : []).map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${V.tab === k}" class="${V.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
         <div class="vtpane" id="vtpane"></div></aside>
@@ -1564,7 +1567,7 @@ function bindStage(){
   st.addEventListener('wheel', e => { e.preventDefault(); const r = st.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top); }, {passive: false});
   st.addEventListener('pointerdown', e => {
     if (e.target.closest('.vtlr') && V.master && V.sel && V.sc.tok[V.sel]) { st.setPointerCapture(e.pointerId); P.set(e.pointerId, {x: e.clientX, y: e.clientY}); act = 'lrad'; V.lr = V.sel; return; }
-    if (e.target.closest('.vzoom, .vbanner, .vteff .ef, .vtnote, .vtinitbar, .vthud, .vtelbtn, .vcico.cl, .vcpop, .vtadel, .vtx, .vtwdel')) return;
+    if (e.target.closest('.vzoom, #vaudq, .vbanner, .vteff .ef, .vtnote, .vtinitbar, .vthud, .vtelbtn, .vcico.cl, .vcpop, .vtadel, .vtx, .vtwdel')) return;
     if (V.mira && V.mira.sp) { const tk0 = e.target.closest('.vtok'); if (tk0) { const tid = tk0.dataset.tok; if (V.mira.multi) { V.mira.sel = V.mira.sel.includes(tid) ? V.mira.sel.filter(q => q !== tid) : [...V.mira.sel, tid]; V.msel = [...V.mira.sel]; drawTok(); V.hudH = ''; drawHud(); } else { const m = V.mira; V.mira = null; $('#vtstage').classList.remove('mira'); V.msel = []; lanciaSp(m.id, [tid]); } return; } }
     if (V.mira && !V.mira.sp) { const tk0 = e.target.closest('.vtok'); if (tk0 && tk0.dataset.tok !== V.mira.id) { const m = V.mira; V.mira = null; $('#vtstage').classList.remove('mira'); V.hudH = ''; drawHud(); risolviAttacco(m, tk0.dataset.tok); return; } if (!tk0) { V.mira = null; $('#vtstage').classList.remove('mira'); V.hudH = ''; drawHud(); toast('Attacco annullato.'); } }
     if (e.button !== 2 && !V.drag && V.pthOn && V.pthOn.size) { V.pthOff = V.pthOff || new Set(); for (const k of V.pthOn) V.pthOff.add(k); V.pthOn.clear(); drawAree(); }
@@ -2093,7 +2096,7 @@ function d3clear(){ D3.rolls = []; if (D3.cv) d3render(); }
 document.addEventListener('pointerdown', e => {
   if (!D3.rolls.length || !D3.cv || !document.body.contains(D3.cv)) return;
   const b = D3.cv.getBoundingClientRect(); if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) return;
-  if (e.target.closest && e.target.closest('#vtcine, .vinv, #vimp, #vinitw')) return;
+  if (e.target.closest && e.target.closest('#vtcine, .vinv, #vimp, #vinitw, #vaudq')) return;
   e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); D3.swallow = Date.now(); d3clear();
 }, true);
 ['click', 'pointerup', 'mousedown', 'touchend'].forEach(ev => document.addEventListener(ev, e => { if (D3.swallow && Date.now() - D3.swallow < 600) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); if (ev === 'click') D3.swallow = 0; } }, true));
@@ -2580,8 +2583,8 @@ function audApply(){
 function audSblocca(){ AU.need = false; AU.unlocked = true; meteoSblocca(); for (const [ch] of CANALI) { if (AU.el[ch]) AU.el[ch].play().catch(() => {}); if (AU.yt[ch] && AU.yt[ch].playVideo) try { AU.yt[ch].unMute(); AU.yt[ch].setVolume(audVolOf(ch)); AU.yt[ch].playVideo(); } catch (_) {} } audNeed(); }
 async function audSave(){ if (!V.master) return; try { await V.db.doc('vttaudio/' + V.K).set(JSON.parse(JSON.stringify(V.aud || {lista: [], play: {}}))); } catch (e) { console.error(e); toast(errMsg(e)); } }
 function audPlay(id){ const tr = audTraccia(id); if (!tr) return; V.aud.play = V.aud.play || {}; const ch = tr.canale || 'musica', old = V.aud.play[ch] || {}; V.aud.ult = {...(V.aud.ult || {}), [ch]: id}; V.aud.play[ch] = {id, t0: Date.now(), pos: 0, stato: 'play', vol: old.vol ?? 80}; AU.need = false; audApply(); drawAud(); audSave(); }
-function drawAud(){
-  const P = $('#vtapan'); if (!P || P.hidden) return;
+// riquadri dei canali (musica, effetti) e volumi personali: usati nel pannello Audio e nel menu rapido 🔊
+function audQuickHtml(){
   const A = V.aud || {lista: [], play: {}}, pr = audPref(), L = A.lista || [];
   let h = '';
   for (const [ch, nome] of CANALI) {
@@ -2592,6 +2595,22 @@ function drawAud(){
   }
   h += `<h4>Solo per te</h4><label style="display:flex;gap:8px;align-items:center;margin:0 0 6px"><input type="checkbox" data-av="mute" ${pr.mute ? 'checked' : ''} style="width:auto;min-height:0"> Escludi l'audio per me</label>
     ${CANALI.map(([ch, nome]) => `<label class="muted" style="font-size:13px;margin:4px 0 0">Il mio volume · ${nome}</label><input type="range" min="0" max="100" value="${pr[ch] ?? 80}" data-av="pvol" data-ch="${ch}" style="width:100%" ${pr.mute ? 'disabled' : ''} aria-label="Il mio volume ${nome}">`).join('')}${V.sc && V.sc.meteo && V.sc.meteoSuono !== false ? `<label class="muted" style="font-size:13px;margin:4px 0 0">Il mio volume · Meteo</label><input type="range" min="0" max="100" value="${pr.meteo ?? 80}" data-av="pvol" data-ch="meteo" style="width:100%" ${pr.mute || pr.meteoMute ? 'disabled' : ''} aria-label="Il mio volume del meteo"><label style="display:flex;gap:8px;align-items:center;margin:4px 0 0;font-size:14px"><input type="checkbox" data-av="metmute" ${pr.meteoMute ? 'checked' : ''} style="width:auto;min-height:0"> Escludi il suono del meteo per me</label>` : ''}`;
+  return h;
+}
+// menu rapido dell'audio, sopra ai pulsanti dello zoom
+function drawAudQ(){
+  const bt = $('#vaudqb'); if (bt) { const m = audPref().mute; bt.textContent = m ? '🔇' : '🔊'; bt.setAttribute('aria-label', m ? 'Audio escluso: apri i controlli' : 'Controlli dell\'audio'); bt.classList.toggle('on', !!V.audQ); }
+  let q = $('#vaudq'); if (!V.audQ) { if (q) q.remove(); return; }
+  const st = $('#vtstage'); if (!st) return; if (!q) { q = document.createElement('div'); q.id = 'vaudq'; q.setAttribute('role', 'dialog'); q.setAttribute('aria-label', 'Audio'); st.appendChild(q); }
+  const pr = audPref(), ae = document.activeElement; if (ae && q.contains(ae) && ae.type === 'range') return;
+  q.innerHTML = `<div class="vrow" style="align-items:center;margin:0 0 8px"><b style="flex:1">🔊 Audio</b><button class="vbtn sm" data-v="audq" aria-label="Chiudi">✕</button></div>
+    <button class="vbtn ${pr.mute ? 'pri' : ''}" data-v="audmute" style="width:100%;margin-bottom:8px">${pr.mute ? '🔇 Audio escluso · tocca per riattivarlo' : '🔇 Silenzia tutto (solo per me)'}</button>` + audQuickHtml().replace(/<label[^>]*><input type="checkbox" data-av="mute"[^>]*>[^<]*<\/label>/, '').replace('<h4>Solo per te</h4>', '<h4>Il mio volume (solo su questo dispositivo)</h4>');
+}
+function drawAud(){
+  drawAudQ();
+  const P = $('#vtapan'); if (!P || P.hidden) return;
+  const A = V.aud || {lista: [], play: {}}, pr = audPref(), L = A.lista || [];
+  let h = audQuickHtml();
   if (V.master) {
     for (const [ch, nome] of CANALI) {
       const T = L.filter(x => (x.canale || 'musica') === ch), st = A.play && A.play[ch];
@@ -2795,6 +2814,8 @@ document.addEventListener('click', async e => {
       <p class="muted" style="font-size:12px;margin:6px 0 0">Valgono solo su questo telefono o computer. Il colore dei dadi si sceglie nella scheda Dadi.</p></div>`;
     $('#vroot').appendChild(d); return; }
   if (v === 'iwin') { V.iwin = !V.iwin; try { localStorage.setItem('vtt-iwin', V.iwin ? '1' : '0'); } catch (_) {} drawInitWin(); return; }
+  if (v === 'audq') { V.audQ = !V.audQ; drawAudQ(); return; }
+  if (v === 'audmute') { const on = !audPref().mute; audSetPref('mute', on); if (!on) audSblocca(); drawAudQ(); return; }
   if (!V.master) return;
   // --- solo Master
   if (v === 'velo' && V.master && V.main) { V.main.velo = 1; drawTit(); drawSide(); await saveMain(); toast('⏹ I giocatori ora vedono un sipario: la mappa è nascosta finché non la mostri di nuovo.'); return; }
