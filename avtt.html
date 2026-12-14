@@ -993,10 +993,13 @@ function drawHud(){
   }
   if (h !== V.hudH) { const lv = ($('#vhslv') || {}).value; V.hudH = h; el.innerHTML = h; const q = $('#vhslv'); if (q && (lv || V.hspLv)) q.value = lv || V.hspLv; } el.hidden = false;
 }
+// aspetta che i dadi 3D si fermino prima di mostrare l'esito
+function d3Fine(){ const ora = performance.now(); let w = 0; for (const r of D3.rolls || []) { const fr = Math.max(...r.dice.map(d => d.fr.length)); w = Math.max(w, (fr - 1) * 1000 / 60 - (ora - r.t0)); } return w; }
+async function dopoDadi(){ const w = d3On() ? d3Fine() : 1300; if (w > 0) await new Promise(r => setTimeout(r, w + 150)); }
 async function dannoManuale(){
   const q = V.dannoM; V.dannoM = null; drawTok(); if (!q || !V.sc) return; const t = V.sc.tok[q.id], tg = V.sc.tok[q.tid]; if (!t || !tg) return;
   const y = await lancia(q.ex, false, `${tokNome(t)} · danni a ${tokNome(tg)}${q.crit ? ' · critico!' : ''} (${q.n})`, 2); if (!y) return;
-  if (q.hit === null) { toast('La CA del bersaglio non è nota: applica i danni a mano.'); return; }
+  await dopoDadi(); if (q.hit === null) { toast('La CA del bersaglio non è nota: applica i danni a mano.'); return; }
   await applicaDanno(q.tid, Math.max(0, y.tot));
 }
 async function risolviAttacco(m, tid){
@@ -1009,6 +1012,7 @@ async function risolviAttacco(m, tid){
     if (nat >= lo && (ca == null || nat === 20 || x.tot >= ca)) { const c2 = await lancia(d20(bon), false, `${V.master ? nm + ' · ' : ''}conferma del critico`, 1); crit = !!c2 && (ca == null || nat20(c2) === 20 || (nat20(c2) !== 1 && c2.tot >= ca)); } }
   else crit = nat === 20;
   const hit = ca == null ? null : (nat === 20 || (nat !== 1 && x.tot >= ca));
+  await dopoDadi();
   if (hit === false) { fxManda({tok: tid, txt: 'Mancato!', cls: 'm'}); return; }
   const de = dmgExpr(a[2] || a[3]); if (!de) { if (hit) fxManda({tok: tid, txt: 'Colpito!', cls: 'c'}); return; }
   const ex = crit ? (e35 ? Array(mult).fill(de).join('+') : de.replace(/(\d*)d(\d+)/g, (q, n, f) => (Number(n || 1) * 2) + 'd' + f)) : de;
@@ -1016,6 +1020,7 @@ async function risolviAttacco(m, tid){
   // attacco dal pulsante sopra al mostro: i danni li tira il Master quando vuole
   if (m.man) { if (hit) fxManda({tok: tid, txt: 'Colpito!', cls: 'c'}); V.dannoM = {id: m.id, tid, ex, n: a[0], crit, hit, t: Date.now()}; drawTok(); return; }
   const y = await lancia(ex, false, `${V.master ? nm + ' · ' : ''}danni a ${tn}${crit ? ' · critico!' : ''}`, 2); if (!y) return;
+  await dopoDadi();
   if (hit === null) { toast('La CA del bersaglio non è nota: applica i danni a mano.'); return; }
   await applicaDanno(tid, Math.max(0, y.tot));
 }
@@ -2232,7 +2237,7 @@ async function tiraDaToken(v, b){
     if (e35) { const cs = String(a[3] || ''), cm = cs.match(/(\d+)\s*-\s*20/), mm = cs.match(/[×x]\s*(\d)/), lo = cm ? Number(cm[1]) : 20; mult = mm ? Number(mm[1]) : 2;
       if (nat >= lo) { min = true; const c2 = await lancia(d20(bon), hid, nm + ' · conferma del critico (' + a[0] + ')', 1); conf = c2 ? c2.tot : null; if (c2 && ((c2.d || []).find(q => q[0] === 20 && q[2]) || [])[1] === 20) crit = true; } }
     else crit = nat === 20;
-    if (crit) fxManda({k: 'cb'});
+    if (crit) { await dopoDadi(); fxManda({k: 'cb'}); }
     V.dPend = {tok: id, i, crit, min, mult, conf, nat1: nat === 1, tot: x.tot, t: Date.now()}; drawSide(true); return; }
   if (v === 'tdan' || v === 'tdanx') { const q = V.dPend; V.dPend = null; if (v === 'tdanx' || !q || q.tok !== id) { drawSide(true); return; } const a = (T.att || [])[q.i], de = a && dmgExpr(a[2] || a[3]); if (!de) { drawSide(true); return; }
     const c = b.dataset.c === '1'; await lancia(c ? critEspr(de, q.mult) : de, hid, nm + ' · danni ' + a[0] + (c ? ' · critico!' : ''), 2); drawSide(true); return; }
