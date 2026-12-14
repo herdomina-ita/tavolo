@@ -187,6 +187,8 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 #vaudq{position:absolute;left:12px;bottom:170px;z-index:45;width:min(330px,calc(100% - 24px));max-height:calc(100% - 190px);overflow:auto;background:rgba(24,19,15,.97);border:1px solid rgba(226,184,96,.55);border-radius:14px;padding:10px 12px;box-shadow:0 12px 34px rgba(0,0,0,.6)}
 #vaudq .vach{margin-bottom:8px}
 #vaudq h4{margin:8px 0 4px}
+.vcest{margin-top:8px;border:1px dashed rgba(226,184,96,.35);border-radius:10px;padding:4px 8px}
+.vcest summary{cursor:pointer;font-weight:700}
 .vimp{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-start;justify-content:flex-end;padding:60px 12px 12px;background:rgba(0,0,0,.25)}
 .vimpb{width:min(380px,100%);background:rgba(24,19,15,.98);border:1px solid rgba(226,184,96,.55);border-radius:14px;padding:12px;box-shadow:0 12px 34px rgba(0,0,0,.6)}
 .vdsw{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;font-style:normal;font-weight:800;font-size:12px;flex:0 0 auto}
@@ -2352,6 +2354,8 @@ function paneDadi(){
 }
 // sezioni richiudibili del pannello Scena (aperte/chiuse ricordate su questo dispositivo)
 document.addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details.vsez[data-sez]')) return; let o = null; try { o = JSON.parse(localStorage.getItem('vtt-sez') || 'null'); } catch (_) {} o = o || {scene: 1}; o[d.dataset.sez] = d.open ? 1 : 0; try { localStorage.setItem('vtt-sez', JSON.stringify(o)); } catch (_) {} }, true);
+// scene nel cestino da più di 30 giorni: eliminate davvero
+async function cestinoPulisci(){ const L = (V.main && V.main.cestino) || [], lim = Date.now() - 30 * 86400000, vecchi = L.filter(x => x.t < lim); if (!vecchi.length) return; V.main.cestino = L.filter(x => x.t >= lim); for (const x of vecchi) { try { await V.db.doc('vttsc/' + V.K + '_' + x.id).delete(); } catch (_) {} } }
 function sezAp(k){ let o = null; try { o = JSON.parse(localStorage.getItem('vtt-sez') || 'null'); } catch (_) {} o = o || {scene: 1}; return o[k] ? 'open' : ''; }
 function paneScena(){
   if (!V.main) return '';
@@ -2375,7 +2379,8 @@ function paneScena(){
     <label for="vscap">Titolo del capitolo (compare quando mostri la scena)</label><div class="vrow"><input id="vscap" maxlength="60" placeholder="Es. Capitolo II" value="${esc(scIdx() && scIdx().cap || '')}"><button class="vbtn sm" data-v="capsave">Salva</button></div>
     <label for="vscmus">Musica della scena (parte da sola quando la mostri)</label><select id="vscmus" data-v="scmus"><option value="">— nessuna —</option>${((V.aud && V.aud.lista) || []).filter(x => (x.canale || 'musica') === 'musica').map(x => `<option value="${esc(x.id)}"${V.sc && V.sc.musica === x.id ? ' selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>
     <p class="muted" style="font-size:12px;margin:4px 0 0">I brani si caricano nel pannello 🎵 Audio (link YouTube o file dal PC): qui scegli quale parte con la scena.</p>
-    <button class="vbtn sm" data-v="delsc" data-id="${esc(V.sid)}" style="margin-top:8px;color:var(--bad)">${V.delSc === V.sid ? 'Conferma: elimina la scena' : '🗑 Elimina questa scena'}</button>
+    <button class="vbtn sm" data-v="delsc" data-id="${esc(V.sid)}" style="margin-top:8px;color:var(--bad)">${V.delSc === V.sid ? 'Conferma: sposta nel cestino' : '🗑 Elimina questa scena'}</button>
+    ${(V.main.cestino || []).length ? `<details class="vcest" ${V.cestAp ? 'open' : ''}><summary>🗑 Cestino (${V.main.cestino.length})</summary><p class="muted" style="font-size:12px;margin:4px 0">Le scene eliminate restano qui 30 giorni, poi spariscono da sole.</p><ul class="vlist">${V.main.cestino.map(x => `<li><span class="nm">${esc(x.nome)} <small class="muted">· ${new Date(x.t).toLocaleDateString('it-IT')}</small></span><button class="vbtn sm pri" data-v="screst" data-id="${esc(x.id)}">↩ Ripristina</button><button class="vbtn sm" data-v="scdelx" data-id="${esc(x.id)}" style="color:var(--bad)">${V.delX === x.id ? 'Conferma' : '✕'}</button></li>`).join('')}</ul></details>` : ''}
     </details><details class="vsez" data-sez="mappa" ${sezAp('mappa')}><summary>🗺 Mappa e griglia</summary><h3 style="margin-top:0">Mappa</h3>
     <label class="vdrop" style="display:block;cursor:pointer;color:var(--ink)">🖼 ${sc.map && sc.map.img ? 'Cambia l\'immagine della mappa' : 'Carica l\'immagine della mappa'}<input type="file" accept="image/*,video/mp4,video/webm" data-up="map" class="vsr"><span class="muted" style="display:block;font-size:13px">JPG, PNG o WebP (la riduco da sola), oppure una mappa animata MP4 o WebM fino a 30 MB.</span></label>
     <div class="vrow" style="margin-top:6px"><input id="vmapurl" placeholder="…oppure incolla il link a un video MP4" inputmode="url" style="flex:2"><button class="vbtn sm" data-v="mapvurl">🎞 Usa il link</button></div>
@@ -2832,9 +2837,12 @@ document.addEventListener('click', async e => {
     V.main.scenes = resto;
     if (V.main.scene === id) V.main.scene = resto[0].id;
     if (V.sid === id || V.view === id) V.view = V.main.scene;
-    try { await V.db.doc('vttsc/' + V.K + '_' + id).delete(); } catch (_) {}
-    await saveMain(); scegliScena(); drawSide(); toast('Scena «' + nome + '» eliminata.'); return;
+    // non si cancella subito: la scena va nel cestino per 30 giorni
+    V.main.cestino = [{id, nome, t: Date.now()}, ...(V.main.cestino || []).filter(x => x.id !== id)];
+    await cestinoPulisci(); await saveMain(); scegliScena(); V.cestAp = 1; drawSide(); toast('🗑 «' + nome + '» è nel cestino: la ripristini da lì per 30 giorni.'); return;
   }
+  if (v === 'screst' && V.main) { const x = (V.main.cestino || []).find(q => q.id === b.dataset.id); if (!x) return; V.main.cestino = V.main.cestino.filter(q => q.id !== x.id); V.main.scenes = [...(V.main.scenes || []), {id: x.id, nome: x.nome}]; await saveMain(); drawSide(); toast('↩ «' + x.nome + '» ripristinata.'); return; }
+  if (v === 'scdelx' && V.main) { const id = b.dataset.id; if (V.delX !== id) { V.delX = id; drawSide(); setTimeout(() => { if (V.delX === id) { V.delX = null; drawSide(); } }, 5000); return; } V.delX = null; V.main.cestino = (V.main.cestino || []).filter(q => q.id !== id); try { await V.db.doc('vttsc/' + V.K + '_' + id).delete(); } catch (_) {} await saveMain(); drawSide(); toast('Scena eliminata per sempre.'); return; }
   if (v === 'mk' && sc && sc.map && sc.map.img) { const d = Number(b.dataset.d); sc.map.k = d === 0 ? 1 : Math.round(Math.max(0.1, Math.min(8, (Number(sc.map.k) || 1) + d / 100)) * 1000) / 1000; saveSc(); drawWorld(); drawSide(true); return; }
   if (v === 'mapvurl' && V.master && sc) { const u = (($('#vmapurl') || {}).value || '').trim(); if (!/^https?:\/\//.test(u)) { toast('Incolla un link che inizia con https://'); return; } toast('Controllo il video…'); await mappaAnimata(u, 'u:' + u); return; }
   if (v === 'nomap') { sc.map = {img: '', w: 0, h: 0}; saveSc(); drawWorld(); drawSide(); return; }
