@@ -176,6 +176,9 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 .vtvelo span{font-size:54px}
 .vtvelo b{font:700 22px Georgia,serif;color:#e2b860}
 .vtvelo small{opacity:.75;font-size:14px}
+.vmatt{margin:10px 0 6px;padding:8px;border:1px solid rgba(226,184,96,.35);border-radius:12px}
+.vmar span{flex:1;font-size:14px}
+.vmaf input{min-width:0;flex:1}
 .vdpend{margin:8px 0 4px;padding:10px;border:1px solid rgba(226,184,96,.45);border-radius:12px;background:rgba(226,184,96,.08)}
 .vdpend .vdcr{background:linear-gradient(#ffcf6a,#e0662a);color:#2a0f02}
 .vtfl.cr{font-size:52px;color:#ffdf80;text-shadow:0 0 14px #ff6a00,0 3px 0 #5a1a05;animation:vfl 1.9s ease-out forwards}
@@ -884,6 +887,16 @@ function cine(sid){
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); clearTimeout(V.cineT); V.cineT = setTimeout(() => el.classList.remove('on'), 4000);
 }
 // ---------- Danni e cure animati
+// l'attaccante scatta verso il bersaglio e torna indietro (una copia animata sopra la mappa, così i ridisegni non la interrompono)
+function fxAssalto(a, b){
+  if (leggero()) return; const ea = document.querySelector(`.vtok[data-tok="${CSS.escape(a)}"]`), eb = document.querySelector(`.vtok[data-tok="${CSS.escape(b)}"]`), L = $('#vtfx'); if (!ea || !eb || !L || !ea.animate) return;
+  const ra = ea.getBoundingClientRect(), rb = eb.getBoundingClientRect(), rl = L.getBoundingClientRect(), dx = (rb.left + rb.width / 2) - (ra.left + ra.width / 2), dy = (rb.top + rb.height / 2) - (ra.top + ra.height / 2), d = Math.hypot(dx, dy) || 1;
+  const k = Math.max(0, d - (ra.width + rb.width) * 0.35) / d, mx = dx * k, my = dy * k;
+  const c = ea.cloneNode(true); c.removeAttribute('data-tok'); c.classList.add('vlunge'); c.style.cssText = `position:absolute;left:${ra.left - rl.left}px;top:${ra.top - rl.top}px;width:${ra.width}px;height:${ra.height}px;margin:0;transform:none;pointer-events:none;z-index:15`;
+  L.appendChild(c); V.lunge = {id: a, until: performance.now() + 600}; ea.style.visibility = 'hidden';
+  const an = c.animate([{transform: 'translate(0,0) scale(1)'}, {transform: `translate(${-mx * .12}px,${-my * .12}px) scale(1.06)`, offset: .22}, {transform: `translate(${mx}px,${my}px) scale(1.15)`, offset: .5}, {transform: `translate(${mx * .85}px,${my * .85}px) scale(1.1)`, offset: .6}, {transform: 'translate(0,0) scale(1)'}], {duration: 560, easing: 'cubic-bezier(.3,.7,.3,1)'});
+  const fine = () => { c.remove(); V.lunge = null; const e = document.querySelector(`.vtok[data-tok="${CSS.escape(a)}"]`); if (e) e.style.visibility = ''; }; an.onfinish = fine; setTimeout(fine, 900);
+}
 function fxBanda(){ const L = $('#vtfx'); if (!L) return; const b = document.createElement('div'); b.className = 'vcrb'; b.innerHTML = '<span>COLPO CRITICO!</span>'; L.appendChild(b); setTimeout(() => b.remove(), 2000); }
 // colpo critico: la mappa trema, lampo, fendenti, onde d'urto, scintille e scritta grande (con «Effetti leggeri» solo scritta)
 function fxCritico(id, da){
@@ -931,7 +944,7 @@ async function fxManda(o){
   if (V.master) { if (!V.main) return; V.main.fxq = [...(V.main.fxq || []), o].slice(-8); await saveMain(); }
   else { const d = myPv(); d.fxq = [...(d.fxq || []), o].slice(-8); V.pv[V.uid] = d; await savePv(d); }
 }
-function fxMostra(o){ if (o.k === 's') { sfx(o.fx); return; } if (o.k === 'cb') { sfx('critico'); fxBanda(); return; } if (o.k === 'l') fxLinea(o.a, o.b, o.esito); else { fxTesto(o.tok, o.txt, o.cls); if (o.txt === 'Mancato!') sfx('mancato'); else if (o.txt === 'CRITICO!') { sfx('critico'); fxCritico(o.tok, o.da); } } }
+function fxMostra(o){ if (o.k === 's') { sfx(o.fx); return; } if (o.k === 'cb') { sfx('critico'); fxBanda(); return; } if (o.k === 'l') { fxLinea(o.a, o.b, o.esito); if (!o.esito) fxAssalto(o.a, o.b); } else { fxTesto(o.tok, o.txt, o.cls); if (o.txt === 'Mancato!') sfx('mancato'); else if (o.txt === 'CRITICO!') { sfx('critico'); fxCritico(o.tok, o.da); } } }
 function fxqCheck(l){ for (const o of (l || [])) { if (!o || !o.id || V.fxSeen.has(o.id)) continue; V.fxSeen.add(o.id); if (o.t >= V.fxT0 - 2000 && o.sc === V.sid && Date.now() - o.t < 20000) fxMostra(o); } }
 // tiri salvezza contro la morte (5e / 5.5)
 function dsDi(id){ let best = (V.main && V.main.ds && V.main.ds[id]) || null; for (const d of Object.values(V.pv || {})) { const q = d.ds && d.ds[id]; if (q && (!best || q.t > best.t)) best = q; } return best; }
@@ -969,7 +982,7 @@ function drawHud(){
     if (hp && hp.pg && hp.cur <= 0 && !e35) h += `<div class="hat"><button class="vbtn sm pri" data-v="dstira" data-id="${esc(id)}">💀 Tiro salvezza contro la morte</button><span style="align-self:center;font-size:12px">${esc(dsTesto(id, hp))}</span></div>`;
     const A = T.att || [];
     if (A.length) h += `<div class="hat">${A.map((a, i) => `<button class="vbtn sm${V.mira && V.mira.id === id && V.mira.i === i ? ' on' : ''}" data-v="hatk" data-id="${esc(id)}" data-i="${i}" title="${esc(a[2] || '')}">⚔ ${esc(a[0])} <small>${esc(String(a[1]).replace(/-/g, '−'))}</small></button>`).join('')}</div>`;
-    else if (!magDi(t)) h += `<p class="muted" style="font-size:12px;margin:6px 0 0">${T.fonte === 'eroe' ? 'Eroe del tavolo senza scheda: usa i Dadi.' : 'Nessun attacco: aggiungi le armi nella scheda della Sala d\'Armi.'}</p>`;
+    else if (!magDi(t)) h += `<p class="muted" style="font-size:12px;margin:6px 0 0">${T.fonte === 'eroe' ? 'Eroe del tavolo senza scheda: usa i Dadi.' : !t.pg ? 'Nessun attacco: aggiungilo nel pannello Token, alla voce «⚔ Attacchi del mostro».' : 'Nessun attacco: aggiungi le armi nella scheda della Sala d\'Armi.'}</p>`;
     h += hudSpHtml(id, t);
     if (V.mira && V.mira.id === id) h += `<p style="margin:6px 0 0;font-size:13px;color:var(--gold)">🎯 ${V.mira.multi ? 'Tocca i bersagli sulla mappa, poi «Lancia»' : 'Tocca il bersaglio sulla mappa'} <button class="vbtn sm" data-v="miraann">Annulla</button></p>`;
   }
@@ -1435,6 +1448,7 @@ function drawTok(){
     else if (V.master && (t.el || !t.pg) && t.el !== 'luce' && t.el !== 'lucea' && V.sel === id && !V.trs && !(V.drag && V.drag.id === id)) out.push(`<button class="vtelbtn" data-v="hid" style="left:${G.ox + (p.x + n / 2) * G.s}px;top:${G.oy + p.y * G.s - 6}px">${t.hid ? '👁 Rendi visibile' : '🙈 Rendi invisibile'}</button>`);
   }
   L.innerHTML = out.join('');
+  if (V.lunge && performance.now() < V.lunge.until) { const e = L.querySelector(`[data-tok="${CSS.escape(V.lunge.id)}"]`); if (e) e.style.visibility = 'hidden'; }
   drawAree(); drawDis();
   if (ev.length) fxEventi(ev); drawInitBar(); drawHud();
 }
@@ -2164,7 +2178,7 @@ function tiriDi(t){
       else { const L = Number(d.riep.liv) || 1, pb = 2 + Math.floor((Math.max(1, L) - 1) / 4), m = d.riep.mag; T.col = [['Mischia', sg(pb + (c.for || 0))], ['Distanza', sg(pb + (c.des || 0))], ...(m && m.att != null ? [['Incantesimo', sg(Number(m.att))]] : [])]; } }
     return T; }
   if (d && d.vh) return {fonte: 'eroe', car: null};
-  if (!t.pg) { const m = (MTIRI[V.ed] || {})[t.base || t.n]; if (m) return {fonte: 'bestiario', ...m}; }
+  if (!t.pg) { const m = (MTIRI[V.ed] || {})[t.base || t.n], A = (t.att || []).filter(a => a && a[0]); if (A.length) return {fonte: m ? 'bestiario' : 'mostro', ...(m || {}), att: A}; if (m) return {fonte: 'bestiario', ...m}; }
   return d ? {fonte: 'vecchia'} : null;
 }
 const puoTirare = t => !!t && (V.master || (t.pg && t.pg === V.uid) || (t.owner && t.owner === V.uid));
@@ -2230,6 +2244,9 @@ function paneToken(){
       h += `<label for="vtn">Nome</label><input id="vtn" data-f="n" value="${esc(t.n || '')}" ${t.pg ? 'placeholder="' + esc(nm) + (V.pg[t.pg] && V.pg[t.pg].vh ? ' (dall\'eroe)' : ' (dalla scheda)') + '"' : ''}>
         <div class="vrow"><div><label for="vts">Taglia</label><select id="vts" data-f="size">${[[0.5, '½ quadretto (Minuscola)'], [1, '1 quadretto'], [2, '2×2 (Grande)'], [3, '3×3 (Enorme)'], [4, '4×4 (Mastodontica)']].concat([0.5, 1, 2, 3, 4].includes(Number(t.size || 1)) ? [] : [[Number(t.size), String(t.size).replace('.', ',') + ' quadretti (a mano)']]).map(([v, n]) => `<option value="${v}" ${Number(t.size || 1) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
         ${t.pg ? '' : `<div><label for="vthm">PF massimi</label><input id="vthm" type="number" inputmode="numeric" data-f="hpMax" value="${esc(t.hpMax ?? '')}"></div>`}</div>
+        ${!t.pg && !t.el ? `<div class="vmatt"><div class="vtl">⚔ Attacchi del mostro</div>${(t.att || []).map((a, i) => `<div class="vrow vmar"><span><b>${esc(a[0])}</b> ${esc(a[1] || '')} · ${esc(a[2] || '')}</span><button class="vbtn sm" data-v="mattdel" data-i="${i}" aria-label="Togli ${esc(a[0])}">✕</button></div>`).join('')}
+          <div class="vrow vmaf"><input id="vman" placeholder="Nome (es. Artigli)" aria-label="Nome dell'attacco"><input id="vmab" placeholder="+5" inputmode="numeric" aria-label="Bonus per colpire" style="max-width:70px"><input id="vmad" placeholder="Danni (es. 2d6+3)" aria-label="Danni" style="max-width:150px"></div>
+          <button class="vbtn sm" data-v="mattadd">＋ Aggiungi attacco</button><p class="muted" style="font-size:12px;margin:4px 0 0">Poi tocca il mostro: nella barra in basso trovi «⚔» con i suoi attacchi; tocca il bersaglio e l'app tira colpo e danni e li toglie.${(MTIRI[V.ed] || {})[t.base || t.n] ? ' Se ne aggiungi qui, sostituiscono quelli del bestiario.' : ''}</p></div>` : ''}
         <label>Colore del bordo</label><div class="vrow" style="gap:6px">${COLORI.map(c => `<button class="vbtn sm" data-v="col" data-c="${c}" aria-label="Colore ${c}" aria-pressed="${t.col === c}" style="flex:0 0 36px;padding:0;background:${c};${t.col === c ? 'outline:3px solid #fff' : ''}"></button>`).join('')}</div>
         ${(() => { const vv = tokVis({...t, dv: undefined, ll: undefined}); return `<div class="vrow"><div><label for="vtdv">Scurovisione (m)</label><input id="vtdv" type="number" inputmode="decimal" step="1.5" min="0" data-f="dv" value="${esc(t.dv ?? '')}" placeholder="${vv.dv ? vv.dv + ' (razza)' : 'nessuna'}"></div><div><label for="vtll">Visione crepuscolare</label><select id="vtll" data-f="ll"><option value="">${vv.ll ? 'Sì (razza)' : 'No (razza)'}</option><option value="1" ${t.ll === true ? 'selected' : ''}>Sì</option><option value="0" ${t.ll === false ? 'selected' : ''}>No</option></select></div></div>
         <div class="vrow"><div><label for="vtlu">Luce che porta</label><select id="vtlu" data-f="luce"><option value="">${(() => { const d = t.pg && V.pg[t.pg]; return d && d.vh && d.luce ? 'Dall\'eroe: ' + esc(d.luce === 'pers' ? 'personalizzata' : (LUCI[d.luce] || [d.luce])[0]) : 'Nessuna'; })()}</option>${Object.entries(LUCI).map(([k, l]) => `<option value="${k}" ${t.luce === k ? 'selected' : ''}>${l[0]} (${String(l[1]).replace('.', ',')} m + ${String(l[2] - l[1]).replace('.', ',')} m fioca)</option>`).join('')}<option value="pers" ${t.luce === 'pers' ? 'selected' : ''}>Personalizzata</option></select></div></div>
@@ -2769,6 +2786,9 @@ document.addEventListener('click', async e => {
   if (v === 'isort') { ordinaInit(); await saveMain(); drawSide(); return; }
   if ((v === 'ivis' || v === 'ivisall') && V.master && V.main && V.main.init) { const L = V.main.init.list; if (v === 'ivis') { const x = L[Number(b.dataset.i)]; if (x) x.vis = !x.vis; } else { const tutti = L.every(x => { const tk = sc && sc.tok[x.tok]; return !tk || tk.pg || tk.owner || x.vis; }); L.forEach(x => { const tk = sc && sc.tok[x.tok]; if (tk && !tk.pg && !tk.owner) x.vis = !tutti; }); }
     await saveMain(); drawSide(); drawInitBar(); return; }
+  if ((v === 'mattadd' || v === 'mattdel') && V.master && t) { if (v === 'mattdel') (t.att || []).splice(Number(b.dataset.i), 1);
+    else { const n = ($('#vman').value || '').trim(), bb = ($('#vmab').value || '').trim().replace(/^(\d)/, '+$1'), dd = ($('#vmad').value || '').trim().replace(/\s+/g, ''); if (!n || !dd) { toast('Scrivi almeno il nome e i danni (es. 1d8+2).'); return; } if (!dmgExpr(dd)) { toast('Danni non validi: scrivi ad esempio 1d6+2 o 2d8.'); return; } t.att = [...(t.att || []), [n.slice(0, 30), bb || '+0', dd]]; }
+    saveSc(); drawSide(true); drawHud(); return; }
   if (v === 'iwin') { V.iwin = !V.iwin; try { localStorage.setItem('vtt-iwin', V.iwin ? '1' : '0'); } catch (_) {} drawInitWin(); return; }
   if (v === 'isel' && V.master && sc && V.main) { const ids = (V.msel && V.msel.length ? V.msel : V.sel ? [V.sel] : []).filter(id => sc.tok[id]); if (!ids.length) { toast('Seleziona prima uno o più token sulla mappa (per più token usa lo strumento di selezione).'); return; }
     const I = V.main.init || (V.main.init = {list: [], cur: 0, round: 1}); let n = 0; for (const id of ids) { const tk = sc.tok[id]; if (!I.list.some(x => x.tok === id)) { I.list.push({tok: id, n: tokNome(tk), v: '', ini: tk.ini || ''}); n++; } }
