@@ -184,6 +184,15 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 .vmatt{margin:10px 0 6px;padding:8px;border:1px solid rgba(226,184,96,.35);border-radius:12px}
 .vmar span{flex:1;font-size:14px}
 .vmaf input{min-width:0;flex:1}
+.vimp{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-start;justify-content:flex-end;padding:60px 12px 12px;background:rgba(0,0,0,.25)}
+.vimpb{width:min(380px,100%);background:rgba(24,19,15,.98);border:1px solid rgba(226,184,96,.55);border-radius:14px;padding:12px;box-shadow:0 12px 34px rgba(0,0,0,.6)}
+.vdsw{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;font-style:normal;font-weight:800;font-size:12px;flex:0 0 auto}
+.vsez{border:1px solid rgba(226,184,96,.25);border-radius:12px;margin:8px 0;padding:0 10px;background:rgba(255,255,255,.02)}
+.vsez>summary{cursor:pointer;font:700 16px Georgia,serif;color:var(--gold,#e2b860);padding:10px 0;list-style:none}
+.vsez>summary::-webkit-details-marker{display:none}
+.vsez>summary::before{content:'▸ ';display:inline-block;transition:transform .2s}
+.vsez[open]>summary::before{transform:rotate(90deg)}
+.vsez[open]{padding-bottom:10px}
 .vdpend{margin:8px 0 4px;padding:10px;border:1px solid rgba(226,184,96,.45);border-radius:12px;background:rgba(226,184,96,.08)}
 .vdpend .vdcr{background:linear-gradient(#ffcf6a,#e0662a);color:#2a0f02}
 .vtfl.cr{font-size:52px;color:#ffdf80;text-shadow:0 0 14px #ff6a00,0 3px 0 #5a1a05;animation:vfl 1.9s ease-out forwards}
@@ -783,10 +792,10 @@ const guidaNo = () => { try { return !!localStorage.getItem(guidaK()); } catch (
 function guida(){
   const old = $('#vinv'); if (old) old.remove(); V.invBack = document.activeElement;
   const P = [['✋', 'Muovi', 'Trascina il tuo eroe sulla mappa. Tasto destro o spazio durante il trascinamento per fare una tappa.'], ['⚔', 'Scheda rapida', 'In basso: punti ferita, CA, armi e ✨ incantesimi. Tocca un\'arma o un incantesimo, poi il bersaglio: il tiro e i danni sono automatici.'],
-    ['🎲', 'Dadi', 'Nel pannello: tiri liberi, il tuo colore dei dadi e «🪶 Effetti leggeri» se il telefono va a scatti.'], ['💬', 'Chat', 'Nel pannello: scrivi a tutti o sussurra al Master.'], ['📜', 'Dispense', 'Lettere, ritratti e indizi che il Master ti ha mostrato.'], ['🎵', 'Audio', 'Il tuo volume di musica, effetti e meteo, o escludili.'],
+    ['🎲', 'Dadi', 'Nel pannello: tiri liberi e il colore dei tuoi dadi.'], ['⚙', 'Impostazioni', 'In alto: dadi 3D ed «🪶 Effetti leggeri» se il telefono va a scatti.'], ['💬', 'Chat', 'Nel pannello: scrivi a tutti o sussurra al Master.'], ['📜', 'Dispense', 'Lettere, ritratti e indizi che il Master ti ha mostrato.'], ['🎵', 'Audio', 'Il tuo volume di musica, effetti e meteo, o escludili.'],
     ['📏', 'Righello', 'Misura le distanze in metri.'], ['📐', 'Aree', 'Disegna coni, sfere e linee degli incantesimi.'], ['✏️', 'Disegna', 'Segni a mano libera sulla mappa.'], ['✨', 'Effetti', 'Incantesimi con durata in round, visibili a tutti.']];
   const M = [['🧰', 'Elementi', 'Trappole, tesori, eventi, luci con fiamma o fisse, PNG: trascinali sulla mappa (entrano nascosti).'], ['🌀', 'Condizioni', 'Trascinale su un token.'], ['⬚', 'Seleziona', 'Riquadro per prendere più token insieme.'], ['📌', 'Note', 'Appunti sulla mappa visibili solo a te.'],
-    ['🌫️', 'Nebbia', 'Copri e scopri la mappa.'], ['🧱', 'Muri', 'Muri e porte che bloccano luce e vista.'], ['🔗', 'Invita', 'Il link per far entrare i giocatori.'], ['☰', 'Pannello', 'Token, Iniziativa (Turno successivo), Dadi, Chat, Scena (mappa, luce, meteo, musica).']];
+    ['🌫️', 'Nebbia', 'Copri e scopri la mappa.'], ['🧱', 'Muri', 'Muri e porte che bloccano luce e vista: i comandi compaiono in cima al pannello Scena.'], ['🔗', 'Invita', 'Il link per far entrare i giocatori.'], ['⚔️', 'Iniziativa', 'In alto: apre la finestra dei turni, da spostare dove vuoi.'], ['☰', 'Pannello', 'Token, Dadi, Chat e Scena (scene, mappa e griglia, luce e meteo).']];
   const L = V.master ? [...M, ...P] : P;
   const d = document.createElement('div'); d.className = 'vinv'; d.id = 'vinv';
   d.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="vgt" style="width:min(560px,100%);max-height:90vh;overflow:auto"><h2 id="vgt">❓ Come si usa il tavolo</h2>
@@ -1229,6 +1238,7 @@ function entra(k){
         <button class="vbtn sm" data-v="iwin" aria-pressed="false" title="Finestra dell'iniziativa da spostare sulla mappa">⚔️<span class="lbl"> Iniziativa</span></button>
         <button class="vbtn sm" data-v="centra" aria-label="Centra la mappa">⤢<span class="lbl"> Centra</span></button>
         <button class="vbtn sm" data-v="side" aria-expanded="${V.side}" aria-controls="vtside">☰<span class="lbl"> Pannello</span></button>
+        <button class="vbtn sm" data-v="impost" aria-haspopup="dialog" aria-label="Impostazioni di questo dispositivo" title="Impostazioni">⚙</button>
         <button class="vbtn sm" data-v="guida" aria-haspopup="dialog">❓<span class="lbl"> Aiuto</span></button>
       </div>
     </header>
@@ -1244,7 +1254,7 @@ function entra(k){
       <div id="vtstage" aria-label="Mappa"><div id="vtworld"></div><div id="vtban"></div><canvas id="vtmeteo" class="vtmeteo" aria-hidden="true"></canvas><canvas id="vtfxc" class="vtmeteo" style="z-index:5" aria-hidden="true"></canvas><div id="vtfx" aria-hidden="true"></div><div id="vtinitbar" class="vtinitbar" hidden role="list" aria-label="Ordine di iniziativa"></div><div id="vtturn" class="vtturn" role="status" aria-live="polite"></div><div id="vthud" class="vthud" hidden></div><div id="vtonline" class="vtonline" hidden role="status" aria-live="polite"></div><div id="vteff" class="vteff" role="status" aria-live="polite" aria-label="Effetti in corso"></div>
         <div class="vzoom"><button class="vbtn" data-v="zin" aria-label="Ingrandisci">+</button><button class="vbtn" data-v="zout" aria-label="Rimpicciolisci">−</button></div></div>
       <aside id="vtside" ${V.side ? '' : 'hidden'} aria-label="Pannello">
-        <div class="vtabs" role="tablist">${[['token', 'Token'], ['init', 'Iniziativa'], ['dadi', 'Dadi'], ['chat', '💬 Chat']].concat(V.master ? [['scena', 'Scena']] : []).map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${V.tab === k}" class="${V.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+        <div class="vtabs" role="tablist">${[['token', 'Token'], ['dadi', 'Dadi'], ['chat', '💬 Chat']].concat(V.master ? [['scena', 'Scena']] : []).map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${V.tab === k}" class="${V.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
         <div class="vtpane" id="vtpane"></div></aside>
     </div></div>`;
   ascolta(); bindStage(); drawSide();
@@ -2083,7 +2093,7 @@ function d3clear(){ D3.rolls = []; if (D3.cv) d3render(); }
 document.addEventListener('pointerdown', e => {
   if (!D3.rolls.length || !D3.cv || !document.body.contains(D3.cv)) return;
   const b = D3.cv.getBoundingClientRect(); if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) return;
-  if (e.target.closest && e.target.closest('#vtcine, .vinv')) return;
+  if (e.target.closest && e.target.closest('#vtcine, .vinv, #vimp, #vinitw')) return;
   e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); D3.swallow = Date.now(); d3clear();
 }, true);
 ['click', 'pointerup', 'mousedown', 'touchend'].forEach(ev => document.addEventListener(ev, e => { if (D3.swallow && Date.now() - D3.swallow < 600) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); if (ev === 'click') D3.swallow = 0; } }, true));
@@ -2096,7 +2106,8 @@ function drawSide(force){
   const ae = document.activeElement; if (!force && ae && p.contains(ae) && ((ae.tagName === 'INPUT' && !['file', 'checkbox', 'range', 'color', 'button'].includes(ae.type)) || ae.tagName === 'TEXTAREA')) return;
   document.querySelectorAll('.vtabs button').forEach(b => { const on = b.dataset.tab === V.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   drawInitWin();
-  p.innerHTML = V.tab === 'init' ? paneInit() : V.tab === 'dadi' ? paneDadi() : V.tab === 'chat' ? paneChat() : V.tab === 'scena' && V.master ? paneScena() : paneToken();
+  if (V.tab === 'init') { V.tab = 'token'; V.iwin = true; }
+  p.innerHTML = V.tab === 'dadi' ? paneDadi() : V.tab === 'chat' ? paneChat() : V.tab === 'scena' && V.master ? paneScena() : paneToken();
 }
 // ---------- aree degli incantesimi, disegni e segnali
 const FORME = [['cerchio', '⭕ Cerchio/Sfera'], ['cono', '🔺 Cono'], ['linea', '➖ Linea'], ['cubo', '⬛ Cubo']];
@@ -2329,29 +2340,40 @@ function paneDadi(){
   for (const d of Object.values(V.pv)) for (const r of d.dadi || []) all.push(r);
   all.sort((a, b) => b.t - a.t);
   const ms = mioSet();
-  return `<div class="vtl" style="margin-top:0">I tuoi dadi</div><div class="vdset">${Object.entries(DSET).map(([k, x]) => `<button class="vbtn sm${ms === k ? ' on' : ''}" data-v="dset" data-k="${k}" aria-pressed="${ms === k}" title="${x[0]}"><i style="background:${x[1]};color:${x[2]}">20</i>${x[0]}</button>`).join('')}</div>
+  return `<div class="vrow" style="align-items:center;margin:0 0 6px"><i class="vdsw" style="background:${DSET[ms] ? DSET[ms][1] : '#a82418'};color:${DSET[ms] ? DSET[ms][2] : '#fff'}">20</i><label for="vdsel" style="margin:0;flex:0 0 auto">I tuoi dadi</label><select id="vdsel" data-v="dsetsel" style="flex:1">${Object.entries(DSET).map(([k, x]) => `<option value="${k}"${ms === k ? ' selected' : ''}>${x[0]}</option>`).join('')}</select></div>
     <div class="vdie">${[4, 6, 8, 10, 12, 20, 100].map(f => `<button class="vbtn" data-v="die" data-e="1d${f}">d${f}</button>`).join('')}<button class="vbtn" data-v="die" data-e="2d20kh1" title="Vantaggio">d20 ▲</button></div>
     <div class="vrow"><button class="vbtn sm" data-v="die" data-e="2d20kl1" style="flex:0 0 auto">d20 ▼ svantaggio</button></div>
     <form class="vrow" data-f="dice" style="margin-top:8px"><div style="flex:3"><label for="vde">Tiro</label><input id="vde" placeholder="Es. 1d20+5 o 2d6+3" autocomplete="off"></div><button class="vbtn pri" type="submit" style="align-self:flex-end">Tira</button></form>
     ${V.master ? '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="vdh" style="width:auto;min-height:0"> Tiro nascosto (solo tu lo vedi)</label>' : ''}
-    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-v="d3on" ${d3On() ? 'checked' : ''} ${leggero() ? 'disabled' : ''} style="width:auto;min-height:0"> Dadi 3D sulla mappa (tocca i dadi per toglierli)</label>
-    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-v="leggero" ${leggero() ? 'checked' : ''} style="width:auto;min-height:0"> 🪶 Effetti leggeri su questo dispositivo (niente meteo animato, fiamme, particelle e dadi 3D: utile sui telefoni lenti)</label>
     <ul class="vlog" aria-live="polite">${all.filter(r => !(r.h && !V.master)).slice(0, 40).map(r => `<li><b class="tot">${esc(r.tot)}</b><b>${esc(r.n)}</b>${r.h ? ' <span class="muted">(nascosto)</span>' : ''} · ${esc(r.e)}<span class="det">${esc(r.r)} · ${new Date(r.t).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'})}</span></li>`).join('') || '<li class="muted">Nessun tiro ancora.</li>'}</ul>`;
 }
+// sezioni richiudibili del pannello Scena (aperte/chiuse ricordate su questo dispositivo)
+document.addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details.vsez[data-sez]')) return; let o = null; try { o = JSON.parse(localStorage.getItem('vtt-sez') || 'null'); } catch (_) {} o = o || {scene: 1}; o[d.dataset.sez] = d.open ? 1 : 0; try { localStorage.setItem('vtt-sez', JSON.stringify(o)); } catch (_) {} }, true);
+function sezAp(k){ let o = null; try { o = JSON.parse(localStorage.getItem('vtt-sez') || 'null'); } catch (_) {} o = o || {scene: 1}; return o[k] ? 'open' : ''; }
 function paneScena(){
   if (!V.main) return '';
   const sc = V.sc, G = geo(), g = (sc && sc.grid) || {};
-  let h = `<h3 style="margin-top:4px">Scene</h3><ul class="vlist">${(V.main.scenes || []).map(x => `<li><span class="nm">${x.id === V.main.scene ? '▶ ' : ''}${esc(x.nome)}${x.id === V.main.scene ? ' <span class="muted" style="font-size:13px">(la vedono i giocatori)</span>' : ''}</span>${x.id !== V.sid ? `<button class="vbtn sm" data-v="apri" data-id="${esc(x.id)}">Apri</button>` : '<span class="muted" style="font-size:13px">aperta</span>'}<button class="vbtn sm" data-v="delsc" data-id="${esc(x.id)}" style="color:var(--bad)" aria-label="Elimina la scena ${esc(x.nome)}">${V.delSc === x.id ? 'Conferma eliminazione' : '🗑'}</button></li>`).join('')}</ul>
+  const sc0 = V.sc;
+  let h = `${sc0 && V.tool === 'muri' ? `<details class="vsez" open><summary>🧱 Muri e porte</summary>${sc.luce && sc.luce.on ? `      
+      <p class="muted" style="font-size:13px">Scegli 🧱 Muri in alto, poi trascina sulla mappa per tracciare un muro (si aggancia agli angoli dei quadretti e ai muri esistenti). Le porte si aprono e chiudono toccando il pallino al centro.<br>⭕ <b>Cerchio</b>: tocca il centro (es. il tronco di un albero) e trascina fino al bordo della chioma. ✍️ <b>A mano libera</b>: ripassa col dito il contorno; se finisci vicino all'inizio la forma si chiude. ✋ <b>Modifica punti</b>: trascina i pallini bianchi per correggere qualsiasi muro. Le forme rotonde e a mano libera si cancellano tutte insieme.</p>
+      <div class="vrow">${[['muro', '📏 Muro dritto'], ['cerchio', '⭕ Cerchio'], ['libero', '✍️ A mano libera'], ['modifica', '✋ Modifica punti'], ['porta', '🚪 Porta'], ['cancella', 'Cancella'], ['apri', 'Apri/chiudi']].map(([k, n]) => `<button class="vbtn sm ${V.wmode === k ? 'on' : ''}" data-v="wmode" data-m="${k}">${n}</button>`).join('')}</div>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-lu="snapMuri" ${sc.luce.snapMuri !== false ? 'checked' : ''} style="width:auto;min-height:0"> Aggancia i muri agli angoli dei quadretti</label>
+      ${(sc.muri || []).length ? `<button class="vbtn sm" data-v="delmuri" style="color:var(--bad)">${V.delMuri ? 'Conferma: cancella tutti i muri' : `Cancella tutti i muri (${sc.muri.length})`}</button>` : ''}` : `<p class="muted" style="font-size:13px">I muri bloccano vista e luce: prima attiva la luce della scena.</p><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-lu="on" style="width:auto;min-height:0"> Attiva luce e linea di vista</label>`}</details>` : ''}${sc0 && V.tool === 'nebbia' ? `<details class="vsez" open><summary>🌫️ Nebbia di guerra</summary>    
+    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-v="fogon" ${sc.fog && sc.fog.on ? 'checked' : ''} style="width:auto;min-height:0"> Attiva la nebbia</label>
+    ${sc.fog && sc.fog.on ? `<p class="muted" style="font-size:13px">Scegli lo strumento 🌫️ Nebbia in alto e passa sulla mappa: tu vedi la nebbia trasparente, i giocatori nera.</p>
+      <label style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input type="checkbox" data-v="fogauto" ${sc.fog.auto !== false ? 'checked' : ''} style="width:auto;min-height:0"> Gli eroi rivelano la nebbia mentre esplorano</label>
+      ${sc.fog.auto !== false ? `<p class="muted" style="font-size:13px">Ogni eroe scopre le caselle che vede: con la luce che porta (torcia, lanterna…), con la scurovisione e la visione crepuscolare, fermandosi ai muri e alle porte chiuse. Senza luce vede solo le caselle accanto. Quello che è stato esplorato resta scoperto. Se la scena è illuminata, attiva «Luce e linea di vista» con Luce piena: allora vedono fin dove arriva lo sguardo.</p>` : ''}
+      <div class="vrow"><button class="vbtn sm ${V.fogMode === 1 ? 'on' : ''}" data-v="fogm" data-m="1">Rivela</button><button class="vbtn sm ${V.fogMode === 0 ? 'on' : ''}" data-v="fogm" data-m="0">Nascondi</button>
+      <select data-v="brush" aria-label="Pennello" style="flex:0 0 110px">${[1, 3, 5, 9].map(b => `<option value="${b}" ${V.brush === b ? 'selected' : ''}>Pennello ${b}</option>`).join('')}</select></div>
+      <div class="vrow" style="margin-top:6px"><button class="vbtn sm" data-v="fogall" data-m="1">Rivela tutto</button><button class="vbtn sm" data-v="fogall" data-m="0">Copri tutto</button></div>` : ''}</details>` : ''}<details class="vsez" data-sez="scene" ${sezAp('scene')}><summary>🎬 Scene</summary><ul class="vlist">${(V.main.scenes || []).map(x => `<li><span class="nm">${x.id === V.main.scene ? '▶ ' : ''}${esc(x.nome)}${x.id === V.main.scene ? ' <span class="muted" style="font-size:13px">(la vedono i giocatori)</span>' : ''}</span>${x.id !== V.sid ? `<button class="vbtn sm" data-v="apri" data-id="${esc(x.id)}">Apri</button>` : '<span class="muted" style="font-size:13px">aperta</span>'}<button class="vbtn sm" data-v="delsc" data-id="${esc(x.id)}" style="color:var(--bad)" aria-label="Elimina la scena ${esc(x.nome)}">${V.delSc === x.id ? 'Conferma eliminazione' : '🗑'}</button></li>`).join('')}</ul>
     <div class="vrow"><button class="vbtn sm" data-v="newsc">＋ Nuova scena</button>${V.sid !== V.main.scene || V.main.velo ? '<button class="vbtn sm pri" data-v="mostra">👁 Mostra ai giocatori</button>' : '<button class="vbtn sm" data-v="velo">⏹ Termina la visione ai giocatori</button>'}</div>`;
-  if (!sc) return h;
+  if (!sc) return h + '</details>';
   h += `<label for="vscn">Nome della scena</label><div class="vrow"><input id="vscn" value="${esc(scIdx() ? scIdx().nome : '')}"><button class="vbtn sm" data-v="rensc">Rinomina</button></div>
     <label for="vscap">Titolo del capitolo (compare quando mostri la scena)</label><div class="vrow"><input id="vscap" maxlength="60" placeholder="Es. Capitolo II" value="${esc(scIdx() && scIdx().cap || '')}"><button class="vbtn sm" data-v="capsave">Salva</button></div>
     <label for="vscmus">Musica della scena (parte da sola quando la mostri)</label><select id="vscmus" data-v="scmus"><option value="">— nessuna —</option>${((V.aud && V.aud.lista) || []).filter(x => (x.canale || 'musica') === 'musica').map(x => `<option value="${esc(x.id)}"${V.sc && V.sc.musica === x.id ? ' selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>
-    <div class="vrow" style="margin-top:6px"><input id="vscyt" placeholder="Incolla un link di YouTube…" inputmode="url" style="flex:2"><button class="vbtn sm pri" data-v="scmusyt">▶ Usa il link</button></div>
-    <div class="vrow" style="margin-top:6px"><label class="vbtn sm" style="margin:0;color:var(--ink);flex:0 0 auto;position:relative">📁 Carica un file audio dal PC<input type="file" accept="audio/*" data-scmup="1" style="position:absolute;width:1px;height:1px;opacity:0"></label></div>
-    <p class="muted" style="font-size:12px;margin:4px 0 0">Il brano finisce anche nella lista 🎵 Audio, da dove lo puoi riusare per altre scene. File fino a 15 MB; per musiche lunghe meglio YouTube.</p>
+    <p class="muted" style="font-size:12px;margin:4px 0 0">I brani si caricano nel pannello 🎵 Audio (link YouTube o file dal PC): qui scegli quale parte con la scena.</p>
     <button class="vbtn sm" data-v="delsc" data-id="${esc(V.sid)}" style="margin-top:8px;color:var(--bad)">${V.delSc === V.sid ? 'Conferma: elimina la scena' : '🗑 Elimina questa scena'}</button>
-    <h3>Mappa</h3>
+    </details><details class="vsez" data-sez="mappa" ${sezAp('mappa')}><summary>🗺 Mappa e griglia</summary><h3 style="margin-top:0">Mappa</h3>
     <label class="vdrop" style="display:block;cursor:pointer;color:var(--ink)">🖼 ${sc.map && sc.map.img ? 'Cambia l\'immagine della mappa' : 'Carica l\'immagine della mappa'}<input type="file" accept="image/*,video/mp4,video/webm" data-up="map" class="vsr"><span class="muted" style="display:block;font-size:13px">JPG, PNG o WebP (la riduco da sola), oppure una mappa animata MP4 o WebM fino a 30 MB.</span></label>
     <div class="vrow" style="margin-top:6px"><input id="vmapurl" placeholder="…oppure incolla il link a un video MP4" inputmode="url" style="flex:2"><button class="vbtn sm" data-v="mapvurl">🎞 Usa il link</button></div>
     ${sc.map && sc.map.img ? `<label for="vmk">Dimensione della mappa</label><div class="vrow"><button class="vbtn sm" data-v="mk" data-d="-1" aria-label="Rimpicciolisci la mappa dell'1%">−</button><div style="position:relative"><input id="vmk" type="number" inputmode="decimal" step="0.5" min="10" max="800" data-mk="1" value="${Math.round((Number(sc.map.k) || 1) * 1000) / 10}" style="padding-right:28px"><span class="muted" style="position:absolute;right:10px;top:9px">%</span></div><button class="vbtn sm" data-v="mk" data-d="1" aria-label="Ingrandisci la mappa dell'1%">+</button><button class="vbtn sm" data-v="mk" data-d="0">100%</button></div>
@@ -2364,32 +2386,21 @@ function paneScena(){
     <div class="vrow"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" data-g="show" ${g.show !== false ? 'checked' : ''} style="width:auto;min-height:0"> Mostra la griglia</label><div><label for="vgo">Intensità</label><input id="vgo" type="range" min="0.05" max="1" step="0.05" data-g="op" value="${g.op ?? 0.4}"></div><div><label for="vgk">Colore</label><input id="vgk" type="color" data-g="col" value="${esc(g.col || '#000000')}" style="padding:2px;min-height:40px"></div></div>
     <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-v="snap" ${sc.snap ? 'checked' : ''} style="width:auto;min-height:0"> Aggancia i token alla griglia (se tolto si muovono liberi)</label>
     <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-v="nomi" ${sc.nomi === false ? '' : 'checked'} style="width:auto;min-height:0"> Nomi dei token visibili ai giocatori</label>
-    <h3 id="vluce">Luce e linea di vista</h3>
+    </details><details class="vsez" data-sez="luce" ${sezAp('luce')}><summary>💡 Luce e meteo</summary><h3 id="vluce" style="margin-top:0">Luce e linea di vista</h3>
     <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-lu="on" ${sc.luce && sc.luce.on ? 'checked' : ''} style="width:auto;min-height:0"> Attiva luce e linea di vista</label>
     ${sc.luce && sc.luce.on ? `<div class="vrow"><div><label for="vlm">Luce della scena</label><select id="vlm" data-lu="modo">${[['luce', 'Luce piena (si vede ovunque, i muri bloccano la vista)'], ['penombra', 'Penombra'], ['buio', 'Buio (dungeon)']].map(([k, n]) => `<option value="${k}" ${(sc.luce.modo || 'buio') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-lu="anteprima" ${sc.luce.anteprima ? 'checked' : ''} style="width:auto;min-height:0"> Vedi come i giocatori</label>
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-lu="fiamme" ${sc.luce.fiamme !== false ? 'checked' : ''} style="width:auto;min-height:0"> 🔥 Mostra le fiamme sui token (puoi toglierle anche token per token)</label>
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-lu="crep" ${sc.luce.crep !== false ? 'checked' : ''} style="width:auto;min-height:0"> 🔥 Crepitio delle torce (si sente nel canale Effetti)</label>
       <p class="muted" style="font-size:13px">Al buio ogni eroe vede con la scurovisione della sua razza (in bianco e nero) e con le luci vicine; la visione crepuscolare raddoppia il raggio delle luci. Imposti scurovisione e luci di ogni token nella scheda Token. Tu vedi tutto con il buio velato.</p>
-      <h3>Muri e porte</h3>
-      <p class="muted" style="font-size:13px">Scegli 🧱 Muri in alto, poi trascina sulla mappa per tracciare un muro (si aggancia agli angoli dei quadretti e ai muri esistenti). Le porte si aprono e chiudono toccando il pallino al centro.<br>⭕ <b>Cerchio</b>: tocca il centro (es. il tronco di un albero) e trascina fino al bordo della chioma. ✍️ <b>A mano libera</b>: ripassa col dito il contorno; se finisci vicino all'inizio la forma si chiude. ✋ <b>Modifica punti</b>: trascina i pallini bianchi per correggere qualsiasi muro. Le forme rotonde e a mano libera si cancellano tutte insieme.</p>
-      <div class="vrow">${[['muro', '📏 Muro dritto'], ['cerchio', '⭕ Cerchio'], ['libero', '✍️ A mano libera'], ['modifica', '✋ Modifica punti'], ['porta', '🚪 Porta'], ['cancella', 'Cancella'], ['apri', 'Apri/chiudi']].map(([k, n]) => `<button class="vbtn sm ${V.wmode === k ? 'on' : ''}" data-v="wmode" data-m="${k}">${n}</button>`).join('')}</div>
-      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-lu="snapMuri" ${sc.luce.snapMuri !== false ? 'checked' : ''} style="width:auto;min-height:0"> Aggancia i muri agli angoli dei quadretti</label>
-      ${(sc.muri || []).length ? `<button class="vbtn sm" data-v="delmuri" style="color:var(--bad)">${V.delMuri ? 'Conferma: cancella tutti i muri' : `Cancella tutti i muri (${sc.muri.length})`}</button>` : ''}` : ''}
+      ` : ''}
     <h3>Meteo</h3>
     <label for="vmeteo" class="muted" style="font-size:13px">Effetto animato sopra la mappa, lo vedono tutti</label>
     <select id="vmeteo" data-v="meteo">${METEO.map(([k, n]) => `<option value="${k}"${(sc.meteo || '') === k ? ' selected' : ''}>${n}</option>`).join('')}</select>
     ${sc.meteo ? `<label style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" data-v="meteosu" ${sc.meteoSuono !== false ? 'checked' : ''} style="width:auto;min-height:0"> 🔊 Suono del meteo per tutti</label>
     ${sc.meteoSuono !== false ? `<label class="muted" for="vmetvol" style="font-size:13px">Volume per tutti</label><input id="vmetvol" type="range" min="0" max="100" value="${sc.meteoVol ?? 60}" data-av="metvol" style="width:100%">
     <label style="display:flex;gap:6px;align-items:center;margin-top:4px;font-size:14px"><input type="checkbox" data-av="metmute" ${audPref().meteoMute ? 'checked' : ''} style="width:auto;min-height:0"> Escludilo solo per me</label>` : ''}` : ''}
-    <h3>Nebbia di guerra</h3>
-    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-v="fogon" ${sc.fog && sc.fog.on ? 'checked' : ''} style="width:auto;min-height:0"> Attiva la nebbia</label>
-    ${sc.fog && sc.fog.on ? `<p class="muted" style="font-size:13px">Scegli lo strumento 🌫️ Nebbia in alto e passa sulla mappa: tu vedi la nebbia trasparente, i giocatori nera.</p>
-      <label style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input type="checkbox" data-v="fogauto" ${sc.fog.auto !== false ? 'checked' : ''} style="width:auto;min-height:0"> Gli eroi rivelano la nebbia mentre esplorano</label>
-      ${sc.fog.auto !== false ? `<p class="muted" style="font-size:13px">Ogni eroe scopre le caselle che vede: con la luce che porta (torcia, lanterna…), con la scurovisione e la visione crepuscolare, fermandosi ai muri e alle porte chiuse. Senza luce vede solo le caselle accanto. Quello che è stato esplorato resta scoperto. Se la scena è illuminata, attiva «Luce e linea di vista» con Luce piena: allora vedono fin dove arriva lo sguardo.</p>` : ''}
-      <div class="vrow"><button class="vbtn sm ${V.fogMode === 1 ? 'on' : ''}" data-v="fogm" data-m="1">Rivela</button><button class="vbtn sm ${V.fogMode === 0 ? 'on' : ''}" data-v="fogm" data-m="0">Nascondi</button>
-      <select data-v="brush" aria-label="Pennello" style="flex:0 0 110px">${[1, 3, 5, 9].map(b => `<option value="${b}" ${V.brush === b ? 'selected' : ''}>Pennello ${b}</option>`).join('')}</select></div>
-      <div class="vrow" style="margin-top:6px"><button class="vbtn sm" data-v="fogall" data-m="1">Rivela tutto</button><button class="vbtn sm" data-v="fogall" data-m="0">Copri tutto</button></div>` : ''}`;
+    </details>`;
   return h;
 }
 
@@ -2642,8 +2653,9 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-v], [data-tool], [data-tab]'); if (!b || !document.getElementById('vroot') || !document.getElementById('vroot').contains(b)) return;
   if (b.dataset.tab) { const prima = V.tab; V.tab = b.dataset.tab; V.delAsk = V.delSc = null; drawSide(); if ((prima === 'scena') !== (V.tab === 'scena')) drawWorld(); return; }
   if (b.dataset.tool) { V.tool = b.dataset.tool; document.querySelectorAll('[data-tool]').forEach(x => { const on = x.dataset.tool === V.tool; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); const st = $('#vtstage'); st.classList.toggle('ruler', V.tool === 'righello'); st.classList.toggle('fog', V.tool === 'nebbia'); if (V.tool !== 'righello') drawMeas(null);
-    if (V.tool === 'nebbia' && !(V.sc && V.sc.fog && V.sc.fog.on)) { toast('Attiva prima la nebbia nella scheda Scena.'); V.tab = 'scena'; toggleSide(true); drawSide(); }
-    if (V.tool === 'muri') { V.wmode = V.wmode || 'muro'; V.tab = 'scena'; toggleSide(true); drawSide(); setTimeout(() => { const h = $('#vluce'); if (h) h.scrollIntoView({block: 'start'}); }, 50); }
+    if (V.tool === 'muri') V.wmode = V.wmode || 'muro';
+    if (V.master && (V.tool === 'muri' || V.tool === 'nebbia')) { V.tab = 'scena'; toggleSide(true); drawSide(); const pn = $('#vtpane'); if (pn) pn.scrollTop = 0; }
+    else if (V.master && V.tab === 'scena') drawSide();
     drawMuri(); $('#vtstage').classList.toggle('ruler', ['righello', 'muri', 'aree', 'disegno', 'selez', 'note'].includes(V.tool)); drawSub(); drawMbar(); if (V.tool === 'note') toast('Tocca la mappa dove vuoi lasciare una nota (la vedi solo tu).'); if (V.tool === 'selez') toast('Trascina un riquadro sulla mappa per prendere più token.'); return; }
   const v = b.dataset.v, sc = V.sc, t = V.sel && sc && sc.tok[V.sel];
   const hpIn = v === 'hp' ? Number(($('#vhpv') || {}).value) : 0;
@@ -2689,7 +2701,7 @@ document.addEventListener('click', async e => {
   if (v === 'mclr') { V.msel = []; drawTok(); drawMbar(); return; }
   if (v === 'mdel' && V.master) { eliminaGruppo(); return; }
   if (v === 'mhid' && V.master && sc) { const L = V.msel.map(id => sc.tok[id]).filter(Boolean), nasc = L.some(t => !t.hid); L.forEach(t => { t.hid = nasc; }); saveSc(); drawTok(); drawMbar(); toast(nasc ? `${L.length} token invisibili ai giocatori.` : `${L.length} token visibili ai giocatori.`); return; }
-  if (v === 'minit' && V.master && sc && V.main) { const I = V.main.init || (V.main.init = {list: [], cur: 0, round: 1}); let n = 0; for (const id of V.msel) { const t = sc.tok[id]; if (t && !I.list.some(x => x.tok === id)) { I.list.push({tok: id, n: tokNome(t), v: '', ini: t.ini || ''}); n++; } } await saveMain(); toast(n ? `${n} token aggiunti all'iniziativa.` : 'Erano già tutti in iniziativa.'); if (V.tab === 'init') drawSide(); return; }
+  if (v === 'minit' && V.master && sc && V.main) { const I = V.main.init || (V.main.init = {list: [], cur: 0, round: 1}); let n = 0; for (const id of V.msel) { const t = sc.tok[id]; if (t && !I.list.some(x => x.tok === id)) { I.list.push({tok: id, n: tokNome(t), v: '', ini: t.ini || ''}); n++; } } await saveMain(); toast(n ? `${n} token aggiunti all'iniziativa.` : 'Erano già tutti in iniziativa.'); V.iwin = true; drawSide(); return; }
   if (v === 'effsave') { effSalva(); return; }
   if ((v === 'effp' || v === 'effm' || v === 'effx') && V.master && V.main) { await effAdotta(); const M = V.main.eff || [], e = M.find(x => x.id === b.dataset.eid); if (!e) return;
     if (v === 'effx') { V.main.eff = M.filter(x => x !== e); V.main.effOff = [...(V.main.effOff || []), e.id].slice(-150); toast('✨ Terminato: ' + e.n); }
@@ -2776,6 +2788,13 @@ document.addEventListener('click', async e => {
   if (v === 'side') return toggleSide();
   if (v === 'die') return lancia(b.dataset.e, $('#vdh') && $('#vdh').checked);
   if (v === 'hp' && t) { const n = hpIn; if (!n) { toast('Scrivi prima quanti punti.'); return; } const hp = tokHp(t); if (!hp) return; return setHp(V.sel, Math.min(hp.max || Infinity, hp.cur + Number(b.dataset.k) * Math.abs(n))); }
+  if (v === 'impost') { const old = $('#vimp'); if (old) { old.remove(); return; } const d = document.createElement('div'); d.addEventListener('click', e => { if (e.target === d) d.remove(); }); d.id = 'vimp'; d.className = 'vimp'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Impostazioni');
+    d.innerHTML = `<div class="vimpb"><div class="vrow" style="align-items:center;margin:0 0 6px"><b style="flex:1">⚙ Impostazioni di questo dispositivo</b><button class="vbtn sm" data-v="impost" aria-label="Chiudi">✕</button></div>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-v="d3on" ${d3On() ? 'checked' : ''} ${leggero() ? 'disabled' : ''} style="width:auto;min-height:0"> 🎲 Dadi 3D sulla mappa (tocca i dadi per toglierli)</label>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-v="leggero" ${leggero() ? 'checked' : ''} style="width:auto;min-height:0"> 🪶 Effetti leggeri (niente meteo animato, fiamme, particelle, dadi 3D e mappe animate: utile sui telefoni lenti)</label>
+      <p class="muted" style="font-size:12px;margin:6px 0 0">Valgono solo su questo telefono o computer. Il colore dei dadi si sceglie nella scheda Dadi.</p></div>`;
+    $('#vroot').appendChild(d); return; }
+  if (v === 'iwin') { V.iwin = !V.iwin; try { localStorage.setItem('vtt-iwin', V.iwin ? '1' : '0'); } catch (_) {} drawInitWin(); return; }
   if (!V.master) return;
   // --- solo Master
   if (v === 'velo' && V.master && V.main) { V.main.velo = 1; drawTit(); drawSide(); await saveMain(); toast('⏹ I giocatori ora vedono un sipario: la mappa è nascosta finché non la mostri di nuovo.'); return; }
@@ -2834,7 +2853,6 @@ document.addEventListener('click', async e => {
     else { const n = ($('#vman').value || '').trim(), bb = ($('#vmab').value || '').trim().replace(/^(\d)/, '+$1'), dd = ($('#vmad').value || '').trim().replace(/\s+/g, ''); if (!n || !dd) { toast('Scrivi almeno il nome e i danni (es. 1d8+2).'); return; } if (!dmgExpr(dd)) { toast('Danni non validi: scrivi ad esempio 1d6+2 o 2d8.'); return; } t.att = [...(t.att || []), [n.slice(0, 30), bb || '+0', dd]]; }
     saveSc(); drawSide(true); drawHud(); return; }
   if (v === 'aplayc' && V.master) { audPlay(b.dataset.id); return; }
-  if (v === 'iwin') { V.iwin = !V.iwin; try { localStorage.setItem('vtt-iwin', V.iwin ? '1' : '0'); } catch (_) {} drawInitWin(); return; }
   if (v === 'isel' && V.master && sc && V.main) { const ids = (V.msel && V.msel.length ? V.msel : V.sel ? [V.sel] : []).filter(id => sc.tok[id]); if (!ids.length) { toast('Seleziona prima uno o più token sulla mappa (per più token usa lo strumento di selezione).'); return; }
     const I = V.main.init || (V.main.init = {list: [], cur: 0, round: 1}); let n = 0; for (const id of ids) { const tk = sc.tok[id]; if (!I.list.some(x => x.tok === id)) { I.list.push({tok: id, n: tokNome(tk), v: '', ini: tk.ini || ''}); n++; } }
     await saveMain(); drawSide(); drawTok(); toast(n ? `⚔️ ${n} ${n === 1 ? 'token aggiunto' : 'token aggiunti'} all'iniziativa` : 'Già in iniziativa.'); return; }
@@ -2845,7 +2863,8 @@ document.addEventListener('submit', async e => { const f = e.target.closest('[da
 document.addEventListener('change', async e => {
   const el = e.target;
   if (el.dataset && el.dataset.iv != null && el.closest('#vinitw') && V.master && V.main && V.main.init) { const x = V.main.init.list[Number(el.dataset.iv)]; if (x) { x.v = el.value === '' ? '' : Number(el.value); ordinaInit(); await saveMain(); drawSide(); } return; }
-  if (!document.getElementById('vtpane') || !document.getElementById('vtpane').contains(el)) return;
+  if (el.dataset && el.dataset.v === 'dsetsel') { const k = el.value; try { localStorage.setItem('vtt-dadi', k); } catch (_) {} drawSide(true); const r = tira('1d20'); dadi3d({d: r.d, ds: k, n: myName(), u: V.uid}); toast('🎲 Dadi ' + DSET[k][0] + ': li vedono tutti quando tiri.'); return; }
+  if (!el.closest('#vimp') && (!document.getElementById('vtpane') || !document.getElementById('vtpane').contains(el))) return;
   const sc = V.sc, t = V.sel && sc && sc.tok[V.sel];
   if (el.dataset.up) {
     const f = el.files && el.files[0]; el.value = ''; if (!f) return;
