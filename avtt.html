@@ -2528,7 +2528,7 @@ function audApply(){
 }
 function audSblocca(){ AU.need = false; AU.unlocked = true; meteoSblocca(); for (const [ch] of CANALI) { if (AU.el[ch]) AU.el[ch].play().catch(() => {}); if (AU.yt[ch] && AU.yt[ch].playVideo) try { AU.yt[ch].unMute(); AU.yt[ch].setVolume(audVolOf(ch)); AU.yt[ch].playVideo(); } catch (_) {} } audNeed(); }
 async function audSave(){ if (!V.master) return; try { await V.db.doc('vttaudio/' + V.K).set(JSON.parse(JSON.stringify(V.aud || {lista: [], play: {}}))); } catch (e) { console.error(e); toast(errMsg(e)); } }
-function audPlay(id){ const tr = audTraccia(id); if (!tr) return; V.aud.play = V.aud.play || {}; const ch = tr.canale || 'musica', old = V.aud.play[ch] || {}; V.aud.play[ch] = {id, t0: Date.now(), pos: 0, stato: 'play', vol: old.vol ?? 80}; AU.need = false; audApply(); drawAud(); audSave(); }
+function audPlay(id){ const tr = audTraccia(id); if (!tr) return; V.aud.play = V.aud.play || {}; const ch = tr.canale || 'musica', old = V.aud.play[ch] || {}; V.aud.ult = {...(V.aud.ult || {}), [ch]: id}; V.aud.play[ch] = {id, t0: Date.now(), pos: 0, stato: 'play', vol: old.vol ?? 80}; AU.need = false; audApply(); drawAud(); audSave(); }
 function drawAud(){
   const P = $('#vtapan'); if (!P || P.hidden) return;
   const A = V.aud || {lista: [], play: {}}, pr = audPref(), L = A.lista || [];
@@ -2536,7 +2536,7 @@ function drawAud(){
   for (const [ch, nome] of CANALI) {
     const st = A.play && A.play[ch], tr = st && audTraccia(st.id);
     h += `<div class="vach"><div><b>${ch === 'musica' ? '🎼' : '💥'} ${nome}</b><div class="muted">${tr ? (st.stato === 'play' ? '▶ ' : st.stato === 'pausa' ? '⏸ ' : '⏹ ') + esc(tr.nome) : 'Niente in riproduzione'}</div></div>
-      <div class="vrow" style="gap:4px;flex-wrap:nowrap">${V.master && tr ? (st.stato === 'play' ? `<button class="vbtn sm" data-v="apausa" data-ch="${ch}" aria-label="Pausa">⏸</button>` : `<button class="vbtn sm" data-v="ariprendi" data-ch="${ch}" aria-label="Riprendi">▶</button>`) + `<button class="vbtn sm" data-v="astop" data-ch="${ch}" aria-label="Ferma">⏹</button>` : ''}</div>
+      <div class="vrow" style="gap:4px;flex-wrap:nowrap">${V.master && tr ? (st.stato === 'play' ? `<button class="vbtn sm" data-v="apausa" data-ch="${ch}" aria-label="Pausa">⏸</button>` : `<button class="vbtn sm" data-v="ariprendi" data-ch="${ch}" aria-label="Riprendi">▶</button>`) + `<button class="vbtn sm" data-v="astop" data-ch="${ch}" aria-label="Ferma">⏹</button>` : V.master ? (() => { const c = (A.ult && A.ult[ch] && L.find(x => x.id === A.ult[ch])) || L.find(x => (x.canale || 'musica') === ch); return c ? `<button class="vbtn sm" data-v="aplayc" data-id="${esc(c.id)}" aria-label="Riproduci ${esc(c.nome)}" title="Riproduci «${esc(c.nome)}»">▶</button><button class="vbtn sm" disabled aria-label="Ferma">⏹</button>` : ''; })() : ''}</div>
       ${V.master ? `<label class="muted" style="grid-column:1/-1;margin:0;font-size:12px">Volume per tutti</label><input type="range" min="0" max="100" value="${st && st.vol != null ? st.vol : 80}" data-av="gvol" data-ch="${ch}" aria-label="Volume ${nome} per tutti">` : ''}</div>`;
   }
   h += `<h4>Solo per te</h4><label style="display:flex;gap:8px;align-items:center;margin:0 0 6px"><input type="checkbox" data-av="mute" ${pr.mute ? 'checked' : ''} style="width:auto;min-height:0"> Escludi l'audio per me</label>
@@ -2789,6 +2789,7 @@ document.addEventListener('click', async e => {
   if ((v === 'mattadd' || v === 'mattdel') && V.master && t) { if (v === 'mattdel') (t.att || []).splice(Number(b.dataset.i), 1);
     else { const n = ($('#vman').value || '').trim(), bb = ($('#vmab').value || '').trim().replace(/^(\d)/, '+$1'), dd = ($('#vmad').value || '').trim().replace(/\s+/g, ''); if (!n || !dd) { toast('Scrivi almeno il nome e i danni (es. 1d8+2).'); return; } if (!dmgExpr(dd)) { toast('Danni non validi: scrivi ad esempio 1d6+2 o 2d8.'); return; } t.att = [...(t.att || []), [n.slice(0, 30), bb || '+0', dd]]; }
     saveSc(); drawSide(true); drawHud(); return; }
+  if (v === 'aplayc' && V.master) { audPlay(b.dataset.id); return; }
   if (v === 'iwin') { V.iwin = !V.iwin; try { localStorage.setItem('vtt-iwin', V.iwin ? '1' : '0'); } catch (_) {} drawInitWin(); return; }
   if (v === 'isel' && V.master && sc && V.main) { const ids = (V.msel && V.msel.length ? V.msel : V.sel ? [V.sel] : []).filter(id => sc.tok[id]); if (!ids.length) { toast('Seleziona prima uno o più token sulla mappa (per più token usa lo strumento di selezione).'); return; }
     const I = V.main.init || (V.main.init = {list: [], cur: 0, round: 1}); let n = 0; for (const id of ids) { const tk = sc.tok[id]; if (!I.list.some(x => x.tok === id)) { I.list.push({tok: id, n: tokNome(tk), v: '', ini: tk.ini || ''}); n++; } }
