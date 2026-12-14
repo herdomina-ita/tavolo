@@ -1063,9 +1063,9 @@ function pgSheetView(){
   const pts = PCARK.reduce((s, a) => s + (PUNTI[d.base[a]] ?? 99), 0);
   out += `<div class="card"><h3>Caratteristiche</h3>
     <div class="row" style="margin-bottom:8px"><label style="margin:0">Metodo</label>${pgSel(id, 'metodo', d.metodo, [['manuale', 'Tiri di dado (4d6, scarta il più basso) o manuale'], ['punti', 'Acquisto a punti (25 punti)'], ['array', 'Serie d\'élite (15, 14, 13, 12, 10, 8)']], null, dis)}
-    ${d.metodo === 'punti' ? `<span class="${pts > 25 ? 'pgbad' : 'muted'}">Punti spesi: ${pts > 200 ? 'punteggi fuori dall\'intervallo 8-18' : pts + '/25'}</span>` : ''}</div>
+    ${d.metodo === 'punti' ? `<span class="${pts > 25 ? 'pgbad' : 'muted'}">Punti spesi: ${pts > 200 ? 'con l\'acquisto a punti la base va da 8 a 18: per valori più alti scegli «Tiri di dado o manuale»' : pts + '/25'}</span>` : ''}</div>
     <div class="pgcar">${PCARK.map(a => `<div class="pgc"><span>${PCARN[a]}</span><b>${sgn(R.md[a])}</b><em>${R.sc[a]}</em>
-      <label>Base</label>${d.metodo === 'array' ? pgSel(id, 'base.' + a, d.base[a], ARR_STD, null, dis) : n('base.' + a, d.base[a])}
+      <label>Base</label>${pgIn(id, 'base.' + a, d.base[a], dis, 'type="number" inputmode="numeric" min="1" max="40"')}
       ${sp ? `<label>Razza</label><div style="font-size:14px">${sgn(sp.bonus[a] || 0)}</div>` : ''}
       <label>Altri aumenti</label>${n('extra.' + a, (d.extra || {})[a] || 0)}</div>`).join('')}</div>
     <p class="muted" style="margin:6px 0 0;font-size:14px">«Altri aumenti»: +1 ogni 4 livelli (${Math.floor(L / 4)} disponibili al ${L}º livello), oggetti magici, incantesimi permanenti.</p></div>`;
