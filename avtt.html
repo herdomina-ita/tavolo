@@ -170,6 +170,12 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 #vinitw .viwh{display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:move;touch-action:none;user-select:none;border-bottom:1px solid rgba(226,184,96,.3);background:rgba(226,184,96,.1);border-radius:14px 14px 0 0}
 #vinitw .viwb{overflow:auto;padding:8px 10px 10px;-webkit-overflow-scrolling:touch}
 #vinitw .vrow{flex-wrap:wrap}
+.vtvelo{position:absolute;inset:0;z-index:40;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#2a2018,#0d0a08 75%);color:#f1e6cf;text-align:center;pointer-events:auto}
+.vtvelo[hidden]{display:none}
+.vtvelo>div{display:flex;flex-direction:column;gap:10px;align-items:center;padding:24px;max-width:420px}
+.vtvelo span{font-size:54px}
+.vtvelo b{font:700 22px Georgia,serif;color:#e2b860}
+.vtvelo small{opacity:.75;font-size:14px}
 .vdpend{margin:8px 0 4px;padding:10px;border:1px solid rgba(226,184,96,.45);border-radius:12px;background:rgba(226,184,96,.08)}
 .vdpend .vdcr{background:linear-gradient(#ffcf6a,#e0662a);color:#2a0f02}
 .vtfl.cr{font-size:52px;color:#ffdf80;text-shadow:0 0 14px #ff6a00,0 3px 0 #5a1a05;animation:vfl 1.9s ease-out forwards}
@@ -870,6 +876,7 @@ function turnoCheck(){
   V.turnKey = key; V.turnRC = rc; drawInitBar();
 }
 // ---------- Apertura delle scene come al cinema
+function veloCheck(){ const el = $('#vtvelo'); if (!el) return; const on = !V.master && !!(V.main && V.main.velo); if (el.hidden === !on) return; el.hidden = !on; if (V.master) drawTit(); }
 function cineCheck(){ const sid = V.main && V.main.scene; if (V.lastSc !== undefined && sid && sid !== V.lastSc) cine(sid); V.lastSc = sid; }
 function cine(sid){
   const x = ((V.main && V.main.scenes) || []).find(q => q.id === sid), el = $('#vtcine'); if (!el || !x) return;
@@ -1200,6 +1207,7 @@ function entra(k){
     <div id="vtebar" ${V.ebar && V.master ? '' : 'hidden'} role="toolbar" aria-label="Elementi: trascinali sulla mappa">${V.master ? ebarHtml() : ''}</div>
     <div id="vtcbar" ${V.cbar && V.master ? '' : 'hidden'} role="toolbar" aria-label="Condizioni: trascinale su un token">${V.master ? cbarHtml() : ''}</div>
     <div id="vtcine" class="vtcine" aria-hidden="true"></div>
+    <div id="vtvelo" class="vtvelo" hidden><div><span>🎭</span><b>Il Master sta preparando la scena…</b><small>La mappa tornerà visibile appena il Master la mostra.</small></div></div>
     <div id="vtmbar" class="vtmbar" hidden role="toolbar" aria-label="Token selezionati"></div>
     <div class="vtmain">
       <div id="vtstage" aria-label="Mappa"><div id="vtworld"></div><div id="vtban"></div><canvas id="vtmeteo" class="vtmeteo" aria-hidden="true"></canvas><canvas id="vtfxc" class="vtmeteo" style="z-index:5" aria-hidden="true"></canvas><div id="vtfx" aria-hidden="true"></div><div id="vtinitbar" class="vtinitbar" hidden role="list" aria-label="Ordine di iniziativa"></div><div id="vtturn" class="vtturn" role="status" aria-live="polite"></div><div id="vthud" class="vthud" hidden></div><div id="vtonline" class="vtonline" hidden role="status" aria-live="polite"></div><div id="vteff" class="vteff" role="status" aria-live="polite" aria-label="Effetti in corso"></div>
@@ -1225,7 +1233,7 @@ function ascolta(){
     }
     scegliScena(); drawTit(); drawSide(); drawTok();
     { const ids = ((V.main && V.main.eff) || []).map(e => e.id); if (V.effPrev && !V.master) { const fin = V.effPrev.filter(e => !ids.includes(e.id)).map(e => e.n); if (fin.length) toast('✨ Terminato: ' + fin.join(', ')); } V.effPrev = ((V.main && V.main.eff) || []).map(e => ({id: e.id, n: e.n})); }
-    drawEff(); if (V.master) effAdotta(); dispCheck(); meteoStart(); drawMbar(); turnoCheck(); cineCheck(); fxqCheck(V.main && V.main.fxq); chatCheck();
+    drawEff(); if (V.master) effAdotta(); dispCheck(); meteoStart(); drawMbar(); turnoCheck(); cineCheck(); veloCheck(); drawTit(); fxqCheck(V.main && V.main.fxq); chatCheck();
   }, e => { console.error(e); toast('Non riesco a leggere il tavolo.'); }));
   V.unsub.push(V.db.collection('vttp').onSnapshot(s => {
     const o = {}; for (const x of s.docs) { const d = x.data(); if (d && d.K === V.K) o[x.id] = d; }
@@ -1309,7 +1317,7 @@ function drawTit(){
   const t = $('#vtit'); if (!t) return; const sc = scIdx();
   t.innerHTML = `${esc(sc ? sc.nome : 'Comincia l\'avventura')} <small>· ${esc(V.avvNome)} · ${esc(EDN[V.ed])}</small>`;
   const b = $('#vtban'); if (!b) return;
-  b.innerHTML = V.master && V.main && V.sid !== V.main.scene ? `<div class="vbanner">Stai preparando questa scena: i giocatori vedono «${esc(((V.main.scenes || []).find(x => x.id === V.main.scene) || {}).nome || '')}». <button class="vbtn sm" data-v="mostra">Mostrala ai giocatori</button></div>` : '';
+  b.innerHTML = V.master && V.main && V.main.velo ? `<div class="vbanner">⏹ I giocatori non vedono nessuna mappa: vedono il sipario «Il Master sta preparando la scena». <button class="vbtn sm" data-v="mostra">👁 Mostra loro questa scena</button></div>` : V.master && V.main && V.sid !== V.main.scene ? `<div class="vbanner">Stai preparando questa scena: i giocatori vedono «${esc(((V.main.scenes || []).find(x => x.id === V.main.scene) || {}).nome || '')}». <button class="vbtn sm" data-v="mostra">Mostrala ai giocatori</button></div>` : '';
 }
 async function caricaImg(id){
   if (!id || V.imgs[id] !== undefined) return;
@@ -1535,7 +1543,11 @@ function bindStage(){
       drawTok(); return;
     }
     if (V.tool === 'muri' && V.master) { const w = toWorld(e.clientX, e.clientY);
-      if (V.wmode === 'cancella') { const i = muroVicino(w.x, w.y); if (i >= 0) { V.sc.muri.splice(i, 1); saveSc(); drawMuri(); aggiornaLuce(); drawTok(); } act = null; return; }
+      if (V.wmode === 'cancella') { const i = muroVicino(w.x, w.y); if (i >= 0) { muroVia(i); saveSc(); drawMuri(); aggiornaLuce(); drawTok(); } act = null; return; }
+      if (V.wmode === 'modifica') { const tol = 16 / V.cam.z; let best = null, bd = tol; (V.sc.muri || []).forEach(m => { for (const [x, y] of [[m[0], m[1]], [m[2], m[3]]]) { const d = Math.hypot(x - w.x, y - w.y); if (d < bd) { bd = d; best = [x, y]; } } });
+        if (!best) { act = 'pan'; return; } const pts = []; (V.sc.muri || []).forEach((m, i) => { if (m[0] === best[0] && m[1] === best[1]) pts.push([i, 0]); if (m[2] === best[0] && m[3] === best[1]) pts.push([i, 2]); }); V.wedit = {pts, x: best[0], y: best[1]}; act = 'wedit'; drawMuri(); return; }
+      if (V.wmode === 'cerchio') { V.wcirc = {x: Math.round(w.x), y: Math.round(w.y), r: 0}; act = 'wcirc'; drawMuri(); return; }
+      if (V.wmode === 'libero') { V.wfree = [[Math.round(w.x), Math.round(w.y)]]; act = 'wfree'; drawMuri(); return; }
       if (V.wmode === 'apri') { const i = muroVicino(w.x, w.y); if (i >= 0 && V.sc.muri[i][4]) { V.sc.muri[i][5] = V.sc.muri[i][5] ? 0 : 1; saveSc(); drawMuri(); drawTok(); } act = null; return; }
       const a = snapMuro(w.x, w.y); V.wdraw = [a[0], a[1], a[0], a[1]]; act = 'wall'; drawMuri(); return; }
     if (e.target.closest && e.target.closest('.vtdoor') && V.master) { const i = Number(e.target.closest('.vtdoor').dataset.door); const m = V.sc.muri[i]; if (m) { m[5] = m[5] ? 0 : 1; saveSc(); drawMuri(); drawTok(); toast(m[5] ? 'Porta aperta' : 'Porta chiusa'); } act = null; return; }
@@ -1574,6 +1586,9 @@ function bindStage(){
       const p = {x: sn(Math.max(0, Math.min(G.cols - n, c.x - V.drag.off.x))), y: sn(Math.max(0, Math.min(G.rows - n, c.y - V.drag.off.y)))};
       if (p.x !== V.drag.p.x || p.y !== V.drag.p.y) { V.drag.p = p; V.drag.moved = true; drawTok(); drawMeas(V.drag.o, p, V.drag.wp); } return; }
     if (act === 'wall' && V.wdraw) { const w = toWorld(e.clientX, e.clientY), b = snapMuro(w.x, w.y); V.wdraw[2] = b[0]; V.wdraw[3] = b[1]; drawMuri(); return; }
+    if (act === 'wedit' && V.wedit) { const w = toWorld(e.clientX, e.clientY), x = Math.round(w.x), y = Math.round(w.y); for (const [i, k] of V.wedit.pts) { const m = V.sc.muri[i]; if (m) { m[k] = x; m[k + 1] = y; } } V.wedit.x = x; V.wedit.y = y; V.wedit.mosso = 1; drawMuri(); aggiornaLuce(); return; }
+    if (act === 'wcirc' && V.wcirc) { const w = toWorld(e.clientX, e.clientY); V.wcirc.r = Math.round(Math.hypot(w.x - V.wcirc.x, w.y - V.wcirc.y)); drawMuri(); return; }
+    if (act === 'wfree' && V.wfree) { const w = toWorld(e.clientX, e.clientY), L = V.wfree[V.wfree.length - 1], step = Math.max(8, geo().s / 3); if (Math.hypot(w.x - L[0], w.y - L[1]) >= step) { V.wfree.push([Math.round(w.x), Math.round(w.y)]); drawMuri(); } return; }
     if (act === 'ruler') { const c = toCell(e.clientX, e.clientY); V.meas.b = c; drawMeas(V.meas.a, c); return; }
     if (act === 'fog') paintFog(e);
   });
@@ -1588,6 +1603,11 @@ function bindStage(){
     if (act === 'resize') { saveSc(); drawWorld(); drawSide(true); }
     if (act === 'tokrs' && V.trs) { const t = V.sc.tok[V.trs.id]; V.trs = null; V.fogKey = ''; drawTok(); if (t) { saveSc(); drawSide(true); toast('Grandezza: ' + String(t.size).replace('.', ',') + ' quadretti.'); } }
     if (act === 'wall' && V.wdraw) { const [a, b, c, d] = V.wdraw; V.wdraw = null; if (Math.hypot(c - a, d - b) > 4) { V.sc.muri = V.sc.muri || []; V.sc.muri.push([a, b, c, d, V.wmode === 'porta' ? 1 : 0, 0]); saveSc(); } drawMuri(); drawTok(); }
+    if (act === 'wedit' && V.wedit) { const mo = V.wedit.mosso; V.wedit = null; if (mo) { V.fogKey = ''; saveSc(); } drawMuri(); drawTok(); aggiornaLuce(); }
+    if (act === 'wcirc' && V.wcirc) { const {x, y, r} = V.wcirc; V.wcirc = null; if (r > 6) { const n = Math.max(10, Math.min(40, Math.round(2 * Math.PI * r / (geo().s * 0.6)))), g = rid('g'), P = Array.from({length: n}, (_, k) => [Math.round(x + r * Math.cos(k / n * 2 * Math.PI)), Math.round(y + r * Math.sin(k / n * 2 * Math.PI))]);
+      V.sc.muri = V.sc.muri || []; P.forEach((a, k) => { const b = P[(k + 1) % n]; V.sc.muri.push([a[0], a[1], b[0], b[1], 0, 0, g]); }); V.fogKey = ''; saveSc(); toast('⭕ Muro rotondo creato: con ✋ Modifica puoi trascinarne i punti.'); } drawMuri(); drawTok(); aggiornaLuce(); }
+    if (act === 'wfree' && V.wfree) { const P = V.wfree; V.wfree = null; if (P.length >= 2) { const G = geo(), g = rid('g'); if (P.length > 3 && Math.hypot(P[0][0] - P[P.length - 1][0], P[0][1] - P[P.length - 1][1]) < G.s * 0.7) P[P.length - 1] = P[0].slice();
+      V.sc.muri = V.sc.muri || []; for (let k = 0; k < P.length - 1; k++) if (P[k][0] !== P[k + 1][0] || P[k][1] !== P[k + 1][1]) V.sc.muri.push([P[k][0], P[k][1], P[k + 1][0], P[k + 1][1], 0, 0, g]); V.fogKey = ''; saveSc(); } drawMuri(); drawTok(); aggiornaLuce(); }
     if (act === 'fog' && V.fogA) { V.sc.fog.r = fogStr(V.fogA); V.fogA = null; saveSc(); }
     clearTimeout(V.lpT); V.lpXY = null;
     if (act === 'lrad' && V.lr) { const t = V.sc.tok[V.lr]; V.lr = null; if (t) { saveSc(); drawSide(true); toast('Luce: ' + String(t.lb).replace('.', ',') + ' m intensa e ' + String(t.ld).replace('.', ',') + ' m fioca.'); } }
@@ -1797,7 +1817,10 @@ function drawMuri(){
   const G = geo(), w = Math.max(2, G.s / 14), show = V.tool === 'muri' || (V.sc.luce && V.sc.luce.on && V.tab === 'scena');
   sv.innerHTML = (V.sc.muri || []).map((m, i) => m[4]
     ? `<line x1="${m[0]}" y1="${m[1]}" x2="${m[2]}" y2="${m[3]}" stroke="${m[5] ? '#7fbf6a' : '#5f9fe0'}" stroke-width="${w * 1.4}" ${m[5] ? `stroke-dasharray="${w * 2} ${w * 1.5}"` : ''} opacity="${show ? 1 : 0.7}"/><circle class="vtdoor" data-door="${i}" cx="${(m[0] + m[2]) / 2}" cy="${(m[1] + m[3]) / 2}" r="${Math.max(10, G.s / 5)}" fill="${m[5] ? '#7fbf6a' : '#5f9fe0'}" stroke="#fff" stroke-width="2"><title>${m[5] ? 'Porta aperta: tocca per chiuderla' : 'Porta chiusa: tocca per aprirla'}</title></circle>`
-    : `<line x1="${m[0]}" y1="${m[1]}" x2="${m[2]}" y2="${m[3]}" stroke="#1a0d05" stroke-width="${w * 2}" stroke-linecap="round" opacity=".6"/><line x1="${m[0]}" y1="${m[1]}" x2="${m[2]}" y2="${m[3]}" stroke="#ff9a52" stroke-width="${w * 1.2}" stroke-linecap="round"/>`).join('') + (V.tool === 'muri' ? (V.sc.muri || []).map((m, i) => { const f = m[4] ? 0.22 : 0.5, x = m[0] + (m[2] - m[0]) * f, y = m[1] + (m[3] - m[1]) * f, r = 10 / (V.cam.z || 1); return `<g class="vtwdel" data-v="wdel" data-i="${i}" role="button" aria-label="Elimina ${m[4] ? 'la porta' : 'il muro'}"><circle cx="${x}" cy="${y}" r="${r}" fill="#b8322a" stroke="#fff" stroke-width="${r / 6}"/><text x="${x}" y="${y + r * 0.42}" text-anchor="middle" font-size="${r * 1.25}" font-weight="800" fill="#fff">✕</text></g>`; }).join('') : '') + (V.wdraw ? `<line x1="${V.wdraw[0]}" y1="${V.wdraw[1]}" x2="${V.wdraw[2]}" y2="${V.wdraw[3]}" stroke="#fff" stroke-width="${w}" stroke-dasharray="${w * 2}"/>` : '');
+    : `<line x1="${m[0]}" y1="${m[1]}" x2="${m[2]}" y2="${m[3]}" stroke="#1a0d05" stroke-width="${w * 2}" stroke-linecap="round" opacity=".6"/><line x1="${m[0]}" y1="${m[1]}" x2="${m[2]}" y2="${m[3]}" stroke="#ff9a52" stroke-width="${w * 1.2}" stroke-linecap="round"/>`).join('') + (V.tool === 'muri' && V.wmode !== 'modifica' ? (V.sc.muri || []).map((m, i, A) => { if (m[6] && A.findIndex(q => q[6] === m[6]) !== i) return ''; const f = m[4] ? 0.22 : 0.5, x = m[0] + (m[2] - m[0]) * f, y = m[1] + (m[3] - m[1]) * f, r = 10 / (V.cam.z || 1); return `<g class="vtwdel" data-v="wdel" data-i="${i}" role="button" aria-label="Elimina ${m[4] ? 'la porta' : 'il muro'}"><circle cx="${x}" cy="${y}" r="${r}" fill="#b8322a" stroke="#fff" stroke-width="${r / 6}"/><text x="${x}" y="${y + r * 0.42}" text-anchor="middle" font-size="${r * 1.25}" font-weight="800" fill="#fff">✕</text></g>`; }).join('') : '') + (V.wdraw ? `<line x1="${V.wdraw[0]}" y1="${V.wdraw[1]}" x2="${V.wdraw[2]}" y2="${V.wdraw[3]}" stroke="#fff" stroke-width="${w}" stroke-dasharray="${w * 2}"/>` : '')
+    + (V.wcirc && V.wcirc.r ? `<circle cx="${V.wcirc.x}" cy="${V.wcirc.y}" r="${V.wcirc.r}" fill="none" stroke="#fff" stroke-width="${w}" stroke-dasharray="${w * 2}"/>` : '')
+    + (V.wfree && V.wfree.length > 1 ? `<polyline points="${V.wfree.map(p => p.join(',')).join(' ')}" fill="none" stroke="#fff" stroke-width="${w}" stroke-dasharray="${w * 2}"/>` : '')
+    + (V.tool === 'muri' && V.wmode === 'modifica' ? [...new Set((V.sc.muri || []).flatMap(m => [m[0] + ',' + m[1], m[2] + ',' + m[3]]))].map(k => { const [x, y] = k.split(',').map(Number), on = V.wedit && V.wedit.x === x && V.wedit.y === y; return `<circle cx="${x}" cy="${y}" r="${(on ? 9 : 6) / (V.cam.z || 1)}" fill="${on ? '#ffd27a' : '#fff'}" stroke="#b8322a" stroke-width="${2 / (V.cam.z || 1)}"/>`; }).join('') : '');
 }
 function snapMuro(wx, wy){
   const G = geo(), tol = 14 / V.cam.z;
@@ -1805,6 +1828,8 @@ function snapMuro(wx, wy){
   if (V.sc.luce && V.sc.luce.snapMuri !== false) { const gx = G.ox + Math.round((wx - G.ox) / G.s) * G.s, gy = G.oy + Math.round((wy - G.oy) / G.s) * G.s; if (Math.hypot(gx - wx, gy - wy) < G.s * 0.3) return [gx, gy]; }
   return [Math.round(wx), Math.round(wy)];
 }
+// i muri di una stessa forma (cerchio, mano libera) si cancellano insieme
+function muroVia(i){ const m = V.sc.muri[i]; if (!m) return null; if (m[6]) V.sc.muri = V.sc.muri.filter(x => x[6] !== m[6]); else V.sc.muri.splice(i, 1); return m; }
 function muroVicino(wx, wy){
   let best = -1, bd = 14 / V.cam.z + 4;
   (V.sc.muri || []).forEach((m, i) => { const dx = m[2] - m[0], dy = m[3] - m[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((wx - m[0]) * dx + (wy - m[1]) * dy) / L2)), d = Math.hypot(wx - (m[0] + t * dx), wy - (m[1] + t * dy)); if (d < bd) { bd = d; best = i; } });
@@ -2261,7 +2286,7 @@ function paneScena(){
   if (!V.main) return '';
   const sc = V.sc, G = geo(), g = (sc && sc.grid) || {};
   let h = `<h3 style="margin-top:4px">Scene</h3><ul class="vlist">${(V.main.scenes || []).map(x => `<li><span class="nm">${x.id === V.main.scene ? '▶ ' : ''}${esc(x.nome)}${x.id === V.main.scene ? ' <span class="muted" style="font-size:13px">(la vedono i giocatori)</span>' : ''}</span>${x.id !== V.sid ? `<button class="vbtn sm" data-v="apri" data-id="${esc(x.id)}">Apri</button>` : '<span class="muted" style="font-size:13px">aperta</span>'}<button class="vbtn sm" data-v="delsc" data-id="${esc(x.id)}" style="color:var(--bad)" aria-label="Elimina la scena ${esc(x.nome)}">${V.delSc === x.id ? 'Conferma eliminazione' : '🗑'}</button></li>`).join('')}</ul>
-    <div class="vrow"><button class="vbtn sm" data-v="newsc">＋ Nuova scena</button>${V.sid !== V.main.scene ? '<button class="vbtn sm pri" data-v="mostra">Mostra ai giocatori</button>' : ''}</div>`;
+    <div class="vrow"><button class="vbtn sm" data-v="newsc">＋ Nuova scena</button>${V.sid !== V.main.scene || V.main.velo ? '<button class="vbtn sm pri" data-v="mostra">👁 Mostra ai giocatori</button>' : '<button class="vbtn sm" data-v="velo">⏹ Termina la visione ai giocatori</button>'}</div>`;
   if (!sc) return h;
   h += `<label for="vscn">Nome della scena</label><div class="vrow"><input id="vscn" value="${esc(scIdx() ? scIdx().nome : '')}"><button class="vbtn sm" data-v="rensc">Rinomina</button></div>
     <label for="vscap">Titolo del capitolo (compare quando mostri la scena)</label><div class="vrow"><input id="vscap" maxlength="60" placeholder="Es. Capitolo II" value="${esc(scIdx() && scIdx().cap || '')}"><button class="vbtn sm" data-v="capsave">Salva</button></div>
@@ -2290,8 +2315,8 @@ function paneScena(){
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-lu="crep" ${sc.luce.crep !== false ? 'checked' : ''} style="width:auto;min-height:0"> 🔥 Crepitio delle torce (si sente nel canale Effetti)</label>
       <p class="muted" style="font-size:13px">Al buio ogni eroe vede con la scurovisione della sua razza (in bianco e nero) e con le luci vicine; la visione crepuscolare raddoppia il raggio delle luci. Imposti scurovisione e luci di ogni token nella scheda Token. Tu vedi tutto con il buio velato.</p>
       <h3>Muri e porte</h3>
-      <p class="muted" style="font-size:13px">Scegli 🧱 Muri in alto, poi trascina sulla mappa per tracciare un muro (si aggancia agli angoli dei quadretti e ai muri esistenti). Le porte si aprono e chiudono toccando il pallino al centro.</p>
-      <div class="vrow">${[['muro', 'Muro'], ['porta', 'Porta'], ['cancella', 'Cancella'], ['apri', 'Apri/chiudi']].map(([k, n]) => `<button class="vbtn sm ${V.wmode === k ? 'on' : ''}" data-v="wmode" data-m="${k}">${n}</button>`).join('')}</div>
+      <p class="muted" style="font-size:13px">Scegli 🧱 Muri in alto, poi trascina sulla mappa per tracciare un muro (si aggancia agli angoli dei quadretti e ai muri esistenti). Le porte si aprono e chiudono toccando il pallino al centro.<br>⭕ <b>Cerchio</b>: tocca il centro (es. il tronco di un albero) e trascina fino al bordo della chioma. ✍️ <b>A mano libera</b>: ripassa col dito il contorno; se finisci vicino all'inizio la forma si chiude. ✋ <b>Modifica punti</b>: trascina i pallini bianchi per correggere qualsiasi muro. Le forme rotonde e a mano libera si cancellano tutte insieme.</p>
+      <div class="vrow">${[['muro', '📏 Muro dritto'], ['cerchio', '⭕ Cerchio'], ['libero', '✍️ A mano libera'], ['modifica', '✋ Modifica punti'], ['porta', '🚪 Porta'], ['cancella', 'Cancella'], ['apri', 'Apri/chiudi']].map(([k, n]) => `<button class="vbtn sm ${V.wmode === k ? 'on' : ''}" data-v="wmode" data-m="${k}">${n}</button>`).join('')}</div>
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-lu="snapMuri" ${sc.luce.snapMuri !== false ? 'checked' : ''} style="width:auto;min-height:0"> Aggancia i muri agli angoli dei quadretti</label>
       ${(sc.muri || []).length ? `<button class="vbtn sm" data-v="delmuri" style="color:var(--bad)">${V.delMuri ? 'Conferma: cancella tutti i muri' : `Cancella tutti i muri (${sc.muri.length})`}</button>` : ''}` : ''}
     <h3>Meteo</h3>
@@ -2612,7 +2637,7 @@ document.addEventListener('click', async e => {
     await saveMain(); drawEff(); return; }
   if (v === 'invnuovo' && V.master) { await chiaveInvito(true); const i = $('#vinvl'); if (i) i.value = linkInvito(); toast('Nuovo link creato: quello vecchio non funziona più.'); return; }
   if (v === 'ebar') { V.ebar = !V.ebar; const bar = $('#vtebar'); if (bar) bar.hidden = !V.ebar; b.classList.toggle('on', V.ebar); b.setAttribute('aria-expanded', V.ebar); if (V.ebar) toast('Trascina un elemento sulla mappa: entra nascosto ai giocatori.'); return; }
-  if (v === 'wdel' && V.master && V.sc) { const i = Number(b.dataset.i), m = (V.sc.muri || [])[i]; if (!m) return; V.wUndo = m; V.sc.muri.splice(i, 1); V.fogKey = ''; saveSc(); drawMuri(); drawTok(); toast(m[4] ? 'Porta eliminata.' : 'Muro eliminato.'); return; }
+  if (v === 'wdel' && V.master && V.sc) { const i = Number(b.dataset.i), m = (V.sc.muri || [])[i]; if (!m) return; V.wUndo = m; muroVia(i); V.fogKey = ''; saveSc(); drawMuri(); drawTok(); toast(m[4] ? 'Porta eliminata.' : 'Muro eliminato.'); return; }
   if (v === 'affida' && V.master && V.sc) { const sel = ($('#vaff') || {}).value ?? '__own'; V.affSel = sel; let n = 0;
     for (const t of Object.values(V.sc.tok)) if (t.pg) { const ow = sel === '__own' ? ownerDi(t.pg) : sel; if (ow) t.owner = ow; else delete t.owner; n++; }
     saveSc(); drawTok(); drawSide(true); const nm = (persone().find(([u]) => u === sel) || [])[1];
@@ -2693,7 +2718,8 @@ document.addEventListener('click', async e => {
   if (v === 'hp' && t) { const n = hpIn; if (!n) { toast('Scrivi prima quanti punti.'); return; } const hp = tokHp(t); if (!hp) return; return setHp(V.sel, Math.min(hp.max || Infinity, hp.cur + Number(b.dataset.k) * Math.abs(n))); }
   if (!V.master) return;
   // --- solo Master
-  if (v === 'mostra') { V.main.scene = V.sid; V.view = V.sid; drawTit(); drawSide(); await saveMain(); if (sc && sc.musica && audTraccia(sc.musica)) audPlay(sc.musica); toast('I giocatori ora vedono questa scena.'); return; }
+  if (v === 'velo' && V.master && V.main) { V.main.velo = 1; drawTit(); drawSide(); await saveMain(); toast('⏹ I giocatori ora vedono un sipario: la mappa è nascosta finché non la mostri di nuovo.'); return; }
+  if (v === 'mostra') { V.main.velo = 0; V.main.scene = V.sid; V.view = V.sid; drawTit(); drawSide(); await saveMain(); if (sc && sc.musica && audTraccia(sc.musica)) audPlay(sc.musica); toast('I giocatori ora vedono questa scena.'); return; }
   if (v === 'apri') { V.view = b.dataset.id; scegliScena(); drawTit(); drawSide(); return; }
   if (v === 'newsc') { const id = rid('s'), nome = 'Scena ' + ((V.main.scenes || []).length + 1); try { await V.db.doc('vttsc/' + V.K + '_' + id).set(nuovaScena(nome)); } catch (er) { toast(errMsg(er)); return; } V.main.scenes = [...(V.main.scenes || []), {id, nome}]; V.view = id; await saveMain(); scegliScena(); V.tab = 'scena'; drawSide(); return; }
   if (v === 'rensc') { const n = ($('#vscn').value || '').trim(); const x = scIdx(); if (!n || !x) return; x.nome = n; sc.nome = n; await saveMain(); saveSc(); drawTit(); toast('Scena rinominata.'); return; }
