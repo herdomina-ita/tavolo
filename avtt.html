@@ -103,6 +103,7 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 .vtelgrp{display:flex;gap:6px;padding:0;border:0;background:none;box-shadow:none;min-height:0}
 .vtelgrp>button{white-space:nowrap;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--gold);background:rgba(15,13,11,.94);color:var(--ink);font-weight:700;font-size:calc(14px * var(--iz,1));box-shadow:0 4px 12px rgba(0,0,0,.5);cursor:pointer}
 .vtelgrp>button[data-v=hatk],.vtelgrp>button[data-v=tatkm]{border-color:#e2604a;background:rgba(80,18,10,.95)}
+.vtelgrp>button.vdm{background:linear-gradient(#ffcf6a,#e0662a);color:#2a0f02;border-color:#ffcf6a}
 .vtelgrp>button.on{background:#e2b860;color:#1a0f06}
 .vtelbtn{position:absolute;transform:translate(-50%,-100%);z-index:5;white-space:nowrap;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--gold);background:rgba(15,13,11,.94);color:var(--ink);font-weight:700;font-size:calc(14px * var(--iz,1));box-shadow:0 4px 12px rgba(0,0,0,.5)}
 #vtcbar{display:flex;gap:6px;overflow-x:auto;touch-action:pan-x;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding:8px 10px 6px;background:var(--pan);border-bottom:1px solid var(--line);scrollbar-width:thin}#vtcbar[hidden]{display:none}
@@ -992,6 +993,12 @@ function drawHud(){
   }
   if (h !== V.hudH) { const lv = ($('#vhslv') || {}).value; V.hudH = h; el.innerHTML = h; const q = $('#vhslv'); if (q && (lv || V.hspLv)) q.value = lv || V.hspLv; } el.hidden = false;
 }
+async function dannoManuale(){
+  const q = V.dannoM; V.dannoM = null; drawTok(); if (!q || !V.sc) return; const t = V.sc.tok[q.id], tg = V.sc.tok[q.tid]; if (!t || !tg) return;
+  const y = await lancia(q.ex, false, `${tokNome(t)} · danni a ${tokNome(tg)}${q.crit ? ' · critico!' : ''} (${q.n})`, 2); if (!y) return;
+  if (q.hit === null) { toast('La CA del bersaglio non è nota: applica i danni a mano.'); return; }
+  await applicaDanno(q.tid, Math.max(0, y.tot));
+}
 async function risolviAttacco(m, tid){
   const t = V.sc && V.sc.tok[m.id], tg = V.sc && V.sc.tok[tid]; if (!t || !tg) return; const T = tiriDi(t), a = T && (T.att || [])[m.i]; if (!a) return;
   const nm = tokNome(t), tn = tg.hid && !V.master ? 'qualcuno' : tokNome(tg), ca = caDi(tg), bon = numB(a[1]), e35 = V.ed === '35', nat20 = x => ((x.d || []).find(q => q[0] === 20 && q[2]) || [])[1];
@@ -1006,6 +1013,8 @@ async function risolviAttacco(m, tid){
   const de = dmgExpr(a[2] || a[3]); if (!de) { if (hit) fxManda({tok: tid, txt: 'Colpito!', cls: 'c'}); return; }
   const ex = crit ? (e35 ? Array(mult).fill(de).join('+') : de.replace(/(\d*)d(\d+)/g, (q, n, f) => (Number(n || 1) * 2) + 'd' + f)) : de;
   if (crit) fxManda({tok: tid, txt: 'CRITICO!', cls: 'd k', da: m.id});
+  // attacco dal pulsante sopra al mostro: i danni li tira il Master quando vuole
+  if (m.man) { if (hit) fxManda({tok: tid, txt: 'Colpito!', cls: 'c'}); V.dannoM = {id: m.id, tid, ex, n: a[0], crit, hit, t: Date.now()}; drawTok(); return; }
   const y = await lancia(ex, false, `${V.master ? nm + ' · ' : ''}danni a ${tn}${crit ? ' · critico!' : ''}`, 2); if (!y) return;
   if (hit === null) { toast('La CA del bersaglio non è nota: applica i danni a mano.'); return; }
   await applicaDanno(tid, Math.max(0, y.tot));
@@ -1450,7 +1459,8 @@ function drawTok(){
     if (hp && hp.max && hp.pg && hp.cur <= 0) { const lb = dsTesto(id, hp); if (lb) out.push(`<div class="vtdsb" style="left:${G.ox + (p.x + n / 2) * G.s}px;top:${G.oy + (p.y + n) * G.s + 16}px">${lb}</div>`); }
     if (V.master && V.cpop && V.cpop.id === id) { const c = condInfo(V.cpop.c); out.push(`<button class="vtelbtn vcpop" data-v="crem" style="left:${G.ox + (p.x + n / 2) * G.s}px;top:${G.oy + p.y * G.s - 6}px;border-color:${c[2]}">${c[1]} ✕ Rimuovi condizione «${esc(c[0])}»</button>`); }
     else if (V.master && (t.el || !t.pg) && t.el !== 'luce' && t.el !== 'lucea' && V.sel === id && !V.trs && !(V.drag && V.drag.id === id)) { const A = !t.el ? ((tiriDi(t) || {}).att || []) : [], mi = V.mira && V.mira.id === id;
-      const atk = !A.length ? '' : mi ? `<button data-v="miraann" class="on">🎯 Scegli il bersaglio · Annulla</button>` : V.attPick === id ? A.map((a, i) => `<button data-v="hatk" data-id="${esc(id)}" data-i="${i}">⚔ ${esc(a[0])} <small>${esc(String(a[1]).replace(/-/g, '−'))}</small></button>`).join('') + '<button data-v="tatkx" aria-label="Chiudi">✕</button>' : `<button data-v="${A.length === 1 ? 'hatk' : 'tatkm'}" data-id="${esc(id)}" data-i="0">⚔ Attacca</button>`;
+      const dm = V.dannoM && V.dannoM.id === id && V.sc.tok[V.dannoM.tid] ? V.dannoM : null;
+      const atk = dm ? `<button data-v="tdanm" class="vdm">🎲 Danni ${esc(dm.ex)} a ${esc(tokNome(V.sc.tok[dm.tid]))}${dm.crit ? ' · critico!' : ''}</button><button data-v="tdanmx" aria-label="Nessun danno">✕</button>` : !A.length ? '' : mi ? `<button data-v="miraann" class="on">🎯 Scegli il bersaglio · Annulla</button>` : V.attPick === id ? A.map((a, i) => `<button data-v="hatk" data-man="1" data-id="${esc(id)}" data-i="${i}">⚔ ${esc(a[0])} <small>${esc(String(a[1]).replace(/-/g, '−'))}</small></button>`).join('') + '<button data-v="tatkx" aria-label="Chiudi">✕</button>' : `<button data-v="tatkm" data-id="${esc(id)}">⚔ Attacca</button>`;
       out.push(`<div class="vtelbtn vtelgrp" style="left:${G.ox + (p.x + n / 2) * G.s}px;top:${G.oy + p.y * G.s - 6}px">${atk}<button data-v="hid">${t.hid ? '👁 Rendi visibile' : '🙈 Rendi invisibile'}</button></div>`); }
   }
   L.innerHTML = out.join('');
@@ -2619,8 +2629,10 @@ document.addEventListener('click', async e => {
   if (v === 'avvnew' && V.master) { V.avvEdS = 'nuova'; V.avvDelS = null; drawAvvList(); return; }
   if (v === 'avvann') { V.avvEdS = null; drawAvvList(); return; }
   if (v === 'avvdel' && V.master) { const id = b.dataset.id; if (V.avvDelS !== id) { V.avvDelS = id; drawAvvList(); return; } V.avvDelS = null; V.avvL = V.avvL.filter(x => x.id !== id); drawAvvList(); await salvaAvvList(); toast('Avventura eliminata'); return; }
+  if (v === 'tdanm') { await dannoManuale(); return; }
+  if (v === 'tdanmx') { V.dannoM = null; drawTok(); return; }
   if (v === 'tatkm' || v === 'tatkx') { V.attPick = v === 'tatkm' ? b.dataset.id : null; drawTok(); return; }
-  if (v === 'hatk') { V.attPick = null; const id = b.dataset.id, i = Number(b.dataset.i); if (V.mira && V.mira.id === id && V.mira.i === i) { V.mira = null; $('#vtstage').classList.remove('mira'); } else { V.mira = {id, i}; $('#vtstage').classList.add('mira'); toast('🎯 Tocca il bersaglio sulla mappa (Esc per annullare).'); } V.hudH = ''; drawHud(); drawTok(); return; }
+  if (v === 'hatk') { V.attPick = null; const id = b.dataset.id, i = Number(b.dataset.i); if (V.mira && V.mira.id === id && V.mira.i === i) { V.mira = null; $('#vtstage').classList.remove('mira'); } else { V.mira = {id, i, ...(b.dataset.man ? {man: 1} : {})}; $('#vtstage').classList.add('mira'); toast('🎯 Tocca il bersaglio sulla mappa (Esc per annullare).'); } V.hudH = ''; drawHud(); drawTok(); return; }
   if (v === 'hspt') { V.hudSp = !V.hudSp; V.hudH = ''; drawHud(); return; }
   if (v === 'hsp') { const k = Number(b.dataset.k); V.hspSel = V.hspSel && V.hspSel.k === k && V.hspSel.id === b.dataset.id ? null : {id: b.dataset.id, k}; V.hspLv = ''; if (V.mira && V.mira.sp) { V.mira = null; V.msel = []; $('#vtstage').classList.remove('mira'); drawTok(); } V.hudH = ''; drawHud(); return; }
   if (v === 'hspmira') { const t0 = V.sc.tok[b.dataset.id], x = magLista(magDi(t0))[V.hspSel ? V.hspSel.k : -1]; if (!x) return; V.hspLv = ($('#vhslv') || {}).value || ''; V.mira = {id: b.dataset.id, sp: 1, multi: !!(x.s.ts && !x.s.at), sel: []}; $('#vtstage').classList.add('mira'); toast(V.mira.multi ? '🎯 Tocca i bersagli, poi premi «Lancia».' : '🎯 Tocca il bersaglio.'); V.hudH = ''; drawHud(); return; }
