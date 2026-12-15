@@ -141,7 +141,7 @@ body.wide main{grid-template-columns:minmax(0,1fr)}body.wide #side{display:none}
 .pgcar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.pgc{background:var(--chip);border-radius:10px;padding:8px;text-align:center}
 .pgc>span{display:block;font-size:13px;color:var(--soft)}.pgc>b{display:block;font-size:26px;line-height:1.1}.pgc>em{display:inline-block;font-style:normal;font-weight:700;border:1px solid var(--line);border-radius:12px;padding:0 8px;margin:2px 0 4px;background:var(--card)}
 .pgc label{font-size:12px;margin:6px 0 2px;text-align:left}.pgc input,.pgc select{width:100%;text-align:center}
-.pgstat{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.pgstat div{background:var(--chip);border-radius:8px;padding:8px 10px}.pgstat span{display:block;font-size:13px;color:var(--soft)}.pgstat b{font-size:22px}.pgstat em{display:block;font-style:normal;font-size:13px;color:var(--soft)}
+.mnvl{list-style:none;padding:0;margin:0;display:grid;gap:4px}.mnvl li{padding:6px 8px;border-radius:8px;background:var(--chip)}.mnvl li.on{outline:2px solid var(--accent,#b8862b)}.mnvl label{display:flex;gap:6px;align-items:center;margin:0}.mnvl span{display:block;font-size:13px;color:var(--soft);margin-left:24px}.pgstat{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.pgstat div{background:var(--chip);border-radius:8px;padding:8px 10px}.pgstat span{display:block;font-size:13px;color:var(--soft)}.pgstat b{font-size:22px}.pgstat em{display:block;font-style:normal;font-size:13px;color:var(--soft)}
 .pg2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}.pg2>.card{margin:0 0 16px}
 table.pgt{width:100%;border-collapse:collapse}table.pgt td,table.pgt th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}table.pgt th{font-size:13px;color:var(--soft);font-weight:600}
 table.pgsk td:first-child,table.pgsk td:nth-child(2){width:56px;text-align:center}tr.pgcl td:nth-child(3){font-weight:600}
@@ -1177,6 +1177,7 @@ function pgSheetView(){
     <table class="pgt"><thead><tr><th>Arma</th><th>Colpire</th><th>Danni</th><th></th><th></th></tr></thead><tbody>${ats || '<tr><td colspan="5" class="muted">Nessuna arma</td></tr>'}</tbody></table>
     ${ed ? `<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">${pgSel(id, '_addw', '', PGD.armi.map(w => w[0]), 'Aggiungi un\'arma…', '')}${pgCWf && pgCWf.id === id ? '' : `<button type="button" data-cwact="new" data-pid="${esc(id)}">⚒️ Crea arma</button>`}</div>${pgCWForm(id)}` : ''}
     ${!PG5 ? `<p class="muted" style="font-size:14px">Le proprietà di padronanza si usano solo con le armi scelte con il privilegio Padronanza d'armi.</p>` : ''}</div>`;
+  if (typeof pgManovre === 'function') out += pgManovre(d, R, id, ed);
   // incantesimi
   if (R.magie.length) {
     const sl = d.slotUsati || [];
@@ -1470,6 +1471,60 @@ document.addEventListener('click', e => {
 });
 const pgCWin = e => { const t = e.target; if (!t.dataset || !t.dataset.cwf || !pgCWf) return; pgCWf.v[t.dataset.cwf] = t.type === 'checkbox' ? t.checked : t.value; if (t.dataset.cwf === 'tipoA' && e.type === 'change') render(); };
 document.addEventListener('input', pgCWin); document.addEventListener('change', pgCWin);
+// ---------- Manovre del Maestro di Battaglia (guerriero, 5e / 5.5)
+// Contenuto non SRD: solo nomi e riassunti brevi scritti per il tavolo. Il testo completo è nel Manuale del Giocatore.
+const MANOVRE = [
+  ['Attacco del comandante', 'Rinunci a uno dei tuoi attacchi: un alleato che ti vede usa la reazione per attaccare e aggiunge il dado ai danni.'],
+  ['Attacco disarmante', 'Aggiungi il dado ai danni; il bersaglio fa un TS su Forza o lascia cadere un oggetto che impugna.'],
+  ['Attacco distraente', 'Aggiungi il dado ai danni; il prossimo attacco di un alleato contro quel bersaglio ha vantaggio.'],
+  ['Attacco in affondo', 'Allunghi la portata di 1,5 m per questo attacco in mischia e aggiungi il dado ai danni.'],
+  ['Attacco manovrato', 'Aggiungi il dado ai danni; un alleato può spostarsi di metà velocità senza provocare attacchi di opportunità dal bersaglio.'],
+  ['Attacco minaccioso', 'Aggiungi il dado ai danni; il bersaglio fa un TS su Saggezza o è spaventato fino alla fine del tuo prossimo turno.'],
+  ['Attacco preciso', 'Aggiungi il dado al tiro per colpire, anche dopo aver visto il risultato del dado.'],
+  ['Attacco spingente', 'Aggiungi il dado ai danni; una creatura Grande o più piccola fa un TS su Forza o viene spinta indietro fino a 4,5 m.'],
+  ['Attacco sbilanciante', 'Aggiungi il dado ai danni; una creatura Grande o più piccola fa un TS su Forza o cade prona.'],
+  ['Attacco provocatorio', 'Aggiungi il dado ai danni; il bersaglio fa un TS su Saggezza o ha svantaggio ad attaccare chiunque non sia tu.'],
+  ['Attacco con finta', 'Azione bonus: hai vantaggio al prossimo attacco contro una creatura vicina e, se colpisci, aggiungi il dado ai danni.'],
+  ['Attacco ampio', 'Se colpisci, un\'altra creatura vicina al bersaglio e alla tua portata subisce danni pari al dado se il tuo tiro la colpirebbe.'],
+  ['Contrattacco', 'Reazione: quando una creatura ti manca in mischia, la attacchi e aggiungi il dado ai danni.'],
+  ['Parata', 'Reazione: quando vieni colpito in mischia, riduci i danni del dado + il modificatore di Destrezza.'],
+  ['Passo evasivo', 'Quando ti muovi, aggiungi il dado alla CA finché non smetti di muoverti.'],
+  ['Adunata', 'Azione bonus: un alleato che ti sente ottiene punti ferita temporanei pari al dado + il tuo modificatore di Carisma.'],
+  ['Valutazione tattica (TCE)', 'Aggiungi il dado a una prova di Storia, Indagare o Intuizione.'],
+  ['Imboscata (TCE)', 'Aggiungi il dado a una prova di Furtività o all\'iniziativa, se non sei incapacitato.'],
+  ['Scambio di posto (TCE)', 'Scambi posto con un alleato vicino; uno dei due aggiunge il dado alla CA fino al tuo prossimo turno.'],
+  ['Presa d\'appoggio (TCE)', 'Reazione: quando una creatura entra nella tua portata, la attacchi e aggiungi il dado ai danni.'],
+  ['Presenza autorevole (TCE)', 'Aggiungi il dado a una prova di Intimidire, Intrattenere o Persuasione.'],
+  ['Colpo e presa (TCE)', 'Dopo aver colpito in mischia, azione bonus per afferrare il bersaglio aggiungendo il dado alla prova di Atletica.'],
+  ['Lancio rapido (TCE)', 'Azione bonus: estrai e lanci un\'arma da lancio, aggiungendo il dado ai danni se colpisci.']
+];
+function mnvInfo(d, R){
+  const x = (R.cls || []).find(c => c.n === 'Guerriero'); if (!x || x.lv < 3) return null;
+  if (pgSubOf(d, 'Guerriero') !== 'Maestro di Battaglia') return null;
+  const lv = x.lv, dado = lv >= 18 ? 'd12' : lv >= 10 ? 'd10' : 'd8', n = lv >= 15 ? 6 : lv >= 7 ? 5 : 4, max = lv >= 15 ? 9 : lv >= 10 ? 7 : lv >= 7 ? 5 : 3;
+  const cd = 8 + (R.pb || 2) + Math.max(R.md.for || 0, R.md.des || 0);
+  return {lv, dado, n, max, cd};
+}
+function pgManovre(d, R, id, ed){
+  const I = mnvInfo(d, R); if (!I) return '';
+  const sel = (d.manovre || []).filter(n => MANOVRE.some(m => m[0] === n)), usati = Math.min(I.n, Number(d.supUsati) || 0), piene = sel.length >= I.max;
+  return `<div class="card mnv"><h3>⚔️ Manovre del Maestro di Battaglia</h3>
+    <div class="pgstat" style="margin-bottom:8px"><div><b>${I.n - usati} / ${I.n}</b><span>Dadi di superiorità (${I.dado})</span></div><div><b>${I.cd}</b><span>CD delle manovre</span></div><div><b>${sel.length} / ${I.max}</b><span>Manovre conosciute</span></div></div>
+    ${ed ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><button type="button" data-mnu="-1" data-pid="${esc(id)}">🎲 Usa un dado</button><button type="button" data-mnu="1" data-pid="${esc(id)}">↩ Recupera un dado</button><button type="button" data-mnu="0" data-pid="${esc(id)}">🛌 Riposo breve o lungo: tutti</button></div>` : ''}
+    <p class="muted" style="font-size:13px;margin:0 0 8px">Si usa un dado per manovra; tornano tutti con un riposo breve o lungo. CD = 8 + competenza + Forza o Destrezza (la più alta). Spunta le manovre che conosci${piene ? ' (hai raggiunto il massimo per il tuo livello)' : ''}.</p>
+    <ul class="mnvl">${MANOVRE.map(([n, t]) => { const on = sel.includes(n); return `<li class="${on ? 'on' : ''}"><label><input type="checkbox" data-mnv="${esc(n)}" data-pid="${esc(id)}" ${on ? 'checked' : ''} ${ed && (on || !piene) ? '' : 'disabled'}> <b>${esc(n)}</b></label><span>${esc(t)}</span></li>`; }).join('')}</ul>
+    <p class="cred" style="font-size:12px">Manovre dal Manuale del Giocatore (non SRD): qui solo nomi e un riassunto; i nomi possono differire leggermente dall'edizione italiana.</p></div>`;
+}
+document.addEventListener('change', e => {
+  const el = e.target; if (!el.dataset || el.dataset.mnv == null) return; const id = el.dataset.pid, d = S.pg && S.pg[id]; if (!d || !pgCanEd(id)) return;
+  const L = new Set(d.manovre || []); el.checked ? L.add(el.dataset.mnv) : L.delete(el.dataset.mnv); d.manovre = [...L]; pgSave(id); render();
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-mnu]'); if (!b) return; const id = b.dataset.pid, d = S.pg && S.pg[id]; if (!d || !pgCanEd(id)) return;
+  const I = mnvInfo(d, pgCalc(d)); if (!I) return; const k = Number(b.dataset.mnu), u = Number(d.supUsati) || 0;
+  d.supUsati = k === 0 ? 0 : Math.max(0, Math.min(I.n, u - k)); if (k === -1 && u >= I.n) { toast('Hai finito i dadi di superiorità: tornano con un riposo.'); return; }
+  pgSave(id); render();
+});
 // ---------- Riepilogo degli incantesimi per il tavolo virtuale (scheda rapida dell'eroe)
 const MAGTS5 = {forza: 'for', destrezza: 'des', costituzione: 'cos', intelligenza: 'int', saggezza: 'sag', carisma: 'car'};
 function magParse5(s, L, mod){
