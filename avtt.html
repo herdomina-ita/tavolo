@@ -2392,7 +2392,7 @@ function paneScena(){
     <div class="vrow" style="margin-top:6px"><input id="vmapurl" placeholder="…oppure incolla il link a un video MP4" inputmode="url" style="flex:2"><button class="vbtn sm" data-v="mapvurl">🎞 Usa il link</button></div>
     ${sc.map && sc.map.img ? `<label for="vmk">Dimensione della mappa</label><div class="vrow"><button class="vbtn sm" data-v="mk" data-d="-1" aria-label="Rimpicciolisci la mappa dell'1%">−</button><div style="position:relative"><input id="vmk" type="number" inputmode="decimal" step="0.5" min="10" max="800" data-mk="1" value="${Math.round((Number(sc.map.k) || 1) * 1000) / 10}" style="padding-right:28px"><span class="muted" style="position:absolute;right:10px;top:9px">%</span></div><button class="vbtn sm" data-v="mk" data-d="1" aria-label="Ingrandisci la mappa dell'1%">+</button><button class="vbtn sm" data-v="mk" data-d="0">100%</button></div>
       <p class="muted" style="font-size:13px;margin:6px 0 0">Oppure trascina la maniglia ⤡ nell'angolo in basso a destra della mappa: si allunga insieme in larghezza e altezza, senza deformarsi. Serve a far combaciare i quadretti disegnati con la griglia.</p>
-      <button class="vbtn sm" data-v="nomap" style="margin-top:6px">Togli l'immagine</button>` : `<div class="vrow"><div><label for="vgc">Colonne</label><input id="vgc" type="number" inputmode="numeric" data-g="cols" value="${sc.cols || 24}"></div><div><label for="vgr">Righe</label><input id="vgr" type="number" inputmode="numeric" data-g="rows" value="${sc.rows || 18}"></div></div>`}
+      <div class="vrow" style="margin-top:6px">${/^[uv]:/.test(sc.map.img) ? '' : `<button class="vbtn sm" data-v="maptaglia">✂ Taglia la mappa</button>`}<button class="vbtn sm" data-v="nomap">Togli l'immagine</button></div>` : `<div class="vrow"><div><label for="vgc">Colonne</label><input id="vgc" type="number" inputmode="numeric" data-g="cols" value="${sc.cols || 24}"></div><div><label for="vgr">Righe</label><input id="vgr" type="number" inputmode="numeric" data-g="rows" value="${sc.rows || 18}"></div></div>`}
     <h3>Griglia</h3>
     <div class="vrow"><div><label for="vgs">Quadretto (px)</label><input id="vgs" type="number" inputmode="decimal" step="0.5" data-g="s" value="${g.s ?? 70}"></div><div><label for="vgx">Spost. X</label><input id="vgx" type="number" inputmode="decimal" step="0.5" data-g="ox" value="${g.ox ?? 0}"></div><div><label for="vgy">Spost. Y</label><input id="vgy" type="number" inputmode="decimal" step="0.5" data-g="oy" value="${g.oy ?? 0}"></div></div>
     <div class="vrow" style="margin-top:6px"><button class="vbtn sm" data-v="gs" data-d="-1">Quadretto −</button><button class="vbtn sm" data-v="gs" data-d="1">Quadretto +</button></div>
@@ -2436,6 +2436,68 @@ function riduci(file, max, peso, quad){
       }
       res({url, w: cw, h: ch}); }; im.src = fr.result; };
     fr.readAsDataURL(file);
+  });
+}
+// dopo un taglio della mappa: sposta muri, disegni, aree (pixel) e token/nebbia (caselle) perché restino sugli stessi punti
+function mapSposta(sc, G0, dx, dy){
+  dx = Math.round(dx); dy = Math.round(dy);
+  for (const m of (sc.muri || [])) { m[0] += dx; m[1] += dy; m[2] += dx; m[3] += dy; }
+  for (const d of (sc.dis || [])) if (Array.isArray(d.p)) for (let i = 0; i < d.p.length; i += 2) { d.p[i] += dx; d.p[i + 1] += dy; }
+  for (const a of (sc.aree || [])) { a.x += dx; a.y += dy; a.x2 += dx; a.y2 += dy; }
+  const g = sc.grid = sc.grid || {}, S = G0.s, nx = G0.ox + dx, ny = G0.oy + dy, mx = Math.floor(nx / S), my = Math.floor(ny / S);
+  g.ox = Math.round((nx - mx * S) * 100) / 100; g.oy = Math.round((ny - my * S) * 100) / 100;
+  const now = Date.now(); for (const t of Object.values(sc.tok || {})) { t.x = (Number(t.x) || 0) + mx; t.y = (Number(t.y) || 0) + my; t.ts = now; }
+  if (sc.fog && sc.fog.r) { const old = sc.fog.r, G1 = geo(); let out = '';
+    for (let r = 0; r < G1.rows; r++) for (let c = 0; c < G1.cols; c++) { const oc = c - mx, or = r - my; out += oc >= 0 && or >= 0 && oc < G0.cols && or < G0.rows && old[or * G0.cols + oc] === '1' ? '1' : '0'; }
+    sc.fog.r = out.replace(/0+$/, ''); }
+}
+// taglio della mappa: un rettangolo con maniglie sopra l'immagine intera; restituisce un File con la parte scelta, l'originale o null
+function tagliaMappa(src, nome){
+  return new Promise(res => {
+    const im = new Image(); im.onerror = () => res(null); im.onload = () => apri(); im.src = src;
+    function apri(){
+      const back = document.activeElement, d = document.createElement('div'); d.className = 'vinv'; d.id = 'vtaglio';
+      const W = im.naturalWidth, H = im.naturalHeight, MW = Math.min(620, innerWidth - 60), MH = Math.min(440, innerHeight - 260), f = Math.min(MW / W, MH / H, 1), DW = Math.round(W * f), DH = Math.round(H * f);
+      d.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="vtagt" style="width:min(${DW + 48}px,100%);max-width:680px"><h2 id="vtagt">✂ Taglia la mappa</h2>
+        <p class="muted" style="margin:0 0 10px;font-size:14px">Trascina i bordi o gli angoli del riquadro per scegliere la parte da tenere; trascina dentro il riquadro per spostarlo. Quello che è fuori viene tolto.</p>
+        <canvas width="${DW * 2}" height="${DH * 2}" style="width:${DW}px;height:${DH}px;max-width:100%;display:block;margin:0 auto;background:#0e0d0b;touch-action:none" aria-label="Anteprima del taglio della mappa"></canvas>
+        <p class="muted" id="vtagd" style="margin:8px 0 0;font-size:13px;text-align:center"></p>
+        <div class="vrow" style="margin-top:10px;flex-wrap:wrap"><button class="vbtn pri" data-c="ok">✔ Taglia e usa</button><button class="vbtn" data-c="tutta">Usa la mappa intera</button><button class="vbtn" data-c="no">Annulla</button></div></div>`;
+      ($('#vroot') || document.body).appendChild(d);
+      const cv = d.querySelector('canvas'), x = cv.getContext('2d'), info = d.querySelector('#vtagd'), MIN = 40;
+      let r = {x: 0, y: 0, w: W, h: H}, drag = null;
+      const draw = () => { x.setTransform(2 * f, 0, 0, 2 * f, 0, 0); x.clearRect(0, 0, W, H); x.drawImage(im, 0, 0);
+        x.fillStyle = 'rgba(0,0,0,.62)'; x.beginPath(); x.rect(0, 0, W, H); x.rect(r.x, r.y, r.w, r.h); x.fill('evenodd');
+        x.strokeStyle = '#d9b25a'; x.lineWidth = 2.5 / f; x.strokeRect(r.x, r.y, r.w, r.h);
+        x.fillStyle = '#d9b25a'; const hs = 7 / f; for (const [px, py] of [[0, 0], [.5, 0], [1, 0], [0, .5], [1, .5], [0, 1], [.5, 1], [1, 1]]) x.fillRect(r.x + r.w * px - hs, r.y + r.h * py - hs, hs * 2, hs * 2);
+        info.textContent = `Parte tenuta: ${Math.round(r.w)} × ${Math.round(r.h)} pixel su ${W} × ${H}`; };
+      const pt = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * W, (e.clientY - b.top) / b.height * H]; };
+      cv.addEventListener('pointerdown', e => { const [px, py] = pt(e), t = 14 / f * (cv.getBoundingClientRect().width < DW ? DW / cv.getBoundingClientRect().width : 1);
+        const L = Math.abs(px - r.x) < t, R = Math.abs(px - r.x - r.w) < t, T = Math.abs(py - r.y) < t, B = Math.abs(py - r.y - r.h) < t;
+        const dentro = px > r.x && px < r.x + r.w && py > r.y && py < r.y + r.h;
+        if (!(L || R || T || B) && !dentro) return; cv.setPointerCapture(e.pointerId); drag = {L, R, T, B, mv: !(L || R || T || B), px, py, r0: {...r}}; });
+      cv.addEventListener('pointermove', e => { const [px, py] = pt(e);
+        if (!drag) { const t = 14 / f, L = Math.abs(px - r.x) < t, R = Math.abs(px - r.x - r.w) < t, T = Math.abs(py - r.y) < t, B = Math.abs(py - r.y - r.h) < t; cv.style.cursor = (L && T) || (R && B) ? 'nwse-resize' : (R && T) || (L && B) ? 'nesw-resize' : L || R ? 'ew-resize' : T || B ? 'ns-resize' : 'move'; return; }
+        const dx = px - drag.px, dy = py - drag.py, o = drag.r0; let {x: X, y: Y, w: Wd, h: Hd} = o;
+        if (drag.mv) { X = Math.max(0, Math.min(W - o.w, o.x + dx)); Y = Math.max(0, Math.min(H - o.h, o.y + dy)); }
+        else {
+          if (drag.L) { X = Math.max(0, Math.min(o.x + o.w - MIN, o.x + dx)); Wd = o.x + o.w - X; }
+          if (drag.R) Wd = Math.max(MIN, Math.min(W - o.x, o.w + dx));
+          if (drag.T) { Y = Math.max(0, Math.min(o.y + o.h - MIN, o.y + dy)); Hd = o.y + o.h - Y; }
+          if (drag.B) Hd = Math.max(MIN, Math.min(H - o.y, o.h + dy)); }
+        r = {x: X, y: Y, w: Wd, h: Hd}; draw(); });
+      const fine = () => { drag = null; }; cv.addEventListener('pointerup', fine); cv.addEventListener('pointercancel', fine);
+      const chiudi = v => { d.remove(); if (back && back.focus) back.focus(); res(v); };
+      d.addEventListener('click', e => { const c = e.target.closest('[data-c]'); if (c) { e.stopPropagation(); const k = c.dataset.c;
+          if (k === 'no') return chiudi(null); if (k === 'tutta') return chiudi('tutta');
+          const sx = Math.round(r.x), sy = Math.round(r.y), sw = Math.round(r.w), sh = Math.round(r.h);
+          if (sx === 0 && sy === 0 && sw === W && sh === H) return chiudi('tutta');
+          const oc = document.createElement('canvas'); oc.width = sw; oc.height = sh; oc.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh);
+          try { oc.toBlob(b => chiudi(b ? Object.assign(b, {taglio: {sx, sy, sw, sh, W, H}}) : null), 'image/jpeg', 0.93); } catch (er) { toast('Questa immagine non si può tagliare (viene da un altro sito).'); chiudi(null); } return; }
+        if (e.target === d) chiudi(null); });
+      d.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); chiudi(null); } });
+      draw(); d.querySelector('[data-c="ok"]').focus();
+    }
   });
 }
 // ritaglio manuale dell'immagine del token: sposta e ingrandisci per centrare la parte che vuoi
@@ -2853,6 +2915,10 @@ document.addEventListener('click', async e => {
   if (v === 'scdelx' && V.main) { const id = b.dataset.id; if (V.delX !== id) { V.delX = id; drawSide(); setTimeout(() => { if (V.delX === id) { V.delX = null; drawSide(); } }, 5000); return; } V.delX = null; V.main.cestino = (V.main.cestino || []).filter(q => q.id !== id); try { await V.db.doc('vttsc/' + V.K + '_' + id).delete(); } catch (_) {} await saveMain(); drawSide(); toast('Scena eliminata per sempre.'); return; }
   if (v === 'mk' && sc && sc.map && sc.map.img) { const d = Number(b.dataset.d); sc.map.k = d === 0 ? 1 : Math.round(Math.max(0.1, Math.min(8, (Number(sc.map.k) || 1) + d / 100)) * 1000) / 1000; saveSc(); drawWorld(); drawSide(true); return; }
   if (v === 'mapvurl' && V.master && sc) { const u = (($('#vmapurl') || {}).value || '').trim(); if (!/^https?:\/\//.test(u)) { toast('Incolla un link che inizia con https://'); return; } toast('Controllo il video…'); await mappaAnimata(u, 'u:' + u); return; }
+  if (v === 'maptaglia' && sc && sc.map && sc.map.img) { await caricaImg(sc.map.img); const src = V.imgs[sc.map.img]; if (!src) { toast('La mappa non è ancora caricata: riprova tra un attimo.'); return; }
+    const tg = await tagliaMappa(src); if (!tg || tg === 'tutta') return; toast('Taglio e salvo la mappa…');
+    const r = await riduci(tg, 2600, 900000, false), id = await salvaImg(r.url), k = Number(sc.map.k) || 1, G0 = geo();
+    sc.map = {...sc.map, img: id, w: r.w, h: r.h, k: Math.round(k * tg.taglio.sw / r.w * 1000) / 1000}; mapSposta(sc, G0, -tg.taglio.sx * k, -tg.taglio.sy * k); V.fogKey = ''; saveSc(); drawWorld(); drawSide(); toast('Mappa tagliata: muri, token e porte sono stati spostati con lei.'); return; }
   if (v === 'nomap') { sc.map = {img: '', w: 0, h: 0}; saveSc(); drawWorld(); drawSide(); return; }
   if (v === 'gs') { sc.grid.s = Math.max(10, Number(sc.grid.s || 70) + Number(b.dataset.d)); saveSc(); drawWorld(); drawSide(); return; }
   if (v === 'wmode') { V.wmode = b.dataset.m; if (V.tool !== 'muri') { V.tool = 'muri'; document.querySelectorAll('[data-tool]').forEach(x => { const on = x.dataset.tool === 'muri'; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); $('#vtstage').classList.add('ruler'); } drawSide(true); drawMuri(); return; }
@@ -2910,7 +2976,7 @@ document.addEventListener('change', async e => {
     try {
       if (el.dataset.up === 'map' && /^video\//.test(f.type || '')) { if (f.size > 30 * 1024 * 1024) { toast('Il video è troppo grande: massimo 30 MB. Riducilo o usa un link a un file MP4.'); return; }
         const fid = await fileSu(f, (i, n) => toast(`Carico la mappa animata… ${Math.round(i / n * 100)}%`)); const url = URL.createObjectURL(f); AU.blobs[fid] = url; await mappaAnimata(url, 'v:' + fid); return; }
-      if (el.dataset.up === 'map') { toast('Riduco e salvo la mappa…'); const r = await riduci(f, 2600, 900000, false); const id = await salvaImg(r.url); sc.map = {img: id, w: r.w, h: r.h}; saveSc(); drawWorld(); centra(); drawSide(); toast('Mappa caricata: ora allinea la griglia.'); }
+      if (el.dataset.up === 'map') { const src = URL.createObjectURL(f), tg = await tagliaMappa(src); URL.revokeObjectURL(src); if (!tg) return; toast('Riduco e salvo la mappa…'); const r = await riduci(tg === 'tutta' ? f : tg, 2600, 900000, false); const id = await salvaImg(r.url); sc.map = {img: id, w: r.w, h: r.h}; saveSc(); drawWorld(); centra(); drawSide(); toast('Mappa caricata: ora allinea la griglia.'); }
       else { const url = await ritaglia(f); if (!url) return; const id = await salvaImg(url);
         if (el.dataset.up === 'vh') { vhKeep(); V.vhImg = id; drawSide(true); toast('Immagine pronta: ricordati di salvare l\'eroe.'); }
         else if (el.dataset.up === 'tok' && t) { if (monIdx(t) >= 0 && await salaImgSalva(t, url)) { for (const q of Object.values(sc.tok)) if (q.base === t.base && !q.pg) delete q.img; saveSc(); drawTok(); drawSide(true); toast('Immagine salvata anche nel Bestiario della Sala d\'Armi: ora vale per tutti i «' + t.base + '».'); } else { t.img = id; saveSc(); drawTok(); } }
