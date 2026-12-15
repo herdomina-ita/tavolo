@@ -1473,6 +1473,7 @@ const pgCWin = e => { const t = e.target; if (!t.dataset || !t.dataset.cwf || !p
 document.addEventListener('input', pgCWin); document.addEventListener('change', pgCWin);
 // ---------- Manovre del Maestro di Battaglia (guerriero, 5e / 5.5)
 // Contenuto non SRD: solo nomi e riassunti brevi scritti per il tavolo. Il testo completo è nel Manuale del Giocatore.
+// terzo campo: 'b' manuale base (2014 e 2024), 't24' Tasha nel 2014 / base nel 2024, 't' solo Tasha
 const MANOVRE = [
   ['Attacco del comandante', 'Rinunci a uno dei tuoi attacchi: un alleato che ti vede usa la reazione per attaccare e aggiunge il dado ai danni.'],
   ['Attacco disarmante', 'Aggiungi il dado ai danni; il bersaglio fa un TS su Forza o lascia cadere un oggetto che impugna.'],
@@ -1490,14 +1491,20 @@ const MANOVRE = [
   ['Parata', 'Reazione: quando vieni colpito in mischia, riduci i danni del dado + il modificatore di Destrezza.'],
   ['Passo evasivo', 'Quando ti muovi, aggiungi il dado alla CA finché non smetti di muoverti.'],
   ['Adunata', 'Azione bonus: un alleato che ti sente ottiene punti ferita temporanei pari al dado + il tuo modificatore di Carisma.'],
-  ['Valutazione tattica (TCE)', 'Aggiungi il dado a una prova di Storia, Indagare o Intuizione.'],
-  ['Imboscata (TCE)', 'Aggiungi il dado a una prova di Furtività o all\'iniziativa, se non sei incapacitato.'],
-  ['Scambio di posto (TCE)', 'Scambi posto con un alleato vicino; uno dei due aggiunge il dado alla CA fino al tuo prossimo turno.'],
-  ['Presa d\'appoggio (TCE)', 'Reazione: quando una creatura entra nella tua portata, la attacchi e aggiungi il dado ai danni.'],
-  ['Presenza autorevole (TCE)', 'Aggiungi il dado a una prova di Intimidire, Intrattenere o Persuasione.'],
-  ['Colpo e presa (TCE)', 'Dopo aver colpito in mischia, azione bonus per afferrare il bersaglio aggiungendo il dado alla prova di Atletica.'],
-  ['Lancio rapido (TCE)', 'Azione bonus: estrai e lanci un\'arma da lancio, aggiungendo il dado ai danni se colpisci.']
+  ['Valutazione tattica', 'Aggiungi il dado a una prova di Storia, Indagare o Intuizione.', 't24'],
+  ['Imboscata', 'Aggiungi il dado a una prova di Furtività o all\'iniziativa, se non sei incapacitato.', 't24'],
+  ['Scambio di posto', 'Scambi posto con un alleato vicino; uno dei due aggiunge il dado alla CA fino al tuo prossimo turno.', 't24'],
+  ['Presa d\'appoggio', 'Reazione: quando una creatura entra nella tua portata, la attacchi e aggiungi il dado ai danni.', 't'],
+  ['Presenza autorevole', 'Aggiungi il dado a una prova di Intimidire, Intrattenere o Persuasione.', 't24'],
+  ['Colpo e presa', 'Dopo aver colpito in mischia, azione bonus per afferrare il bersaglio aggiungendo il dado alla prova di Atletica.', 't'],
+  ['Lancio rapido', 'Azione bonus: estrai e lanci un\'arma da lancio, aggiungendo il dado ai danni se colpisci.', 't']
 ];
+const mnvBase = m => !m[2] || (m[2] === 't24' && ED5 !== '5');
+function mnvLista(chk){
+  const it = (m, on, dis) => `<li class="${on ? 'on' : ''}">${chk ? `<label><input type="checkbox" data-mnv="${esc(m[0])}" data-pid="${esc(chk.id)}" ${on ? 'checked' : ''} ${dis ? 'disabled' : ''}> <b>${esc(m[0])}</b></label>` : `<b>${esc(m[0])}</b>`}<span>${esc(m[1])}</span></li>`;
+  const grp = (t, L) => L.length ? `<h4 style="margin:10px 0 6px">${t} (${L.length})</h4><ul class="mnvl">${L.map(m => { const on = chk && chk.sel.includes(m[0]); return it(m, on, chk && !(chk.ed && (on || !chk.piene))); }).join('')}</ul>` : '';
+  return grp(ED5 === '5' ? 'Manuale del Giocatore 2014' : 'Manuale del Giocatore 2024', MANOVRE.filter(mnvBase)) + grp('Calderone Omnicomprensivo di Tasha', MANOVRE.filter(m => !mnvBase(m)));
+}
 function mnvInfo(d, R){
   const x = (R.cls || []).find(c => c.n === 'Guerriero'); if (!x || x.lv < 3) return null;
   if (pgSubOf(d, 'Guerriero') !== 'Maestro di Battaglia') return null;
@@ -1512,7 +1519,7 @@ function pgManovre(d, R, id, ed){
     <div class="pgstat" style="margin-bottom:8px"><div><b>${I.n - usati} / ${I.n}</b><span>Dadi di superiorità (${I.dado})</span></div><div><b>${I.cd}</b><span>CD delle manovre</span></div><div><b>${sel.length} / ${I.max}</b><span>Manovre conosciute</span></div></div>
     ${ed ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><button type="button" data-mnu="-1" data-pid="${esc(id)}">🎲 Usa un dado</button><button type="button" data-mnu="1" data-pid="${esc(id)}">↩ Recupera un dado</button><button type="button" data-mnu="0" data-pid="${esc(id)}">🛌 Riposo breve o lungo: tutti</button></div>` : ''}
     <p class="muted" style="font-size:13px;margin:0 0 8px">Si usa un dado per manovra; tornano tutti con un riposo breve o lungo. CD = 8 + competenza + Forza o Destrezza (la più alta). Spunta le manovre che conosci${piene ? ' (hai raggiunto il massimo per il tuo livello)' : ''}.</p>
-    <ul class="mnvl">${MANOVRE.map(([n, t]) => { const on = sel.includes(n); return `<li class="${on ? 'on' : ''}"><label><input type="checkbox" data-mnv="${esc(n)}" data-pid="${esc(id)}" ${on ? 'checked' : ''} ${ed && (on || !piene) ? '' : 'disabled'}> <b>${esc(n)}</b></label><span>${esc(t)}</span></li>`; }).join('')}</ul>
+    ${mnvLista({id, sel, ed, piene})}
     <p class="cred" style="font-size:12px">Manovre dal Manuale del Giocatore (non SRD): qui solo nomi e un riassunto; i nomi possono differire leggermente dall'edizione italiana.</p></div>`;
 }
 document.addEventListener('change', e => {
@@ -2021,7 +2028,8 @@ function cqSubView(n, c, x){
   const f = full ? c.sf : (v14 ? SUBX.b[key] : (SUBX.a[key] || SUBX.b[key])) || [];
   const fonte = full ? (ED5 === '5' ? 'SRD 5.1' : 'SRD 5.2.1') : par ? par.replace(', regole 2014', '').split(' / ').map(k => CQFONTI[k.trim()] || k).join(' / ') + (/regole 2014/.test(x) ? ' · regole 2014' : '') : (ED5 === '5' ? 'Manuale del Giocatore 2014' : 'Manuale del Giocatore 2024');
   const body = f.length ? f.map(([l, t, d]) => `<p><b>${l}º · ${esc(t)}.</b> ${full ? '' : esc(d)}</p>${full ? cqTxt(d) : ''}`).join('') + (full ? '' : '<p class="muted" style="font-size:14px">Sintesi scritta per la Sala d\'Armi: le regole complete sono nel manuale.</p>') : '<p class="empty">Nessuna descrizione.</p>';
-  return cqDet('s-' + n + '-' + x, `${esc(key)} <span class="muted" style="font-weight:400;font-size:14px">${esc(fonte)}</span>`, body);
+  const mnv = key === 'Maestro di Battaglia' && typeof mnvLista === 'function' ? `<h4>Manovre</h4><p class="muted" style="font-size:14px">Si sceglie la sottoclasse nella scheda del personaggio: lì si spuntano le manovre conosciute e si contano i dadi di superiorità.</p>${mnvLista(null)}` : '';
+  return cqDet('s-' + n + '-' + x, `${esc(key)} <span class="muted" style="font-weight:400;font-size:14px">${esc(fonte)}</span>`, body + mnv);
 }
 function cqClassi(){
   const q = S.cqq.trim().toLowerCase();
