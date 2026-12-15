@@ -189,6 +189,9 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 #vaudq h4{margin:8px 0 4px}
 .vcest{margin-top:8px;border:1px dashed rgba(226,184,96,.35);border-radius:10px;padding:4px 8px}
 .vcest summary{cursor:pointer;font-weight:700}
+.vtbar.mini .vttools{display:none}
+.vtbar .vtcomp{flex:0 0 auto;margin-left:auto}
+.vtbar.mini .vtcomp{background:rgba(226,184,96,.15);border-color:var(--gold,#e2b860)}
 .vimp{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-start;justify-content:flex-end;padding:60px 12px 12px;background:rgba(0,0,0,.25)}
 .vimpb{width:min(380px,100%);background:rgba(24,19,15,.98);border:1px solid rgba(226,184,96,.55);border-radius:14px;padding:12px;box-shadow:0 12px 34px rgba(0,0,0,.6)}
 .vdsw{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;font-style:normal;font-weight:800;font-size:12px;flex:0 0 auto}
@@ -1220,13 +1223,16 @@ document.addEventListener('submit', async e => {
   if (k === 'nuova') V.avvL.push({id: 'a' + Date.now().toString(36), nome}); else { const x = V.avvL.find(y => y.id === k); if (x) x.nome = nome; }
   V.avvEdS = null; drawAvvList(); await salvaAvvList(); toast(k === 'nuova' ? 'Avventura creata' : 'Nome salvato');
 });
+// barra degli strumenti riducibile (ricordato su questo dispositivo)
+function barraMini(){ try { return localStorage.getItem('vtt-barra') === 'mini'; } catch (_) { return false; } }
 function entra(k){
   V.ed = k.ed; V.avv = k.avv; V.avvNome = k.nome || ''; V.K = k.ed + '_' + k.avv;
   ss.set('vtt-k', JSON.stringify(k));
   $('#vroot').innerHTML = `<div id="vt">
-    <header class="vtbar">
+    <header class="vtbar${barraMini() ? ' mini' : ''}">
       ${eOspite() ? '' : '<button class="vbtn sm" data-v="menu" aria-label="Torna al menu">←<span class="lbl"> Menu</span></button>'}
       <div class="tit" id="vtit"></div>
+      <button class="vbtn sm vtcomp" data-v="barra" aria-expanded="${!barraMini()}" aria-label="${barraMini() ? 'Mostra gli strumenti' : 'Riduci la barra degli strumenti'}" title="${barraMini() ? 'Mostra gli strumenti' : 'Riduci la barra'}">${barraMini() ? '▾ Strumenti' : '▴'}</button>
       <div class="vttools" role="toolbar" aria-label="Strumenti">
         <button class="vbtn sm" data-tool="muovi" aria-pressed="true">✋<span class="lbl"> Muovi</span></button>
         ${V.master ? `<button class="vbtn sm ${V.ebar ? 'on' : ''}" data-v="ebar" aria-expanded="${!!V.ebar}" aria-controls="vtebar">🧰<span class="lbl"> Elementi</span></button>` : ''}
@@ -2821,6 +2827,8 @@ document.addEventListener('click', async e => {
   if (v === 'iwin') { V.iwin = !V.iwin; try { localStorage.setItem('vtt-iwin', V.iwin ? '1' : '0'); } catch (_) {} drawInitWin(); return; }
   if (v === 'audq') { V.audQ = !V.audQ; drawAudQ(); return; }
   if (v === 'audmute') { const on = !audPref().mute; audSetPref('mute', on); if (!on) audSblocca(); drawAudQ(); return; }
+  if (v === 'barra') { const mini = !barraMini(); try { localStorage.setItem('vtt-barra', mini ? 'mini' : ''); } catch (_) {} const h = document.querySelector('.vtbar'); if (h) h.classList.toggle('mini', mini); b.textContent = mini ? '▾ Strumenti' : '▴'; b.setAttribute('aria-expanded', !mini); b.setAttribute('aria-label', mini ? 'Mostra gli strumenti' : 'Riduci la barra degli strumenti'); b.title = mini ? 'Mostra gli strumenti' : 'Riduci la barra';
+    setTimeout(() => { dispatchEvent(new Event('resize')); try { drawWorld(); drawTok(); } catch (_) {} }, 60); return; }
   if (!V.master) return;
   // --- solo Master
   if (v === 'velo' && V.master && V.main) { V.main.velo = 1; drawTit(); drawSide(); await saveMain(); toast('⏹ I giocatori ora vedono un sipario: la mappa è nascosta finché non la mostri di nuovo.'); return; }
