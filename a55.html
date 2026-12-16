@@ -1612,7 +1612,7 @@ document.addEventListener('click', async e => {
   if (a === 'annulla') { S.impAsk = null; render(); return; }
   if (a === 'go') { const id = b.dataset.id, d = S.pg && S.pg[id]; if (!d || !pgCanEd(id)) return;
     let dati; try { dati = impLeggi((document.getElementById('imp-txt') || {}).value); } catch (er) { toast(er.message); return; }
-    const T = pgNew(''), ok = new Set([...Object.keys(T), 'skC', 'skS', 'exp', 'inc', 'mezz', 'scelte', 'prog', 'gradi', 'skMisc', 'tsMisc', 'spellTxt', 'libro', 'spell', 'tal', 'armi', 'dom1', 'dom2', 'note']); let n = 0;
+    const T = pgNew(''), ok = new Set([...Object.keys(T), 'skC', 'skS', 'sub', 'subNote', 'manovre', 'isp', 'equip', 'arm', 'scudo', 'exp', 'inc', 'mezz', 'scelte', 'prog', 'gradi', 'skMisc', 'tsMisc', 'spellTxt', 'libro', 'spell', 'tal', 'armi', 'dom1', 'dom2', 'note']); let n = 0;
     for (const [k, v] of Object.entries(dati)) { if (IMP_NO.includes(k) || !ok.has(k) || v == null) continue;
       if (T[k] && typeof T[k] === 'object' && !Array.isArray(T[k]) && typeof v === 'object' && !Array.isArray(v)) d[k] = {...(d[k] || T[k]), ...v}; else d[k] = v; n++; }
     if (!n) { toast('Nel testo non c\'erano campi della scheda da importare.'); return; }
