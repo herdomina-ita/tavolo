@@ -250,6 +250,17 @@ window.TAVOLO = (() => {
     for (const [c, id, d] of L) { i++; const sz = JSON.stringify(d).length; if (n && (n >= 200 || kb + sz > 6e6)) await invia(); b.set(fdb.collection(P(c)).doc(id), d); n++; kb += sz; if (avanz) avanz(i, L.length); }
     await invia(); return {ok, ko, quando: J.quando || ''};
   };
+  // presenza: ogni minuto ognuno scrive online/<uid>; lo legge solo il proprietario
+  let presT = 0;
+  const PAG = {'35': "Sala d'Armi 3.5", '5': "Sala d'Armi 5", '55': "Sala d'Armi 5.5", vtt: 'Tavolo virtuale', diario: 'Diario 3.5', diario5: 'Diario 5', giornale: 'Giornale 3.5', giornale5: 'Giornale 5'};
+  const presenza = async () => { const u = auth.currentUser; if (!u || document.visibilityState === 'hidden') return;
+    const tipo = isOwn(u) ? 'proprietario' : u.isAnonymous ? 'ospite' : CM ? (SP === u.uid ? 'Master (tavolo proprio)' : 'co-Master') : 'giocatore';
+    const nome = u.isAnonymous ? (u.displayName || ls.get('tavolo-nome') || 'ospite') : (u.email || '').endsWith(DOM) ? u.email.split('@')[0] : (u.displayName || u.email || 'utente');
+    let vtt = ''; try { const k = JSON.parse(ssg('vtt-k') || 'null'); if (k && ssg('tavolo-ed') === 'vtt') vtt = k.nome || k.avv || ''; } catch (_) {}
+    try { await fdb.doc('online/' + u.uid).set({nome, email: u.email || '', tipo, sp: SP || '', pag: PAG[ssg('tavolo-ed')] || 'Menu principale', avv: vtt, t: Date.now()}); } catch (e) { /* regole non ancora aggiornate */ } };
+  window.addEventListener('tavolo-auth', e => { if (!e.detail) return; clearInterval(presT); presenza(); presT = setInterval(presenza, 60000); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') presenza(); });
+  const guardaOnline = f => fdb.collection('online').onSnapshot(q => f(q.docs.map(d => ({uid: d.id, ...d.data()}))), e => f(null, e));
   const listaMaster = async () => (await fdb.collection('comaster').get()).docs.map(d => ({uid: d.id, ...d.data()}));
   const togliMaster = uid => fdb.doc('comaster/' + uid).delete();
   const tipoMaster = (uid, proprio) => fdb.doc('comaster/' + uid).update({proprio: !!proprio});
@@ -258,7 +269,7 @@ window.TAVOLO = (() => {
   const spGiocatori = async () => (await fdb.collection(P('membri')).get()).docs.map(d => ({uid: d.id, ...d.data()}));
   const spTogli = uid => fdb.doc(P('membri/' + uid)).delete();
   const spLink = () => location.origin + location.pathname + '?sp=' + SP;
-  return {ok: true, auth, ospite, invTok, isOspite: () => OSP, accedi, accediNome, creaMaster, listaMaster, togliMaster, tipoMaster, sp: () => SP, mioSp, spChiave, spGiocatori, spTogli, spLink, copiaSicurezza, ripristina, isOwn: () => isOwn(auth.currentUser), slug, password, esci: () => auth.signOut().then(() => { try { sessionStorage.clear(); localStorage.removeItem('tavolo-ospite-k'); } catch (_) {} location.reload(); }), isM, master: MASTER, email: () => (auth.currentUser && auth.currentUser.email) || ''};
+  return {ok: true, auth, ospite, invTok, isOspite: () => OSP, accedi, accediNome, creaMaster, listaMaster, togliMaster, tipoMaster, guardaOnline, sp: () => SP, mioSp, spChiave, spGiocatori, spTogli, spLink, copiaSicurezza, ripristina, isOwn: () => isOwn(auth.currentUser), slug, password, esci: () => auth.signOut().then(() => { try { sessionStorage.clear(); localStorage.removeItem('tavolo-ospite-k'); } catch (_) {} location.reload(); }), isM, master: MASTER, email: () => (auth.currentUser && auth.currentUser.email) || ''};
 })();
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.error(e)));
 </script>
@@ -352,7 +363,7 @@ window.D20 = (() => {
 
 <main class="band">
   <header>
-    <div class="rev" title="Numero della revisione dell'app">Revisione 176</div><div class="top"><h1>Il tavolo del Master</h1><div class="tops"><button class="tbtn" id="tutbtn" type="button">🎓 Tutorial</button><button class="mbtn" id="mbtn" type="button">Master</button></div></div>
+    <div class="rev" title="Numero della revisione dell'app">Revisione 177</div><div class="top"><h1>Il tavolo del Master</h1><div class="tops"><button class="tbtn" id="tutbtn" type="button">🎓 Tutorial</button><button class="mbtn" id="mbtn" type="button">Master</button></div></div>
     <p>Scegli l'edizione che giochi stasera: si apre la sua sala, con gruppo, generatore di incontri e bestiario. Dalla sala torni qui con «← Menu».</p>
   </header>
 
@@ -454,7 +465,7 @@ window.D20 = (() => {
 .lbox .err{color:#f08a4b;min-height:1.4em}.chi{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:12px;font-size:15px}
 </style><div class="lbox">
   <svg viewBox="0 0 120 120" width="88" height="88" aria-hidden="true"><g fill="rgba(240,138,75,.15)" stroke="#f08a4b" stroke-width="3.5" stroke-linejoin="round"><path d="M60 8 L105 34 V86 L60 112 L15 86 V34 Z"/><path d="M60 30 L88 78 H32 Z"/></g><text x="60" y="69" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="20" fill="#f3e3c1">20</text></svg>
-  <div class="rev">Revisione 176</div><h1>Il tavolo del Master</h1><p id="lmsg">Accedi con il tuo account Google per vedere il gruppo e compilare la tua scheda.</p>
+  <div class="rev">Revisione 177</div><h1>Il tavolo del Master</h1><p id="lmsg">Accedi con il tuo account Google per vedere il gruppo e compilare la tua scheda.</p>
   <form id="lgf" hidden style="text-align:left;margin:6px 0 10px"><label for="lgn" style="display:block;margin:6px 0">Il tuo nome</label><input id="lgn" autocomplete="nickname" maxlength="30" required style="width:100%;min-height:46px;border-radius:10px;border:1px solid #3a342c;background:#221f1b;color:#ece4d6;padding:0 12px;font-size:17px;margin-bottom:12px"><button type="submit" class="pri" style="width:100%">Entra nella sessione</button></form>
   <button type="button" class="pri" id="lgo">Accedi con Google</button>
   <p style="margin:14px 0 0"><button type="button" id="lnu" style="background:none;border:0;color:#f08a4b;text-decoration:underline;min-height:40px;font-weight:400;font-size:15px;padding:0 6px">Ho un accesso Master con nome utente</button></p>
@@ -527,6 +538,30 @@ window.D20 = (() => {
     document.getElementById('cmn').focus();
   };
   window.addEventListener('tavolo-auth', e => { const u = e.detail; if (!u || !T.isOwn()) return; const c = document.getElementById('chi'); if (c && !document.getElementById('cmbtn')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'mbtn'; b.id = 'cmbtn'; b.textContent = '👥 Accessi Master'; b.addEventListener('click', gestisci); c.appendChild(b); } });
+  // chi è online: lo vede solo il proprietario
+  const online = () => {
+    let D = document.getElementById('ondlg'); if (D) { D.remove(); return; }
+    D = document.createElement('div'); D.id = 'ondlg'; D.className = 'login'; D.style.background = 'rgba(0,0,0,.65)';
+    D.innerHTML = '<div class="lbox" role="dialog" aria-modal="true" aria-labelledby="ont" style="background:#1f1c18;border:1px solid #3a342c;border-radius:16px;padding:22px;text-align:left;max-width:520px;width:100%;max-height:90vh;overflow:auto"><h1 id="ont" style="font-size:24px;margin:0 0 4px">🟢 Chi è online</h1><p style="margin:0 0 10px;font-size:14px">Si aggiorna da solo. Online = attivo nell’ultimo paio di minuti con l’app aperta. Lo vedi solo tu.</p><div id="onl" aria-live="polite"><p>Carico…</p></div><p style="margin-top:14px"><button type="button" id="onx" style="background:none;border:1px solid #3a342c;color:#ece4d6">Chiudi</button></p></div>';
+    document.documentElement.appendChild(D);
+    let L = null, stop = null;
+    const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+    const fa = ms => { const m = Math.round(ms / 60000); return m < 1 ? 'adesso' : m < 60 ? m + ' min fa' : m < 1440 ? Math.round(m / 60) + ' ore fa' : new Date(Date.now() - ms).toLocaleDateString('it-IT'); };
+    const draw = () => { const O = document.getElementById('onl'); if (!O || !L) return; const now = Date.now(), on = L.filter(x => now - (x.t || 0) < 150000), off = L.filter(x => now - (x.t || 0) >= 150000 && now - (x.t || 0) < 7 * 864e5);
+      const riga = (x, v) => '<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #3a342c"><span aria-hidden="true" style="flex:0 0 10px;height:10px;margin-top:6px;border-radius:50%;background:' + (v ? '#4fd17a' : '#5a5348') + '"></span><span style="flex:1"><b>' + esc(x.nome) + '</b> <small style="color:#e7c372">' + esc(x.tipo) + '</small><br><small style="color:#a99f8f">' + esc(x.pag || '') + (x.avv ? ' · ' + esc(x.avv) : '') + (x.sp ? ' · tavolo di un altro Master' : '') + ' · ' + (v ? 'online' : 'visto ' + fa(now - (x.t || 0))) + '</small></span></div>';
+      const m = on.filter(x => /master|proprietario/i.test(x.tipo)), g = on.filter(x => !/master|proprietario/i.test(x.tipo));
+      O.innerHTML = '<h2 style="font-size:17px;margin:6px 0;color:#f3e3c1">Online adesso: ' + on.length + ' (' + m.length + ' Master, ' + g.length + ' giocatori)</h2>' + (on.length ? on.sort((a, b) => (b.t || 0) - (a.t || 0)).map(x => riga(x, true)).join('') : '<p style="font-size:14px">Nessuno è online in questo momento.</p>')
+        + (off.length ? '<h2 style="font-size:17px;margin:16px 0 6px;color:#f3e3c1">Visti negli ultimi 7 giorni</h2>' + off.sort((a, b) => (b.t || 0) - (a.t || 0)).map(x => riga(x, false)).join('') : ''); };
+    stop = T.guardaOnline((l, e) => { if (!l) { const O = document.getElementById('onl'); if (O) O.innerHTML = '<p style="font-size:14px;color:#f08a4b">Non riesco a leggere chi è online: incolla le nuove regole in Firebase.</p>'; return; } L = l; draw(); });
+    const tick = setInterval(draw, 20000);
+    const chiudi = () => { clearInterval(tick); if (stop) stop(); D.remove(); };
+    document.getElementById('onx').addEventListener('click', chiudi);
+    D.addEventListener('keydown', e => { if (e.key === 'Escape') chiudi(); });
+    D.addEventListener('click', e => { if (e.target === D) chiudi(); });
+    document.getElementById('onx').focus();
+  };
+  const metti = () => { if (!T.isOwn() || document.getElementById('onbtn')) return; const t = document.getElementById('tutbtn'); if (!t) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'tbtn'; b.id = 'onbtn'; b.textContent = '🟢 Online'; b.style.background = '#2c8a4f'; b.style.borderColor = '#3aa862'; b.style.boxShadow = '0 4px 14px rgba(44,138,79,.35)'; b.addEventListener('click', online); t.before(b); };
+  window.addEventListener('tavolo-auth', e => { if (e.detail) metti(); });
   // tavolo proprio: password e link per i giocatori
   const mioTavolo = async () => {
     let D = document.getElementById('spdlg'); if (D) D.remove();
