@@ -417,7 +417,7 @@ document.addEventListener('pointerdown', e => {
   addEventListener('pointermove', mv, {passive: false}); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 });
 const TAVOLO_URL = 'https://herdomina-ita.github.io/tavolo/';
-function linkInvito(){ return TAVOLO_URL + '?vtt=' + encodeURIComponent([V.ed, V.avv, V.avvNome || ''].join('~')) + (V.main && V.main.invito ? '&inv=' + V.main.invito : ''); }
+function linkInvito(){ return TAVOLO_URL + '?vtt=' + encodeURIComponent([V.ed, V.avv, V.avvNome || ''].join('~')) + (V.main && V.main.invito ? '&inv=' + V.main.invito : '') + (window.TAVOLO && TAVOLO.sp && TAVOLO.sp() ? '&sp=' + TAVOLO.sp() : ''); }
 // chiave dell'invito: chi ha il link entra come ospite scrivendo solo il nome; il Master può cambiarla per disattivare il link vecchio
 async function chiaveInvito(nuova){
   if (!V.master || !V.main) return; const old = V.main.invito;
