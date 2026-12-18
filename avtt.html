@@ -179,6 +179,22 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 .vtvelo[hidden]{display:none}
 .vtvelo>div{display:flex;flex-direction:column;gap:10px;align-items:center;padding:24px;max-width:420px}
 .vtvelo span{font-size:54px}
+.vtprep{position:absolute;inset:0;z-index:41;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at 50% 35%,rgba(58,24,14,.94),rgba(10,7,6,.97) 75%);color:#f1e6cf;text-align:center;overflow:auto}
+.vtprep[hidden]{display:none}
+.vtprep .vpb{max-width:520px;width:100%;animation:vprepin .9s ease both}@keyframes vprepin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.vtprep small{display:block;font:700 13px system-ui;letter-spacing:.3em;text-transform:uppercase;color:#d9b25a}
+.vtprep h2{margin:6px 0 0;font:700 clamp(36px,7vw,64px)/1.05 Georgia,serif;color:#f6e8cc;text-shadow:0 0 30px rgba(240,138,75,.45)}
+.vtprep .orn{display:block;width:min(360px,70vw);height:1px;margin:14px auto;background:linear-gradient(90deg,transparent,#d9b25a,transparent)}
+.vtprep p{margin:0 0 12px;font-size:15px;opacity:.9}
+.vtprep .vpr{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.vtprep .vpe{display:flex;gap:10px;align-items:center;justify-content:space-between;background:rgba(255,255,255,.06);border:1px solid rgba(226,184,96,.35);border-radius:12px;padding:10px 12px;margin:8px 0;text-align:left}
+.vtprep .vpe b{font:700 18px Georgia,serif}
+.vtprep .vpv{font:700 26px Georgia,serif;color:#ffd27a}
+.vtprep ol{list-style:none;padding:0;margin:8px auto 0;max-width:340px;text-align:left}
+.vtprep ol li{display:flex;justify-content:space-between;padding:4px 8px;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}
+.vbtn[aria-pressed="true"].vfis{background:#e2b860;color:#1a1410;border-color:#e2b860}
+.vfisd .vfg{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.vfisd .vfg input{width:74px;min-height:44px;font-size:20px;text-align:center}
 .vtvelo b{font:700 22px Georgia,serif;color:#e2b860}
 .vtvelo small{opacity:.75;font-size:14px}
 .vmatt{margin:10px 0 6px;padding:8px;border:1px solid rgba(226,184,96,.35);border-radius:12px}
@@ -249,7 +265,7 @@ h3{font-family:Georgia,serif;font-size:18px;margin:14px 0 6px;color:var(--gold)}
 .vthandle b{position:absolute;right:100%;margin-right:8px;background:rgba(15,13,11,.9);color:var(--ink);font-size:14px;padding:2px 8px;border-radius:8px;white-space:nowrap}
 .vthandle:focus-visible{outline:3px solid #fff}
 .vtdoor{pointer-events:auto;cursor:pointer}.vtwdel{pointer-events:auto;cursor:pointer}#vtareas .vtlr{pointer-events:auto;cursor:ew-resize}.vtwdel:hover circle{fill:#d8443a}
-.d3cv{position:absolute;left:0;top:0;pointer-events:none;z-index:7}
+.d3cv{position:absolute;left:0;top:0;pointer-events:none;z-index:45}
 .vsr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (max-width:760px){
   #vtside{position:absolute;left:0;right:0;bottom:0;width:auto;max-height:62%;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;z-index:6;box-shadow:0 -8px 30px rgba(0,0,0,.6)}
@@ -881,7 +897,7 @@ function drawInitWin(){
     const hd = w.querySelector('.viwh'); hd.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; e.preventDefault(); const r = w.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; hd.setPointerCapture(e.pointerId);
       const mv = ev => metti(ev.clientX - dx, ev.clientY - dy), su = () => { hd.removeEventListener('pointermove', mv); hd.removeEventListener('pointerup', su); hd.removeEventListener('pointercancel', su); const q = w.getBoundingClientRect(); try { localStorage.setItem('vtt-iwpos', JSON.stringify({x: Math.round(q.left), y: Math.round(q.top)})); } catch (_) {} };
       hd.addEventListener('pointermove', mv); hd.addEventListener('pointerup', su); hd.addEventListener('pointercancel', su); }); }
-  const b = w.querySelector('.viwb'), ae = document.activeElement; if (ae && b.contains(ae) && ae.tagName === 'INPUT') return;
+  const b = w.querySelector('.viwb'), ae = document.activeElement; if (ae && b.contains(ae) && ae.tagName === 'INPUT' && ae.type !== 'checkbox') return;
   const h = paneInit(); if (h !== V.iwH) { V.iwH = h; b.innerHTML = h; }
 }
 function centraSu(id){
@@ -899,6 +915,36 @@ function turnoCheck(){
     if (t && !nasc) centraSu(x.tok);
   }
   V.turnKey = key; V.turnRC = rc; drawInitBar();
+}
+// ---------- Preparazione del combattimento: i giocatori vedono la schermata «Iniziativa» finché il Master non avvia lo scontro
+function mieiTok(){ return Object.entries((V.sc && V.sc.tok) || {}).filter(([, t]) => !t.hid && (t.owner === V.uid || t.pg === V.uid)); }
+function drawPrep(){
+  const el = $('#vtprep'); if (!el) return; const I = V.main && V.main.init, on = !V.master && !!(I && I.prep);
+  if (!on) { if (!el.hidden) el.hidden = true; return; }
+  const L = (I.list || []), fis = fisici(), mie = mieiTok(), ae = document.activeElement; if (ae && el.contains(ae) && ae.tagName === 'INPUT') return;
+  const righe = mie.map(([id, t]) => { const it = L.find(x => x.tok === id), v = it && it.v !== '' && it.v != null ? it.v : null, T = tiriDi(t), md = T && T.ini ? (T.ini > 0 ? '+' + T.ini : String(T.ini)) : '';
+    return `<div class="vpe"><span><b>${esc(tokNome(t))}</b><br><small style="letter-spacing:0;text-transform:none;color:#cbbd9f;font:13px system-ui">${v != null ? 'Iniziativa registrata' : 'd20' + md}</small></span>${v != null ? `<span class="vpv">${esc(v)} ✓</span>` : `<button class="vbtn pri" data-v="tini" data-tok="${esc(id)}">${fis ? '✋' : '🎲'} Tira l'iniziativa</button>`}</div>`; }).join('');
+  const ord = L.filter(x => { const t = V.sc && V.sc.tok[x.tok]; return iVis(x, t) && x.v !== '' && x.v != null; }).map(x => { const t = V.sc && V.sc.tok[x.tok]; return `<li><span>${esc(t ? tokNome(t) : x.n)}</span><b>${esc(x.v)}</b></li>`; }).join('');
+  const h = `<div class="vpb"><small>Combattimento</small><h2 id="vtprept">⚔️ Iniziativa</h2><span class="orn"></span>
+    <p>Il Master sta preparando lo scontro. Tirate l'iniziativa: quando tutti sono pronti il Master avvia il combattimento e si torna alla mappa.</p>
+    <div class="vpr" role="group" aria-label="Dadi"><span>I tuoi dadi:</span><button class="vbtn sm vfis" data-v="fisici" data-k="0" aria-pressed="${!fis}">🎲 Virtuali</button><button class="vbtn sm vfis" data-v="fisici" data-k="1" aria-pressed="${fis}">✋ Fisici</button></div>
+    ${righe || '<p class="muted">Non hai un eroe su questa mappa: aspetta che il Master avvii il combattimento.</p>'}
+    ${ord ? `<ol aria-label="Iniziative già tirate">${ord}</ol>` : ''}</div>`;
+  if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+  if (el.hidden) { el.hidden = false; sfx('turno'); }
+}
+function prepCheck(){
+  const I = V.main && V.main.init, p = !!(I && I.prep);
+  if (V.prepOld && !p && I && I.list && I.list.length) { V.turnKey = 'avvio'; V.turnRC = ''; turnoCheck(); }
+  V.prepOld = p; drawPrep();
+}
+async function iniAdotta(){
+  const I = V.master && V.main && V.main.init; if (!I || !I.prep || !V.sc) return; let ch = false;
+  for (const d of Object.values(V.pv || {})) for (const [tok, q] of Object.entries(d.ini || {})) {
+    if (!q || q.sc !== V.sid || (q.t || 0) < (I.prepT || 0)) continue; const t = V.sc.tok[tok]; if (!t) continue;
+    let it = I.list.find(x => x.tok === tok); if (!it) { it = {tok, n: tokNome(t), v: '', ini: t.ini || ''}; I.list.push(it); ch = true; }
+    if ((it.vt || 0) < q.t) { it.v = q.v; it.vt = q.t; ch = true; } }
+  if (ch) { ordinaInit(); await saveMain(); drawSide(); drawInitWin(); }
 }
 // ---------- Apertura delle scene come al cinema
 function veloCheck(){ const el = $('#vtvelo'); if (!el) return; const on = !V.master && !!(V.main && V.main.velo); if (el.hidden === !on) return; el.hidden = !on; if (V.master) drawTit(); }
@@ -1259,6 +1305,7 @@ function entra(k){
     <div id="vtebar" ${V.ebar && V.master ? '' : 'hidden'} role="toolbar" aria-label="Elementi: trascinali sulla mappa">${V.master ? ebarHtml() : ''}</div>
     <div id="vtcbar" ${V.cbar && V.master ? '' : 'hidden'} role="toolbar" aria-label="Condizioni: trascinale su un token">${V.master ? cbarHtml() : ''}</div>
     <div id="vtcine" class="vtcine" aria-hidden="true"></div>
+    <div id="vtprep" class="vtprep" hidden role="dialog" aria-modal="false" aria-labelledby="vtprept"></div>
     <div id="vtvelo" class="vtvelo" hidden><div><span>🎭</span><b>Il Master sta preparando la scena…</b><small>La mappa tornerà visibile appena il Master la mostra.</small></div></div>
     <div id="vtmbar" class="vtmbar" hidden role="toolbar" aria-label="Token selezionati"></div>
     <div class="vtmain">
@@ -1285,13 +1332,13 @@ function ascolta(){
     }
     scegliScena(); drawTit(); drawSide(); drawTok();
     { const ids = ((V.main && V.main.eff) || []).map(e => e.id); if (V.effPrev && !V.master) { const fin = V.effPrev.filter(e => !ids.includes(e.id)).map(e => e.n); if (fin.length) toast('✨ Terminato: ' + fin.join(', ')); } V.effPrev = ((V.main && V.main.eff) || []).map(e => ({id: e.id, n: e.n})); }
-    drawEff(); if (V.master) effAdotta(); dispCheck(); meteoStart(); drawMbar(); turnoCheck(); cineCheck(); veloCheck(); drawTit(); fxqCheck(V.main && V.main.fxq); chatCheck();
+    drawEff(); if (V.master) effAdotta(); dispCheck(); meteoStart(); drawMbar(); turnoCheck(); cineCheck(); veloCheck(); prepCheck(); drawTit(); fxqCheck(V.main && V.main.fxq); chatCheck();
   }, e => { console.error(e); toast('Non riesco a leggere il tavolo.'); }));
   V.unsub.push(V.db.collection('vttp').onSnapshot(s => {
     const o = {}; for (const x of s.docs) { const d = x.data(); if (d && d.K === V.K) o[x.id] = d; }
     for (const [id, d] of Object.entries(o)) if (id !== V.uid) notifRoll(d.dadi || [], d.nome || 'Giocatore');
     if (!V.pvSeen) { V.pvSeen = true; V.seenPing = V.seenPing || {}; for (const [u, d] of Object.entries(o)) V.seenPing[u] = (d.ping || {}).t || 0; }
-    V.pv = o; drawTok(); controllaPing(); drawOnline(); drawEff(); if (V.master) { effAdotta(); reqAdotta(); } for (const d of Object.values(o)) fxqCheck(d.fxq); chatCheck();
+    V.pv = o; drawTok(); controllaPing(); drawOnline(); drawEff(); if (V.master) { effAdotta(); reqAdotta(); iniAdotta(); drawInitWin(); } for (const d of Object.values(o)) fxqCheck(d.fxq); chatCheck();
     if (!V.battT) { V.battT = setInterval(() => { batti(); drawOnline(); }, 30000); batti(); addEventListener('pagehide', () => { try { const d = myPv(); d.on = 0; V.db.doc('vttp/' + V.uid).set(JSON.parse(JSON.stringify({...d, nome: myName()}))); } catch (_) {} }); } if (V.tab === 'dadi') drawSide();
   }, e => console.error(e)));
   const pgc = (V.ed === '35' ? 'pg35' : 'e' + V.ed + 'pg') + (V.avv !== 'base' ? '_' + V.avv : '');
@@ -1575,7 +1622,7 @@ function bindStage(){
   st.addEventListener('wheel', e => { e.preventDefault(); const r = st.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top); }, {passive: false});
   st.addEventListener('pointerdown', e => {
     if (e.target.closest('.vtlr') && V.master && V.sel && V.sc.tok[V.sel]) { st.setPointerCapture(e.pointerId); P.set(e.pointerId, {x: e.clientX, y: e.clientY}); act = 'lrad'; V.lr = V.sel; return; }
-    if (e.target.closest('.vzoom, #vaudq, .vbanner, .vteff .ef, .vtnote, .vtinitbar, .vthud, .vtelbtn, .vcico.cl, .vcpop, .vtadel, .vtx, .vtwdel')) return;
+    if (e.target.closest('#vtprep, .vzoom, #vaudq, .vbanner, .vteff .ef, .vtnote, .vtinitbar, .vthud, .vtelbtn, .vcico.cl, .vcpop, .vtadel, .vtx, .vtwdel')) return;
     if (V.mira && V.mira.sp) { const tk0 = e.target.closest('.vtok'); if (tk0) { const tid = tk0.dataset.tok; if (V.mira.multi) { V.mira.sel = V.mira.sel.includes(tid) ? V.mira.sel.filter(q => q !== tid) : [...V.mira.sel, tid]; V.msel = [...V.mira.sel]; drawTok(); V.hudH = ''; drawHud(); } else { const m = V.mira; V.mira = null; $('#vtstage').classList.remove('mira'); V.msel = []; lanciaSp(m.id, [tid]); } return; } }
     if (V.mira && !V.mira.sp) { const tk0 = e.target.closest('.vtok'); if (tk0 && tk0.dataset.tok !== V.mira.id) { const m = V.mira; V.mira = null; $('#vtstage').classList.remove('mira'); V.hudH = ''; drawHud(); risolviAttacco(m, tk0.dataset.tok); return; } if (!tk0) { V.mira = null; $('#vtstage').classList.remove('mira'); V.hudH = ''; drawHud(); toast('Attacco annullato.'); } }
     if (e.button !== 2 && !V.drag && V.pthOn && V.pthOn.size) { V.pthOff = V.pthOff || new Set(); for (const k of V.pthOn) V.pthOff.add(k); V.pthOn.clear(); drawAree(); }
@@ -1726,11 +1773,39 @@ function tira(expr){
   if (!ok || pos !== s.length) return null;
   return {tot, det: det.join(' '), e: s.replace(/kh1/g, ' vant.').replace(/kl1/g, ' svant.'), d: dd};
 }
+// ---------- Dadi fisici: chi li sceglie scrive il risultato dei suoi dadi veri; i modificatori li aggiunge l'app
+function fisici(){ try { return localStorage.getItem('vtt-fisici') === '1'; } catch (_) { return false; } }
+async function setFisici(on){ try { localStorage.setItem('vtt-fisici', on ? '1' : '0'); } catch (_) {}
+  if (V.master) { if (V.main) { V.main.fisM = on ? 1 : 0; await saveMain(); } } else { const d = myPv(); d.fis = on ? 1 : 0; await savePv(d); }
+  toast(on ? '✋ Dadi fisici: quando tiri, scrivi tu il risultato dei tuoi dadi.' : '🎲 Dadi virtuali: tira l\'app.'); drawSide(true); drawPrep(); drawInitWin(); }
+function chiediFisici(expr, lab){
+  const s = String(expr || '').replace(/\s+/g, '').toLowerCase().replace(/^d/, '1d'), re = /([+-]?)(\d*)d(\d+)(kh1|kl1)?|([+-]?)(\d+)/g, G = []; let m, pos = 0, mod = 0;
+  while ((m = re.exec(s))) { if (m.index !== pos) return Promise.resolve(null); pos = re.lastIndex; if (m[3]) G.push({sg: m[1] === '-' ? -1 : 1, n: Math.min(20, Number(m[2] || 1)), f: Number(m[3]), k: m[4] || ''}); else mod += (m[5] === '-' ? -1 : 1) * Number(m[6]); }
+  if (pos !== s.length || !G.length) return Promise.resolve(null);
+  return new Promise(res => {
+    const back = document.activeElement, d = document.createElement('div'); d.className = 'vinv vfisd';
+    const campi = G.map((g, gi) => { const tanti = g.k ? g.n : g.n === 1 ? 1 : 0; const nomeG = `${g.n}d${g.f}${g.k === 'kh1' ? ' con vantaggio (tieni il più alto)' : g.k === 'kl1' ? ' con svantaggio (tieni il più basso)' : ''}`;
+      return `<div class="vfg"><span style="flex:1 1 100%">${g.sg < 0 ? 'meno ' : ''}<b>${nomeG}</b></span>${tanti ? Array.from({length: tanti}, (_, j) => `<input type="number" inputmode="numeric" min="1" max="${g.f}" data-g="${gi}" aria-label="d${g.f} numero ${j + 1}" required>`).join('') : `<input type="number" inputmode="numeric" min="${g.n}" max="${g.n * g.f}" data-g="${gi}" data-somma="1" aria-label="Somma dei ${g.n}d${g.f}" required style="width:100px"> <small class="muted">somma dei dadi</small>`}</div>`; }).join('');
+    d.innerHTML = `<form class="box" role="dialog" aria-modal="true" aria-labelledby="vfist" style="max-width:420px"><h2 id="vfist">✋ Tira i tuoi dadi</h2><p class="muted" style="margin:0 0 8px">${esc(lab || 'Tiro')}: <b>${esc(s.replace(/kh1|kl1/g, ''))}</b>${mod ? ' — il ' + (mod > 0 ? '+' : '') + mod + ' lo aggiunge l\'app' : ''}</p>${campi}<p class="err" aria-live="polite" style="min-height:1em;margin:4px 0"></p><div class="vrow"><button class="vbtn pri" type="submit">✔ Conferma</button><button class="vbtn" type="button" data-c="no">Annulla</button></div></form>`;
+    ($('#vroot') || document.body).appendChild(d);
+    const chiudi = v => { d.remove(); if (back && back.focus) back.focus(); res(v); };
+    d.querySelector('[data-c="no"]').addEventListener('click', () => chiudi(null));
+    d.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); chiudi(null); } });
+    d.querySelector('form').addEventListener('submit', e => { e.preventDefault(); e.stopPropagation(); let tot = mod; const det = [], dd = [];
+      for (const [gi, g] of G.entries()) { const ins = [...d.querySelectorAll(`input[data-g="${gi}"]`)], val = ins.map(i => Number(i.value));
+        if (val.some(x => !Number.isFinite(x) || x < Number(ins[0].min) || x > Number(ins[0].max))) { d.querySelector('.err').textContent = 'Controlla i numeri: ogni dado va da 1 a ' + g.f + '.'; ins[0].focus(); return; }
+        let v; if (ins[0].dataset.somma) { v = val[0]; dd.push([g.f, Math.min(g.f, Math.max(1, Math.round(v / g.n))), 1]); } else { v = g.k === 'kh1' ? Math.max(...val) : g.k === 'kl1' ? Math.min(...val) : val.reduce((a, b) => a + b, 0); let kept = false; for (const x of val) { const k = !g.k || (!kept && x === v); if (k && g.k) kept = true; dd.push([g.f, x, k ? 1 : 0]); } }
+        tot += g.sg * v; det.push(`${g.sg < 0 ? '−' : ''}${g.n}d${g.f}${g.k ? (g.k === 'kh1' ? ' (vantaggio)' : ' (svantaggio)') : ''}: [${val.join(', ')}]`); }
+      if (mod) det.push(`${mod < 0 ? '−' : '+'}${Math.abs(mod)}`);
+      chiudi({tot, det: det.join(' ') + ' · ✋ dadi fisici', e: s.replace(/kh1/g, ' vant.').replace(/kl1/g, ' svant.'), d: dd, fis: 1}); });
+    const f = d.querySelector('input'); if (f) f.focus();
+  });
+}
 async function lancia(expr, nascosto, lab, extra){
-  const r = tira(expr); if (!r) { toast('Scrivi un tiro come 1d20+5 o 2d6.'); return; }
+  const r = fisici() ? await chiediFisici(expr, lab) : tira(expr); if (!r) { if (!fisici()) toast('Scrivi un tiro come 1d20+5 o 2d6.'); return; }
   const x = {t: Date.now() + (extra || 0), n: myName(), e: lab ? lab + ': ' + r.e : r.e, r: r.det, tot: r.tot, h: !!(nascosto && V.master), d: r.d.slice(0, 12), u: V.uid, ...(mioSet() ? {ds: mioSet()} : {})};
   if (lab && r.d.length && r.d[0][0] === 20) { const nat = r.d.filter(q => q[0] === 20 && q[2])[0]; if (nat && nat[1] === 20) x.r += ' · 20 naturale!'; else if (nat && nat[1] === 1) x.r += ' · 1 naturale'; }
-  V.seenRoll = Math.max(V.seenRoll, x.t); dadi3d(x);
+  V.seenRoll = Math.max(V.seenRoll, x.t); if (!r.fis) dadi3d(x);
   if (V.master) { V.main.dadi = [x, ...(V.main.dadi || [])].slice(0, 30); drawSide(); await saveMain(); }
   else { const d = myPv(); d.dadi = [x, ...(d.dadi || [])].slice(0, 15); V.pv[V.uid] = d; drawSide(); await savePv(d); }
   toast(`🎲 ${x.e} = ${r.tot}`);
@@ -2104,7 +2179,7 @@ function d3clear(){ D3.rolls = []; if (D3.cv) d3render(); }
 document.addEventListener('pointerdown', e => {
   if (!D3.rolls.length || !D3.cv || !document.body.contains(D3.cv)) return;
   const b = D3.cv.getBoundingClientRect(); if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) return;
-  if (e.target.closest && e.target.closest('#vtcine, .vinv, #vimp, #vinitw, #vaudq')) return;
+  if (e.target.closest && e.target.closest('#vtcine, .vinv, #vimp, #vinitw, #vaudq, #vtprep')) return;
   e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); D3.swallow = Date.now(); d3clear();
 }, true);
 ['click', 'pointerup', 'mousedown', 'touchend'].forEach(ev => document.addEventListener(ev, e => { if (D3.swallow && Date.now() - D3.swallow < 600) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); if (ev === 'click') D3.swallow = 0; } }, true));
@@ -2268,7 +2343,7 @@ function d20(mod){ const m = V.ed !== '35' ? V.rmode || 'n' : 'n'; return (m ===
 // danni da critico: 5e/5.5 raddoppia i dadi; 3.5 tira i danni tante volte quanto il moltiplicatore
 function critEspr(de, mult){ return V.ed === '35' ? Array(mult || 2).fill(de).join('+') : de.replace(/(\d*)d(\d+)/g, (q, n, f) => (Number(n || 1) * 2) + 'd' + f); }
 async function tiraDaToken(v, b){
-  const id = V.sel, t = V.sc && V.sc.tok[id], T = tiriDi(t); if (!t || !T || !puoTirare(t)) return;
+  const id = (b && b.dataset && b.dataset.tok) || V.sel, t = V.sc && V.sc.tok[id], T = tiriDi(t); if (!t || !T || !puoTirare(t)) return;
   const nm = tokNome(t), hid = V.master && !!V.rhid, e35 = V.ed === '35';
   // attacco in due tempi: prima il tiro per colpire, poi (a parte) i danni, raddoppiati se è critico
   if (v === 'tatt') { const i = Number(b.dataset.i), a = (T.att || [])[i]; if (!a) return; const bon = numB(a[1]);
@@ -2287,7 +2362,9 @@ async function tiraDaToken(v, b){
   if (v === 'tab') { const i = Number(($('#vtab') || {}).value); V.tabSel = i; const a = (T.ab || [])[i]; if (!a) return; await lancia(d20(numB(a[1])), hid, nm + ' · ' + a[0]); return; }
   if (v === 'tlotta') { await lancia(d20(numB(T.lotta)), hid, nm + ' · lotta'); return; }
   if (v === 'tini') { const x = await lancia('1d20' + (T.ini ? (T.ini > 0 ? '+' + T.ini : String(T.ini)) : ''), hid, nm + ' · iniziativa');
-    if (x && V.master && V.main) { const I = V.main.init || (V.main.init = {list: [], cur: 0, round: 1}); let it = I.list.find(q => q.tok === id); if (!it) { it = {tok: id, n: nm, v: '', ini: sgnN(T.ini || 0)}; I.list.push(it); } it.v = x.tot; if (typeof ordinaInit === 'function') ordinaInit(); await saveMain(); drawSide(true); } return; }
+    if (x && V.master && V.main) { const I = V.main.init || (V.main.init = {list: [], cur: 0, round: 1}); let it = I.list.find(q => q.tok === id); if (!it) { it = {tok: id, n: nm, v: '', ini: sgnN(T.ini || 0)}; I.list.push(it); } it.v = x.tot; if (typeof ordinaInit === 'function') ordinaInit(); await saveMain(); drawSide(true); }
+    else if (x) { const d = myPv(); d.ini = {...(d.ini || {}), [id]: {v: x.tot, t: Date.now(), sc: V.sid}}; await savePv(d); toast('Iniziativa inviata al Master: ' + x.tot); }
+    drawPrep(); return; }
 }
 function paneToken(){
   if (!V.sc) return '<p class="muted">' + (V.main ? 'Carico la scena…' : V.master ? 'Preparo il tavolo…' : 'Il Master non ha ancora preparato il tavolo.') + '</p>';
@@ -2339,10 +2416,13 @@ function paneToken(){
 function iVis(x, t){ if (!t) return !!x.vis; if (t.hid) return false; return !!(t.pg || t.owner || x.vis); }
 function paneInit(){
   const I = (V.main && V.main.init) || {list: [], cur: 0, round: 1};
-  let h = `<div class="vrow"><h3 style="margin:4px 0">Round ${I.round || 1}</h3>${V.master ? '<button class="vbtn sm pri" data-v="next">Turno successivo ▸</button>' : ''}</div>`;
+  let h = `<div class="vrow"><h3 style="margin:4px 0">Round ${I.round || 1}</h3>${V.master && !I.prep ? '<button class="vbtn sm pri" data-v="next">Turno successivo ▸</button>' : ''}</div>`;
+  if (V.master) h += `<label style="display:flex;gap:6px;align-items:center;margin:2px 0 6px"><input type="checkbox" data-v="iprep" ${I.prep ? 'checked' : ''} style="width:auto;min-height:0"> ⚔️ Prepara il combattimento <small class="muted">(i giocatori vedono la schermata Iniziativa)</small></label>`
+    + (I.prep ? `<p class="muted" style="font-size:12px;margin:0 0 6px">Gli eroi tirano dal loro dispositivo e il valore arriva qui da solo. Tu aggiungi i mostri e tira per loro, poi:</p><button class="vbtn pri" data-v="iavvia" style="width:100%;margin-bottom:8px">▶ Avvia il combattimento</button>` : '');
   if (!I.list.length) h += '<p class="muted">Nessuno in iniziativa.</p>';
   else h += `<ol class="vlist vilist">${I.list.map((x, i) => { const t = V.sc && V.sc.tok[x.tok], vis = iVis(x, t); if (!V.master && !vis) return ''; const nm = t ? tokNome(t) : x.n;
-    return `<li class="${i === (I.cur || 0) ? 'cur' : ''}${V.master && !vis ? ' vinasc' : ''}"><span class="nm">${i === (I.cur || 0) ? '▶ ' : ''}${esc(nm)}</span>${V.master ? `<input type="number" inputmode="numeric" data-iv="${i}" value="${esc(x.v)}" placeholder="—" aria-label="Iniziativa di ${esc(nm)}" title="Valore di iniziativa">${t && !t.pg && !t.owner ? `<button class="vbtn sm" data-v="ivis" data-i="${i}" aria-pressed="${!!x.vis}" title="${x.vis ? 'Visibile ai giocatori: tocca per nasconderlo' : 'Nascosto ai giocatori: tocca per mostrarlo'}">${x.vis ? '👁' : '🙈'}</button>` : ''}<button class="vbtn sm" data-v="irm" data-i="${i}" aria-label="Togli ${esc(nm)}">✕</button>` : `<b class="viv">${x.v === '' || x.v == null ? '' : esc(x.v)}</b>`}</li>`; }).join('')}</ol>`;
+    const fz = t && V.master && ((t.owner && V.pv[t.owner] && V.pv[t.owner].fis) || (t.pg && V.pv[t.pg] && V.pv[t.pg].fis)) ? ' <span title="Usa i dadi fisici">✋</span>' : '';
+    return `<li class="${i === (I.cur || 0) && !I.prep ? 'cur' : ''}${V.master && !vis ? ' vinasc' : ''}"><span class="nm">${i === (I.cur || 0) && !I.prep ? '▶ ' : ''}${esc(nm)}${fz}</span>${V.master ? `<input type="number" inputmode="numeric" data-iv="${i}" value="${esc(x.v)}" placeholder="—" aria-label="Iniziativa di ${esc(nm)}" title="Valore di iniziativa">${t && !t.pg && !t.owner ? `<button class="vbtn sm" data-v="ivis" data-i="${i}" aria-pressed="${!!x.vis}" title="${x.vis ? 'Visibile ai giocatori: tocca per nasconderlo' : 'Nascosto ai giocatori: tocca per mostrarlo'}">${x.vis ? '👁' : '🙈'}</button>` : ''}<button class="vbtn sm" data-v="irm" data-i="${i}" aria-label="Togli ${esc(nm)}">✕</button>` : `<b class="viv">${x.v === '' || x.v == null ? '' : esc(x.v)}</b>`}</li>`; }).join('')}</ol>`;
   if (V.master) h += `<div class="vrow" style="margin-top:8px"><button class="vbtn sm" data-v="isel">＋ Token selezionati</button><button class="vbtn sm" data-v="iall">＋ Tutti i token della scena</button><button class="vbtn sm" data-v="iroll">🎲 Tira per i mostri</button><button class="vbtn sm" data-v="isort">↕ Ordina</button><button class="vbtn sm" data-v="ivisall">${I.list.some(x => { const tk = V.sc && V.sc.tok[x.tok]; return tk && !tk.pg && !tk.owner && !x.vis; }) ? '👁 Mostra i mostri' : '🙈 Nascondi i mostri'}</button><button class="vbtn sm" data-v="iclear">Fine combattimento</button></div>`;
   return h;
 }
@@ -2884,8 +2964,20 @@ document.addEventListener('click', async e => {
     d.innerHTML = `<div class="vimpb"><div class="vrow" style="align-items:center;margin:0 0 6px"><b style="flex:1">⚙ Impostazioni di questo dispositivo</b><button class="vbtn sm" data-v="impost" aria-label="Chiudi">✕</button></div>
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-v="d3on" ${d3On() ? 'checked' : ''} ${leggero() ? 'disabled' : ''} style="width:auto;min-height:0"> 🎲 Dadi 3D sulla mappa (tocca i dadi per toglierli)</label>
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-v="leggero" ${leggero() ? 'checked' : ''} style="width:auto;min-height:0"> 🪶 Effetti leggeri (niente meteo animato, fiamme, particelle, dadi 3D e mappe animate: utile sui telefoni lenti)</label>
-      <p class="muted" style="font-size:12px;margin:6px 0 0">Valgono solo su questo telefono o computer. Il colore dei dadi si sceglie nella scheda Dadi.</p></div>`;
+      <div class="vrow" role="group" aria-label="Dadi" style="align-items:center;margin-top:4px"><span>I tuoi dadi:</span><button class="vbtn sm vfis" data-v="fisici" data-k="0" aria-pressed="${!fisici()}">🎲 Virtuali</button><button class="vbtn sm vfis" data-v="fisici" data-k="1" aria-pressed="${fisici()}">✋ Fisici</button></div>
+      <p class="muted" style="font-size:12px;margin:6px 0 0">Valgono solo su questo telefono o computer. Con i dadi fisici, a ogni tiro scrivi tu il risultato dei tuoi dadi e l'app aggiunge i bonus. Il colore dei dadi si sceglie nella scheda Dadi.</p></div>`;
     $('#vroot').appendChild(d); return; }
+  if (v === 'fisici') { await setFisici(b.dataset.k === '1'); return; }
+  if (v === 'iprep' && V.master && V.main) { const I = V.main.init || (V.main.init = {list: [], cur: 0, round: 1});
+    if (b.checked) { I.prep = 1; I.prepT = Date.now(); I.cur = 0; I.round = 1; I.via = 0; for (const x of I.list) { x.v = ''; delete x.vt; }
+      for (const [id, t] of Object.entries((V.sc && V.sc.tok) || {})) if ((t.pg || t.owner) && !t.hid && !I.list.some(x => x.tok === id)) I.list.push({tok: id, n: tokNome(t), v: '', ini: t.ini || ''});
+      V.iwin = true; try { localStorage.setItem('vtt-iwin', '1'); } catch (_) {} toast('⚔️ I giocatori vedono la schermata Iniziativa.'); }
+    else I.prep = 0;
+    await saveMain(); drawSide(); drawInitWin(); return; }
+  if (v === 'iavvia' && V.master && V.main && V.main.init) { const I = V.main.init; if (!I.list.length) { toast('Aggiungi prima i token in iniziativa.'); return; }
+    const manca = I.list.filter(x => x.v === '' || x.v == null).map(x => { const t = V.sc && V.sc.tok[x.tok]; return t ? tokNome(t) : x.n; });
+    if (manca.length && b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = '▶ Avvia lo stesso (manca: ' + manca.slice(0, 3).join(', ') + (manca.length > 3 ? '…' : '') + ')'; return; }
+    I.prep = 0; ordinaInit(); I.cur = 0; I.round = 1; I.via = 1; await saveMain(); prepCheck(); drawSide(); drawInitWin(); return; }
   if (v === 'iwin') { V.iwin = !V.iwin; try { localStorage.setItem('vtt-iwin', V.iwin ? '1' : '0'); } catch (_) {} drawInitWin(); return; }
   if (v === 'audq') { V.audQ = !V.audQ; drawAudQ(); return; }
   if (v === 'audmute') { const on = !audPref().mute; audSetPref('mute', on); if (!on) audSblocca(); drawAudQ(); return; }
