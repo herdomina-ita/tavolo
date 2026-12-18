@@ -707,7 +707,7 @@ function mxListen(db){
 }
 
 const CARN = ['For','Des','Cos','Int','Sag','Car'];
-const para = p => { const m = /^([^.:]{1,80}?)\. ([\s\S]*)$/.exec(p), nn = m && m[1].replace(/\([^)]*\)/g,''); const br = t => esc(t).replace(/ ((?:\d+\/giorno(?: ciascuno)?|A volontà|At will|\d+\/day(?: each)?):)/g,'<br>$1'); return m && !nn.includes(',') && nn.trim().split(/\s+/).length <= 6 ? `<p><b><i>${esc(m[1])}.</i></b> ${br(m[2])}</p>` : `<p>${br(p)}</p>`; };
+const para = p => { const m = /^([^.:]{1,80}?)\. ([\s\S]*)$/.exec(p), nn = m && m[1].replace(/\([^)]*\)/g,''); const br = t => esc(t).replace(/ ((?:\d+\/giorno(?: ciascuno)?|A volontà|At will|\d+\/day(?: each)?):)/g,'<br>$1').replace(/\n/g,'<br>'); return m && !nn.includes(',') && nn.trim().split(/\s+/).length <= 6 ? `<p><b><i>${esc(m[1])}.</i></b> ${br(m[2])}</p>` : `<p>${br(p)}</p>`; };
 const SEZ = [['tratti','Tratti'],['azioni','Azioni'],['bonus','Azioni bonus'],['reazioni','Reazioni'],['legg','Azioni leggendarie']];
 const TMAP = {'Bestia':'Animale','Mostruosità':'Bestia magica','Immondo':'Esterno','Celestiale':'Esterno','Drago':'Bestia magica'};
 function monsterView(){
